@@ -12,6 +12,17 @@
 
 完整示例位于 [h5-demo 分支](https://github.com/baosj627/mizar/tree/h5-demo/src)。GitHub Actions 使用主分支的框架和示例分支的页面自动发布到 GitHub Pages。默认克隆或通过插件新建项目时，仍从精简的双页模板开始。
 
+## 用 AI 开发
+
+在项目根目录打开 AI 编程助手，先读 [AGENTS.md](AGENTS.md)。[Mizar 开发技能](.agents/skills/mizar-dev/SKILL.md) 按任务提供页面、接口与平台指南。支持项目技能的助手可直接用 `$mizar-dev`；其他助手可复制这段话：
+
+> 先读 AGENTS.md，确认当前项目的平台和路由。在现有首页加一个入口，跳到带 id 的详情页，返回时不要重复加载。按已选平台检查并报告结果。
+
+```sh
+node scripts/ai-context.mjs                         # 未装依赖也能看目标平台和入口
+pnpm ai:context mz.request MzScroll usePageScope   # 安装依赖后查当前版本的签名和源码位置
+```
+
 ## 快速开始
 
 使用 Node.js 22.18 至 24.x、pnpm 11.21.0。

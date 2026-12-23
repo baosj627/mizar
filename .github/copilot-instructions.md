@@ -1,0 +1,1 @@
+本项目使用 Mizar（开阳）。先读根目录 [AGENTS.md](../AGENTS.md)，按任务查阅 [.agents/skills/mizar-dev/SKILL.md](../.agents/skills/mizar-dev/SKILL.md)。用 `node scripts/ai-context.mjs` 查看本项目的平台。业务页面使用 `Mz*` 组件和 `mz.*`，不要直接套用 DOM、uni-app 或 Taro 示例。

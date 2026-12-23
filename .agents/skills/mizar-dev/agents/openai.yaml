@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mizar 跨端开发"
+  short_description: "按项目实际平台开发 Mizar 页面、查 API 和定位跨端差异"
+  default_prompt: "用 $mizar-dev 查看当前项目启用的平台，按已有路由和组件约定新增一个详情页并验证。"

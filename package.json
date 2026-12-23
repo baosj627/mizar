@@ -15,6 +15,7 @@
   ],
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
+    "ai:context": "node scripts/ai-context.mjs",
     "debug:lynx-memory": "node scripts/debug-lynx-memory.mjs",
     "build": "npm run check && npm run build:release:all && npm run build:h5 && npm run build:mp-weixin && npm run build:mp-alipay",
     "dev:h5": "node scripts/mizar.mjs dev h5",
