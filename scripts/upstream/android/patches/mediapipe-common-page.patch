@@ -1,0 +1,11 @@
+diff --git a/mediapipe/tasks/java/com/google/mediapipe/tasks/mediapipe_tasks_aar.bzl b/mediapipe/tasks/java/com/google/mediapipe/tasks/mediapipe_tasks_aar.bzl
+--- a/mediapipe/tasks/java/com/google/mediapipe/tasks/mediapipe_tasks_aar.bzl
++++ b/mediapipe/tasks/java/com/google/mediapipe/tasks/mediapipe_tasks_aar.bzl
+@@ -138,6 +138,7 @@ def mediapipe_jni_binary(name, deps, uses_explicit_exports = False, shared_lib_name
+             "-Wl,--strip-all",
+             "-Wl,--gc-sections",
+             "-Wl,-z,max-page-size=16384",
++            "-Wl,-z,common-page-size=16384",
+         ] + extra_linkopts,
+         linkshared = 1,
+         deps = deps + [

@@ -1,0 +1,3 @@
+// Generated from mizar.workspace.json; run pnpm prepare:native-identities after editing iOS identities.
+MIZAR_IOS_APP_BUNDLE_ID = org.mizar.app
+MIZAR_IOS_EXPLORER_BUNDLE_ID = org.mizar.explorer

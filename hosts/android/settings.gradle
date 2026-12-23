@@ -1,0 +1,27 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    // Ignore machine-wide project repositories injected by Gradle init scripts.
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        // Immutable same-version source rebuilds only. The settings-scoped
+        // repository cannot shadow unrelated Maven modules or official versions.
+        maven {
+            name = 'mizarPinnedNativeRebuilds'
+            url = new File(settingsDir, '../../.cache/upstream/android/maven')
+            content { includeVersionByRegex('.*', '.*', '.*-mizar16k\\.[0-9a-f]{12}') }
+            metadataSources { mavenPom(); artifact() }
+        }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'MizarPlayground'
+include ':app'

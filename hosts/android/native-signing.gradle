@@ -1,0 +1,56 @@
+// Optional explicit application-owned signing. Never print secrets, discover
+// sibling repositories, create a keystore, or fall back to a different key.
+def signingReference = rootProject.file('../../.mizar.android-signing.local.json')
+// DevTools 只为当前产品和构建类型提供临时签名。任一端缺失时停止，不回退项目密钥。
+def devtoolsFile = System.getenv('MIZAR_DEVTOOLS_ANDROID_SIGNING_FILE')
+def devtoolsSigning = project.findProperty('mizarDevtoolsSigning')
+if (devtoolsFile != null || devtoolsSigning != null) {
+    def fields = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']
+    def material
+    try {
+        if (devtoolsSigning != 'true' || !devtoolsFile) throw new IllegalArgumentException()
+        def source = new File(devtoolsFile)
+        if (!source.isAbsolute() || !source.isFile() || java.nio.file.Files.isSymbolicLink(source.toPath()) || source.length() > 65536) throw new IllegalArgumentException()
+        material = new groovy.json.JsonSlurper().parse(source, 'UTF-8')
+        if (!(material instanceof Map) || material.keySet() != (fields + ['schema', 'platform', 'profile', 'configuration']).toSet() ||
+            material.schema != 1 || material.platform != 'android' || !(material.profile in ['app', 'explorer']) ||
+            !(material.configuration in ['debug', 'release']) ||
+            fields.any { !(material[it] instanceof String) || !material[it].trim() }) throw new IllegalArgumentException()
+    } catch (Exception ignored) {
+        // JSON 解析异常可能携带原始行，不能附上异常原因。
+        throw new GradleException('Invalid DevTools Android signing configuration')
+    }
+    def variant = material.profile.capitalize() + material.configuration.capitalize()
+    if (gradle.startParameter.taskNames != [':app:test' + variant + 'UnitTest', ':app:assemble' + variant]) {
+        throw new GradleException('DevTools Android signing does not match the requested tasks')
+    }
+    def store = new File(material.storeFile)
+    if (!store.isAbsolute() || !store.isFile()) throw new GradleException('DevTools Android signing keystore is unavailable')
+    def signing = android.signingConfigs.create('mizarDevtools')
+    signing.storeFile = store
+    signing.storePassword = material.storePassword
+    signing.keyAlias = material.keyAlias
+    signing.keyPassword = material.keyPassword
+    android.buildTypes.getByName(material.configuration).signingConfig = signing
+} else if (signingReference.exists()) {
+    def reference
+    try { reference = new groovy.json.JsonSlurper().parse(signingReference) }
+    catch (Exception ignored) { throw new GradleException('Invalid local Android signing reference') }
+    if (!(reference instanceof Map) || reference.keySet() != ['schema','propertiesFile'].toSet() || reference.schema != 1 || !(reference.propertiesFile instanceof String)) throw new GradleException('Invalid local Android signing reference')
+    def source = new File(reference.propertiesFile)
+    if (!source.isAbsolute() || !source.isFile()) throw new GradleException('Configured Android signing properties are unavailable')
+    def values = new Properties()
+    source.withInputStream { values.load(it) }
+    if (['storeFile','storePassword','keyAlias','keyPassword'].any { !values.getProperty(it)?.trim() }) throw new GradleException('Configured Android signing properties are incomplete')
+    def store = new File(values.getProperty('storeFile'))
+    if (!store.isAbsolute()) store = new File(source.parentFile, values.getProperty('storeFile'))
+    if (!store.isFile()) throw new GradleException('Configured Android signing keystore is unavailable')
+    android.signingConfigs.create('mizarExistingApplication') {
+        storeFile store
+        storePassword values.getProperty('storePassword')
+        keyAlias values.getProperty('keyAlias')
+        keyPassword values.getProperty('keyPassword')
+    }
+    android.buildTypes.debug.signingConfig = android.signingConfigs.mizarExistingApplication
+    android.buildTypes.release.signingConfig = android.signingConfigs.mizarExistingApplication
+}

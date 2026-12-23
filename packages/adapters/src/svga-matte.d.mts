@@ -1,0 +1,1 @@
+export function createSvgaMatteRenderer(plan:Array<{imageKey:string;matteKey:string}>,width:number,height:number,createCanvas:()=>unknown,drawPlain:(indices:number[],target:unknown,frame:number)=>void):{draw(frame:number,target:unknown):void;dispose():void};

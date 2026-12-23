@@ -1,0 +1,240 @@
+plugins {
+    id 'com.android.application'
+}
+
+// BEGIN MIZAR_ANDROID_WORKSPACE_IDENTITY
+// Read the same root declaration even when Android Studio invokes Gradle
+// directly. No command-line property or other platform supplies a fallback ID.
+def mizarWorkspaceFile = rootProject.file('../../mizar.workspace.json')
+if (!mizarWorkspaceFile.isFile()) throw new GradleException('Missing root mizar.workspace.json identity declaration')
+def mizarWorkspace
+try { mizarWorkspace = new groovy.json.JsonSlurper().parse(mizarWorkspaceFile) }
+catch (Exception error) { throw new GradleException('Invalid root mizar.workspace.json identity declaration', error) }
+if (!(mizarWorkspace instanceof Map) || !(mizarWorkspace.profiles instanceof Map)) throw new GradleException('Missing Mizar product profiles')
+def mizarAndroidIdentity = { String profile ->
+    def product = mizarWorkspace.profiles[profile]
+    if (!(product instanceof Map) || !product.containsKey('bundleId')) throw new GradleException("Missing Mizar ${profile} bundleId")
+    def declaration = product.bundleId
+    def identity = declaration
+    if (declaration instanceof Map) {
+        if (declaration.keySet().any { !['android', 'ios', 'harmony'].contains(it) }) throw new GradleException("Unknown platform in Mizar ${profile} bundleId")
+        if (!declaration.containsKey('android')) throw new GradleException("Missing Android Mizar ${profile} bundleId")
+        identity = declaration.android
+    }
+    if (!(identity instanceof String) || identity.length() < 1 || identity.length() > 255 || !(identity ==~ /[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+/)) throw new GradleException("Invalid Android Mizar ${profile} bundleId")
+    return identity
+}
+def mizarAndroidIdentities = [app: mizarAndroidIdentity('app'), explorer: mizarAndroidIdentity('explorer')].asImmutable()
+if (mizarWorkspace.containsKey('sharedNativeIdentity') && !(mizarWorkspace.sharedNativeIdentity instanceof Boolean)) throw new GradleException('sharedNativeIdentity must be an explicit boolean')
+if (mizarAndroidIdentities.app == mizarAndroidIdentities.explorer && mizarWorkspace.sharedNativeIdentity != true) throw new GradleException('Android App and Explorer bundleId must differ unless sharedNativeIdentity is explicitly enabled')
+// END MIZAR_ANDROID_WORKSPACE_IDENTITY
+
+// BEGIN MIZAR_ANDROID_MODULE_PLAN
+// Studio/direct Gradle reads the same root module declaration as the CLI. The
+// fixed generator does not rewrite src/main or accept arbitrary source paths.
+def mizarFrameworkRoot = rootProject.file('../..').canonicalFile
+def mizarModulePrepare = { boolean check ->
+    project.exec {
+        workingDir mizarFrameworkRoot
+        executable providers.gradleProperty('mizarNodeExecutable').getOrElse(System.getenv('MIZAR_NODE_EXECUTABLE') ?: 'node')
+        args(check ? ['scripts/prepare-android-modules.mjs', '--check'] : ['scripts/prepare-android-modules.mjs'])
+    }
+}
+mizarModulePrepare(false)
+def mizarModuleDirectory = new File(mizarFrameworkRoot, '.generated/native/android-modules')
+def mizarModuleManifest = new groovy.json.JsonSlurper().parse(new File(mizarModuleDirectory, 'manifest.json'))
+def mizarModuleNames = ['faceDetection', 'svga', 'map', 'nativeTasks', 'lunar', 'regionData', 'database', 'audio', 'videoPlayer', 'videoProcessing', 'camera', 'scan', 'imageProcessing']
+if (mizarModuleManifest.schema != 1 || !(mizarModuleManifest.enabled instanceof Map) ||
+        mizarModuleManifest.enabled.keySet() != mizarModuleNames.toSet() ||
+        mizarModuleManifest.enabled.values().any { !(it instanceof Boolean) } ||
+        !(mizarModuleManifest.fingerprint ==~ /[0-9a-f]{64}/)) throw new GradleException('Invalid generated Android module plan')
+ext.mizarAndroidModules = mizarModuleManifest.enabled.asImmutable()
+def mizarExcludedJava = mizarModuleManifest.sourceExclusions.collect { new File(mizarFrameworkRoot, it).canonicalFile }.toSet()
+def mizarExcludedTests = mizarModuleManifest.testSourceExclusions.collect { new File(mizarFrameworkRoot, it).canonicalFile }.toSet()
+// Recheck before executing a task graph; config edits during one invocation
+// cannot silently mix the old dependency graph with newly generated sources.
+gradle.taskGraph.whenReady { mizarModulePrepare(true) }
+// END MIZAR_ANDROID_MODULE_PLAN
+
+apply from: rootProject.file('runtime-engine.gradle')
+apply from: rootProject.file('native-upstream.gradle')
+
+def devUrl = providers.gradleProperty('mizarDevUrl').getOrElse('')
+def quotedDevUrl = groovy.json.JsonOutput.toJson(devUrl)
+
+android {
+    namespace 'org.mizar.playground'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId mizarAndroidIdentities.app
+        minSdk 23
+        targetSdk 35
+        testInstrumentationRunner 'org.mizar.playground.RouteSurfaceAuditInstrumentation'
+        versionCode 1
+        versionName '0.1.0'
+        mizarModuleNames.each { name ->
+            def field = name.replaceAll(/([a-z])([A-Z])/, '$1_$2').toUpperCase(java.util.Locale.ROOT)
+            buildConfigField 'boolean', "MIZAR_MODULE_${field}", mizarAndroidModules[name].toString()
+        }
+    }
+
+    // Both products compile this module's src/main host and the same staged
+    // bundle. Product identity is configuration, not duplicated native code.
+    flavorDimensions 'product'
+    productFlavors {
+        app {
+            dimension 'product'
+            applicationId mizarAndroidIdentities.app
+            resValue 'string', 'mizar_product_name', 'Mizar · 开阳'
+        }
+        explorer {
+            dimension 'product'
+            applicationId mizarAndroidIdentities.explorer
+            resValue 'string', 'mizar_product_name', 'Mizar Explorer'
+        }
+    }
+
+    testOptions {
+        unitTests.all { testTask ->
+            def product = testTask.name.startsWith('testApp') ? 'app' : testTask.name.startsWith('testExplorer') ? 'explorer' : null
+            if (product == null) throw new GradleException('Unit test task has no configured Mizar product identity')
+            testTask.systemProperty 'mizar.expectedApplicationId', mizarAndroidIdentities[product]
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // minSdk 23：DEX 以可直接映射的形式存入 APK，避免启动时解压到进程私有内存。
+    packaging {
+        dex {
+            useLegacyPackaging = false
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField 'String', 'MIZAR_DEV_URL', quotedDevUrl
+        }
+        release {
+            // Release never consumes a Gradle property or intent-provided URL.
+            buildConfigField 'String', 'MIZAR_DEV_URL', '""'
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets.main.java.srcDir '../../../plugins/request/native/android'
+    sourceSets.main.java.srcDir '../../../plugins/tasks/native/android'
+    sourceSets.main.java.srcDir new File(mizarModuleDirectory, 'java')
+    // Compare original absolute paths: same-name generated boundary classes
+    // remain compilable while the actual optional implementation is absent.
+    sourceSets.main.java.exclude { detail -> mizarExcludedJava.contains(detail.file.canonicalFile) }
+    if (mizarAndroidModules.svga) sourceSets.main.java.srcDir 'src/explicitSvga/java'
+    sourceSets.test.java.exclude { detail -> mizarExcludedTests.contains(detail.file.canonicalFile) }
+    sourceSets.main.manifest.srcFile new File(mizarModuleDirectory, 'AndroidManifest.xml')
+    mizarModuleManifest.assetExclusions.each { pattern -> sourceSets.main.assets.exclude pattern }
+    // AGP asset merging does not honor every AndroidSourceDirectorySet exclude.
+    // Optional notices therefore have a separate, conditionally added root.
+    if (mizarAndroidModules.videoProcessing) sourceSets.main.assets.srcDir '../module-resources/videoProcessing'
+    // Never opt a template into unknown-source installation by default.
+    if (providers.gradleProperty('mizarEnableApkInstall').getOrElse('false') == 'true') {
+        // Flavor overlay merges with (never replaces) the main and Debug security manifests.
+        sourceSets.app.manifest.srcFile 'src/apkInstall/AndroidManifest.xml'
+        sourceSets.explorer.manifest.srcFile 'src/apkInstall/AndroidManifest.xml'
+    }
+
+}
+
+apply from: rootProject.file('native-signing.gradle')
+
+dependencies {
+    // 旧的间接依赖 1.3.1 在 API 36 返回 RESULT_UNSUPPORTED_ART_VERSION，导致 APK 热点规则没有写入 ART。
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
+    // Same sealed-map/WebMessage implementation dependency as the original host.
+    implementation 'androidx.webkit:webkit:1.5.0'
+    // 使用官方折叠特征区分真正展开的内屏与普通横屏、平板或自由窗口。
+    implementation 'androidx.window:window-java:1.3.0'
+    implementation 'androidx.core:core:1.13.1'
+    if (mizarAndroidModules.faceDetection) implementation 'com.google.mediapipe:tasks-vision:0.10.32'
+    if (mizarAndroidModules.svga) {
+        implementation files('libs/SVGAPlayer-Android-2.6.1.aar')
+        implementation 'com.squareup.wire:wire-runtime:2.3.0-RC1'
+    }
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.10'
+    implementation 'org.lynxsdk.lynx:lynx:4.3.0'
+    implementation 'org.lynxsdk.lynx:lynx-base:4.3.0'
+    implementation 'org.lynxsdk.lynx:lynx-jssdk:4.3.0'
+    implementation 'org.lynxsdk.lynx:lynx-trace:4.3.0'
+    implementation 'org.lynxsdk.lynx:primjs:4.3.0'
+    implementation 'org.lynxsdk.lynx:lynx-service-http:4.3.0'
+    implementation 'org.lynxsdk.lynx:lynx-service-log:4.3.0'
+    // The official 4.3.0 image service's five Apache sources live under
+    // src/main/java/com/lynx/service/image with the same SPI/API. Recompile them
+    // against Fresco 3.10's CloseableImage interfaces; do not also package the
+    // old image-service AAR whose class-method bytecode is binary-incompatible.
+    implementation 'com.facebook.fresco:fresco:3.10.0'
+    implementation 'com.facebook.fresco:animated-gif:3.10.0'
+    implementation 'com.facebook.fresco:animated-webp:3.10.0'
+    implementation 'com.facebook.fresco:webpsupport:3.10.0'
+    implementation 'com.facebook.fresco:animated-base:3.10.0'
+    // imagepipeline publishes this super-interface at runtime scope; compiling
+    // the official image-service sources requires its actual API on javac's CP.
+    implementation 'com.facebook.fresco:middleware:3.10.0'
+    // Fresco3.10 publishes BufferedDiskCache's Task type at runtime scope.
+    // The owned cache helper awaits the real Task; make this existing same
+    // runtime dependency explicit on javac's classpath, not fire-and-forget.
+    implementation 'com.parse.bolts:bolts-tasks:1.4.0'
+    compileOnly 'com.facebook.infer.annotation:infer-annotation:0.18.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.1'
+    // Reuse the original native request transport; this SDK includes all four host ABIs.
+    implementation 'org.chromium.net:cronet-embedded:143.7445.0'
+    // The aggregator discovers present BehaviorGenerator classes by reflection.
+    // Keep dependencies explicit: only the selected native elements are present.
+    implementation('org.lynxsdk.lynx:xelement:4.3.0') { transitive = false }
+    implementation 'org.lynxsdk.lynx:xelement-input:4.3.0'
+    implementation 'org.lynxsdk.lynx:xelement-overlay:4.3.0'
+    // Refresh owns page pull-down content; ViewPager owns the carousel/page
+    // children. The aggregator's transitive=false does not package these UIs.
+    // Retain each official POM's runtime dependencies (SmartRefresh/Material).
+    implementation 'org.lynxsdk.lynx:xelement-refresh:4.3.0'
+    implementation 'org.lynxsdk.lynx:xelement-viewpager:4.3.0'
+    // SmartRefresh's published POM omits ViewPager2, which SmartUtil checks
+    // while attaching any refresh content, including non-pager containers.
+    implementation 'androidx.viewpager2:viewpager2:1.0.0'
+    implementation 'androidx.annotation:annotation:1.9.1'
+    // XElement's LynxEditTextView subclasses AppCompatEditText; its published
+    // POM omits this runtime dependency. Keep it explicit for real input use.
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    if (mizarAndroidModules.camera || mizarAndroidModules.scan) {
+        implementation 'androidx.camera:camera-core:1.4.2'
+        implementation 'androidx.camera:camera-camera2:1.4.2'
+        implementation 'androidx.camera:camera-lifecycle:1.4.2'
+        implementation 'androidx.camera:camera-view:1.4.2'
+    }
+    // Keeps the original Recorder implementation; 1.4 fixes native 16KiB LOAD alignment.
+    if (mizarAndroidModules.camera) implementation 'androidx.camera:camera-video:1.4.2'
+    implementation 'androidx.exifinterface:exifinterface:1.3.2'
+    if (mizarAndroidModules.scan) implementation 'com.google.zxing:core:3.4.1'
+    // MizarVideoProcessing compiles against this exact engine API. Keep it in
+    // main implementation so App/Explorer and Debug/Release include the same
+    // real encoder and its transitive Egloo OpenGL dependency.
+    if (mizarAndroidModules.videoProcessing) implementation 'com.otaliastudios:transcoder:0.10.5'
+    // General MzVideo playback.
+    if (mizarAndroidModules.videoPlayer) {
+        implementation 'androidx.media3:media3-exoplayer:1.8.0'
+        implementation 'androidx.media3:media3-exoplayer-hls:1.8.0'
+    }
+    // Keep all existing 32/64-bit host ABIs. The 1.3 LTS static C++ artifact
+    // avoids binding MMKV to Lynx's separately bundled libc++_shared.so.
+    implementation 'com.tencent:mmkv-static:1.3.17'
+
+    testImplementation 'junit:junit:4.13.2'
+}

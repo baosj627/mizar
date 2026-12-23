@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "modules": {
+    "faceDetection": true,
+    "svga": true,
+    "map": true,
+    "nativeTasks": true,
+    "lunar": true,
+    "regionData": true,
+    "database": true,
+    "audio": true,
+    "videoPlayer": true,
+    "videoProcessing": true,
+    "camera": true,
+    "scan": true,
+    "imageProcessing": true
+  }
+}

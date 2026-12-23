@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "name": "go-ios",
+  "version": "1.3.2",
+  "license": "MIT",
+  "source": "https://github.com/danielpaulus/go-ios/tree/v1.3.2",
+  "assets": {
+    "win32-x64": {
+      "url": "https://github.com/danielpaulus/go-ios/releases/download/v1.3.2/go-ios-win.zip",
+      "archiveSha256": "939c6bcaafed183a92afb9f79cc11b1f935fa6389bfc94d3902e3f52c4dff3fe",
+      "archiveBytes": 8824605,
+      "binary": "ios.exe",
+      "binarySha256": "c99b04f1d615fa716637efae457d5c554f32259f9d249375de0086e3cc1a1df5",
+      "binaryBytes": 23691264
+    },
+    "darwin-universal": {
+      "url": "https://github.com/danielpaulus/go-ios/releases/download/v1.3.2/go-ios-mac.zip",
+      "archiveSha256": "100f225bfdd039081bcbdaf45029df3e67032673f3e0ca1fa3c050898c230c57",
+      "archiveBytes": 16821315,
+      "binary": "ios",
+      "binarySha256": "0b841d42da8d98141efcb0a63f0abab90c86b36e7b90011b1b68eee2c2d1c234",
+      "binaryBytes": 45360370
+    }
+  },
+  "appleDriver": {
+    "name": "Apple iTunes (includes Apple Mobile Device Support)",
+    "version": "12.13.11.1",
+    "url": "https://secure-appldnld.apple.com/itunes12/140-75773-20260908-6e5e0165-99cb-4b30-b541-1b615fccfc1a/iTunes64Setup.exe",
+    "sha256": "25b28905a81406a5edbf482f7f3ee4831a8641d32d29dceda5d1eb3e8d534c08",
+    "maximumBytes": 350000000,
+    "signer": "Apple Inc.",
+    "hashSource": "https://github.com/microsoft/winget-pkgs/blob/master/manifests/a/Apple/iTunes/12.13.11.1/Apple.iTunes.installer.yaml",
+    "help": "https://support.apple.com/en-us/102347"
+  }
+}

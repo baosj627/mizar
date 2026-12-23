@@ -1,0 +1,36 @@
+{
+  "name": "@mizar/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./lynx": "./src/lynx.ts",
+    "./taro": "./src/taro.ts",
+    "./navbar-layout": "./src/navbar-capsule-layout.ts",
+    "./pane-layout": "./src/pane-layout.ts",
+    "./route-back-gesture": "./src/route-back-gesture.ts",
+    "./floating-route": "./src/floating-route.ts",
+    "./internal/render-task-queue": "./src/render-task-queue.ts",
+    "./internal/render-admission": "./src/render-admission.ts",
+    "./internal/presentation-buffer": "./src/presentation-buffer.ts",
+    "./internal/route-motion": "./src/route-motion.ts",
+    "./internal/motion-preference": "./src/motion-preference.ts",
+    "./internal/motion-profile": "./src/motion-profile.ts",
+    "./internal/tab-motion": "./src/tab-motion.ts",
+    "./internal/optional-work": "./src/optional-work.ts",
+    "./internal/route-paint-gate": "./src/route-paint-gate.ts",
+    "./internal/route-cover-fade": "./src/route-cover-fade.ts",
+    "./internal/route-skeleton-blocks": "./src/primitives/LynxRouteSkeletonBlocks.vue",
+    "./internal/route-content": "./src/route-content.ts",
+    "./internal/pane-layout": "./src/pane-layout.ts",
+    "./internal/dock-tab-history": "./src/dock-tab-history.ts",
+    "./internal/navigation-types": "./src/internal-navigation-types.ts",
+    "./theme": "./src/theme.scss"
+  },
+  "dependencies": {
+    "@mizar/core": "0.1.0",
+    "@mizar/vue": "0.1.0",
+    "qrcode-generator": "2.0.4"
+  }
+}

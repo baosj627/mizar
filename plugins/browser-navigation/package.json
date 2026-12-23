@@ -1,0 +1,8 @@
+{
+  "name": "@mizar/plugin-browser-navigation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./plugin": "./src/index.ts" },
+  "dependencies": { "@mizar/core": "workspace:*", "@mizar/plugin-sdk": "workspace:*", "vue-lynx": "0.5.1" }
+}

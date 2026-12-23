@@ -1,0 +1,6 @@
+{
+  "name":"@mizar/plugin-location", "version":"0.1.0", "private":true, "type":"module",
+  "description":"System location availability and foreground reverse geocoding",
+  "exports":{"./plugin":"./src/plugin.ts"},
+  "dependencies":{"@mizar/core":"workspace:*","@mizar/plugin-sdk":"workspace:*"}
+}

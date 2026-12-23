@@ -1,0 +1,10 @@
+--- a/.habitat
++++ b/.habitat
+@@ -6,6 +6,7 @@
+         'deps_file': 'dependencies/DEPS',
+         'url': 'git@github.com:lynx-family/lynx.git',
+         'target_deps_files': {
++            'mizar-android': 'dependencies/DEPS.mizar-android',
+             'clay': 'dependencies/DEPS.clay',
+             'dev': 'dependencies/DEPS.dev',
+             'extension': 'dependencies/DEPS.extension',

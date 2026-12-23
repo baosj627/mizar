@@ -1,0 +1,14 @@
+diff --git a/build/android/gyp/compile_java.py b/build/android/gyp/compile_java.py
+--- a/build/android/gyp/compile_java.py
++++ b/build/android/gyp/compile_java.py
+@@ -597,7 +597,9 @@ def main(argv,
+   argv = build_utils.ExpandFileArgs(argv)
+   options, java_files, kt_files = _ParseOptions(argv)
+ 
+-  javac_cmd = [build_utils.JAVAC_PATH]
++  # Mizar local build: interpret the fixed javac JVM in the isolated x64 guest.
++  # -J only changes host VM execution; Java language/output flags stay intact.
++  javac_cmd = [build_utils.JAVAC_PATH, '-J-Xint']
+ 
+   javac_args = [
+       '-g',

@@ -1,0 +1,4 @@
+// Package-private page floating tier. Native root-portal surfaces start at 800;
+// page helpers must stay below every portal lease. Global modal/toast layers
+// intentionally remain at 1000/1100 and are not part of this tier.
+$floating: 700;

@@ -1,0 +1,9 @@
+{ "string": [
+  { "name": "module_desc", "value": "Mizar independent Lynx host" },
+  { "name": "camera_reason", "value": "在您使用相机功能时访问摄像头" },
+  { "name": "microphone_reason", "value": "在您使用录音功能时访问麦克风" },
+  { "name": "bluetooth_reason", "value": "在您主动使用蓝牙功能时申请蓝牙访问授权" },
+  { "name": "calendar_reason", "value": "在您主动使用日历功能时访问应用创建的日历与日程" },
+  { "name": "clipboard_reason", "value": "在您主动粘贴时读取剪贴板文字" },
+  { "name": "location_reason", "value": "在您使用定位功能时获取当前位置" }
+] }

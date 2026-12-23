@@ -1,0 +1,14 @@
+diff --git a/build/android/gyp/util/build_utils.py b/build/android/gyp/util/build_utils.py
+--- a/build/android/gyp/util/build_utils.py
++++ b/build/android/gyp/util/build_utils.py
+@@ -41,7 +41,9 @@ KOTLINC_PATH = os.path.join(KOTLIN_HOME, 'bin', 'kotlinc')
+ 
+ 
+ def JavaCmd(xmx='1G'):
+-  ret = [JAVA_PATH]
++  # Mizar local build: avoid JIT/TCG incompatibility in the isolated x64 guest.
++  # The fixed JDK and Android native/compiler/Java output settings are unchanged.
++  ret = [JAVA_PATH, '-Xint']
+   # Limit heap to avoid Java not GC'ing when it should, and causing
+   # bots to OOM when many java commands are runnig at the same time
+   # https://crbug.com/1098333

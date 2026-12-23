@@ -1,0 +1,24 @@
+Mizar maintained Fresco native rebuild
+
+Upstream Fresco 3.10.0 / tag v3.10.0
+Commit: b21e837eb799a79c8adcae7a53979c364be90051
+Source: https://github.com/facebook/fresco/tree/b21e837eb799a79c8adcae7a53979c364be90051
+
+Native-only rebuild of upstream imagepipeline, native-filters, gifimage,
+native-imagetranscoder and static-webp targets. Original JNI source,
+registration descriptors, Android.mk target graph and decoder behavior are
+unchanged. The maintained linker configuration sets max/common page size
+to 16384 and explicitly retains RELRO, BIND_NOW and GNU build-id.
+No ELF header modification, binary patch, disabled security flag or
+alternative decoder is used. Existing Lynx service-image Java SPI adaptation
+has separate Apache-2.0 notices and is not changed by this native rebuild.
+
+Pinned native dependencies match Fresco 3.10.0: giflib 5.2.1,
+libjpeg-turbo 2.1.5.1, libwebp 1.3.2. Full upstream license and patent texts
+follow in the generated native distribution notice; source archive digests,
+original Maven AAR digests and new ELF inspection are in report.json.
+
+Default build replaces only arm64-v8a and x86_64 library members. Original
+armeabi-v7a and x86 artifacts remain supported and must not be removed from
+the host. The rebuild does not certify packaged ZIP alignment or device
+behavior; those require the final App/Explorer package and runtime checks.

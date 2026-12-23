@@ -1,0 +1,9 @@
+{
+  "name": "@mizar/plugin-request",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Native request transport and owned multipart upload",
+  "exports": {"./plugin":"./src/plugin.ts"},
+  "dependencies": {"@mizar/core":"workspace:*","@mizar/plugin-sdk":"workspace:*"}
+}

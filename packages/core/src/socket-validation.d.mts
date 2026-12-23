@@ -1,0 +1,14 @@
+export const SOCKET_MESSAGE_BYTES: number;
+export const SOCKET_PENDING_BYTES: number;
+export const SOCKET_PENDING_COUNT: number;
+export function socketFields(input: unknown, allowed: string[]): Record<string, unknown>;
+export function socketTextBytes(value: unknown, limit?: number): number;
+export function socketURL(value: unknown, development?: boolean): string;
+export function socketProtocols(value?: unknown): string[];
+export function socketWire(input: unknown): import('./socket.ts').SocketWire;
+export function socketHeaders(value?: unknown): Record<string, string>;
+export function socketCloseOptions(input?: unknown): {code:number;reason:string};
+export function socketEncodeBytes(buffer: unknown): string;
+export function socketDecodeBytes(data: unknown): ArrayBuffer;
+export function socketData(input: unknown): {dataType:'text'|'base64';data:string;bytes:number};
+export function socketEvent(input: unknown, socketId: string): import('./socket.ts').SocketEvent | null;

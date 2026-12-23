@@ -1,0 +1,119 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+// Configuration selects one replacement coordinate, never a duplicate AAR or
+// pickFirst. Preserve the upstream POM's full original transitive dependency graph.
+def upstreamRoot = rootProject.file('../../.cache/upstream/android')
+def indexFile = new File(upstreamRoot, 'maven-index.json')
+def lockFile = rootProject.file('../../scripts/upstream/android/native-lock.json')
+def pins = new JsonSlurper().parse(lockFile)
+// MediaPipe and CameraX have fixed optional boundaries. The validated module
+// plan changes selected SDKs, while every selected ABI/provider remains strict.
+if (!project.hasProperty('mizarAndroidModules')) throw new GradleException('Missing validated Android module plan')
+def selectedPins = pins.artifacts.findAll {
+    (project.mizarAndroidModules.faceDetection || it.coordinate != 'com.google.mediapipe:tasks-vision:0.10.32') &&
+    (project.mizarAndroidModules.camera || project.mizarAndroidModules.scan || it.coordinate != 'androidx.camera:camera-core:1.4.2')
+}
+def index = indexFile.exists() ? new JsonSlurper().parse(indexFile) : null
+def sha256 = { File file ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    file.withInputStream { stream ->
+        byte[] buffer = new byte[65536]
+        int count
+        while ((count = stream.read(buffer)) > 0) digest.update(buffer, 0, count)
+    }
+    digest.digest().encodeHex().toString()
+}
+if (index != null) {
+    if (index.schema != 1 || !(index.artifacts instanceof List)) throw new GradleException('Invalid pinned native repository index')
+    def seen = [] as Set
+    index.artifacts.each { record ->
+        def pin = pins.artifacts.find { it.coordinate == record.coordinate }
+        def parts = record.coordinate.tokenize(':')
+        if (!pin || !seen.add(record.coordinate) || record.originalAarSha256 != pin.aarSha256 || !record.verified ||
+                !(record.replacement ==~ /${java.util.regex.Pattern.quote(record.coordinate)}-mizar16k\.[0-9a-f]{12}/)) {
+            throw new GradleException('Unpinned or ambiguous source-built native dependency')
+        }
+        def replacementVersion = record.replacement.tokenize(':')[2]
+        def expectedAar = "maven/${parts[0].replace('.', '/')}/${parts[1]}/${replacementVersion}/${parts[1]}-${replacementVersion}.aar"
+        if (record.aar != expectedAar || !new File(upstreamRoot, expectedAar).isFile() || sha256(new File(upstreamRoot, expectedAar)) != record.aarSha256) {
+            throw new GradleException('Pinned source-built AAR bytes changed; regenerate and verify the local repository')
+        }
+        def replacementPom = new File(upstreamRoot, expectedAar.replaceAll(/\.aar$/, '.pom'))
+        if (!replacementPom.isFile() || sha256(replacementPom) != record.replacementPomSha256) throw new GradleException('Pinned replacement Maven dependency POM changed')
+        def expectedEntries = (pin.abis ?: pins.abis).collectMany { abi -> pin.libraries.collect { name -> "jni/${abi}/${name}".toString() } }.sort()
+        if (!(record.libraries instanceof List) || record.libraries.collect { it.entry }.sort() != expectedEntries ||
+                record.libraries.any { it.strict16KiB != true || it.dependencyClosure?.compatible != true || !(it.sha256 ==~ /[0-9a-f]{64}/) }) {
+            throw new GradleException('Incomplete native compiler/ABI/provider evidence')
+        }
+        if (record.report != pin.report || !new File(upstreamRoot, pin.report).isFile() || sha256(new File(upstreamRoot, pin.report)) != record.reportSha256) {
+            throw new GradleException('Pinned source compilation receipt changed')
+        }
+    }
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            index.artifacts.each { record -> substitute(module(record.coordinate)).using(module(record.replacement)) }
+        }
+    }
+}
+gradle.taskGraph.whenReady { graph ->
+    def releaseRequested = graph.allTasks.any { task -> task.project == project && task.name.toLowerCase().contains('release') }
+    if (graph.allTasks.any { task -> task.project == project && task.name.toLowerCase().startsWith('bundle') && task.name.toLowerCase().endsWith('release') }) {
+        throw new GradleException('AAB Release auditing is not implemented; only the fully audited APK Release path is currently supported')
+    }
+    def selectedComplete = index != null && selectedPins.every { pin -> index.artifacts.any { record -> record.coordinate == pin.coordinate } }
+    def fullComplete = selectedPins.size() != pins.artifacts.size() || (index?.complete == true && index?.artifacts?.size() == pins.artifacts.size())
+    if (releaseRequested && (!selectedComplete || !fullComplete)) {
+        throw new GradleException('Strict 16 KiB Release is blocked: every selected pinned upstream native rebuild is required. See docs/android-upstream-rebuild.md; do not disable RELRO or remove ABIs.')
+    }
+}
+// AGP ABI splits are module-wide. Scope them to distribution invocations so
+// ordinary Debug runs (including x86 emulators) keep their single original APK.
+def armAbis = ['armeabi-v7a', 'arm64-v8a']
+def splitArm = providers.gradleProperty('mizarSplitArm').map { it.toBoolean() }.getOrElse(
+    gradle.startParameter.taskNames.any { it.tokenize(':').last() in ['assembleAppRelease', 'assembleExplorerRelease', 'assembleRelease'] })
+if (splitArm) {
+    android.splits.abi {
+        enable true
+        reset()
+        include 'armeabi-v7a', 'arm64-v8a'
+        universalApk false
+    }
+}
+// Android Studio/direct Gradle Release must inspect the actual final APK too,
+// not merely the repository index. Both products retain the same gate.
+androidComponents.onVariants(androidComponents.selector().withBuildType('release')) { variant ->
+    // Applied scripts do not inherit plugins{} compilation classpath. Load the
+    // genuine AGP public Kotlin object from that plugin's own class loader.
+    def apkType = androidComponents.class.classLoader.loadClass('com.android.build.api.artifact.SingleArtifact$APK').getField('INSTANCE').get(null)
+    def apkDirectory = variant.artifacts.get(apkType)
+    def loader = variant.artifacts.getBuiltArtifactsLoader()
+    def assembleName = "assemble${variant.name.capitalize()}"
+    tasks.configureEach { task ->
+        if (task.name == assembleName) {
+            doLast {
+                // Resolve this invocation's AGP metadata, including signed APK
+                // names. Never inspect an obsolete unsigned file by convention.
+                def directory = apkDirectory.get()
+                def built = loader.load(directory)
+                if (built == null || built.variantName != variant.name || built.elements.size() != (splitArm ? armAbis.size() : 1))
+                    throw new GradleException('Missing or unexpected Release APK outputs')
+                def pending = armAbis.toSet()
+                built.elements.each { output ->
+                    def filter = output.filters.size() == 1 ? output.filters.first() : null
+                    def abi = filter?.identifier
+                    if (splitArm ? (filter?.filterType?.name() != 'ABI' || !pending.remove(abi)) : !output.filters.empty)
+                        throw new GradleException('Unexpected or repeated Release APK ABI')
+                    def apk = new File(output.outputFile).canonicalFile
+                    if (!apk.isFile() || !apk.path.startsWith(directory.asFile.canonicalPath + File.separator)) throw new GradleException('Actual AGP Release APK artifact is missing/outside its owned output')
+                    project.exec {
+                        workingDir rootProject.file('../..')
+                        executable providers.gradleProperty('mizarNodeExecutable').getOrElse(System.getenv('MIZAR_NODE_EXECUTABLE') ?: 'node')
+                        args 'scripts/upstream/android/verify.mjs', '--release', '--apk', apk.absolutePath
+                        if (splitArm) args '--abi', abi
+                    }
+                }
+            }
+        }
+    }
+}

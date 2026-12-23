@@ -1,0 +1,6 @@
+Pods/
+build/
+Mizar.xcworkspace/xcuserdata/
+Mizar.xcodeproj/xcuserdata/
+Mizar/Resources/main.lynx.bundle
+Mizar/Resources/*.lynx.bundle.map

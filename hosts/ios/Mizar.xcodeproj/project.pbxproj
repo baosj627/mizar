@@ -1,0 +1,1226 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06A9C1DE4B7D84252C2835FA /* MizarURLSessionRequestEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = 753EA6B9A9B6AE43186750E1 /* MizarURLSessionRequestEngine.m */; };
+		114B5AB2466A111DD9048001 /* MizarNativeTasks.m in Sources */ = {isa = PBXBuildFile; fileRef = 114B5AB2466A111DD9048002 /* MizarNativeTasks.m */; };
+		1471619926115151D3C13C2F /* MizarResources in Resources */ = {isa = PBXBuildFile; fileRef = 288BF367343E75F7EE90D96F /* MizarResources */; };
+		297CA67085639CC5AD464A48 /* MizarInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 0CC0ACAAEA85EA3F11346344 /* MizarInput.m */; };
+		2EF49AF488D918E67C1A5F07 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 54F2F48844DA5892487D58DE /* main.m */; };
+		66E315CE7915AA2D3999D001 /* MizarStorageInspection.m in Sources */ = {isa = PBXBuildFile; fileRef = 66E315CE7915AA2D3999D002 /* MizarStorageInspection.m */; };
+		698A2C0D778E4B159A391001 /* MizarCaptureVideo.m in Sources */ = {isa = PBXBuildFile; fileRef = 698A2C0D778E4B159A391002 /* MizarCaptureVideo.m */; };
+		6ED21BF1A8FDE0523AE1227B /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 351907579C881CBE21A5D059 /* LaunchScreen.storyboard */; };
+		6FE1300B95131290C73AACEA /* MizarCaptureService.m in Sources */ = {isa = PBXBuildFile; fileRef = 0A09AAF4B3CBF4A3F7132E31 /* MizarCaptureService.m */; };
+		762B51A4D8E493F5ADAB1001 /* MizarAppBaseInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = 762B51A4D8E493F5ADAB1002 /* MizarAppBaseInfo.m */; };
+		856656379C72A36801FE60DB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C35744061E2FD8BD2F228AE /* Assets.xcassets */; };
+		8D53C81F72D04E268213C001 /* MizarCameraUI.m in Sources */ = {isa = PBXBuildFile; fileRef = 8D53C81F72D04E268213C002 /* MizarCameraUI.m */; };
+		8D53C81F72D04E268213C004 /* MizarCameraPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = 8D53C81F72D04E268213C005 /* MizarCameraPolicy.m */; };
+		9B246A5D85CBB172C76C3C33 /* MizarRuntimeModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E30BAEED22898DD7287B1F1E /* MizarRuntimeModule.m */; };
+		9E7954CC5C63C346AD84C9FC /* MizarStorageMigration.m in Sources */ = {isa = PBXBuildFile; fileRef = F4DCED52C32E762245773B17 /* MizarStorageMigration.m */; };
+		9F204BC8612A4FBC9000B001 /* MizarFaceDetector.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F204BC8612A4FBC9000B002 /* MizarFaceDetector.m */; };
+		9F204BC8612A4FBC9000B011 /* MizarBundleUpdater.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F204BC8612A4FBC9000B012 /* MizarBundleUpdater.m */; };
+		9F204BC8612A4FBC9000B021 /* MizarBundleHost.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F204BC8612A4FBC9000B022 /* MizarBundleHost.m */; };
+		9F204BC8612A4FBC9000B031 /* MizarHostConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F204BC8612A4FBC9000B032 /* MizarHostConfig.m */; };
+		A1731D000000000000000001 /* MizarAppEnterSource.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000002 /* MizarAppEnterSource.m */; };
+		A1731D000000000000000011 /* MizarAccessibility.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000012 /* MizarAccessibility.m */; };
+		A1731D000000000000000021 /* MizarSecureStorage.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000022 /* MizarSecureStorage.m */; };
+		A1731D000000000000000024 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000025 /* Security.framework */; };
+		A1731D000000000000000031 /* MizarCrypto.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000032 /* MizarCrypto.m */; };
+		A1731D000000000000000041 /* MizarWindowControlPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000042 /* MizarWindowControlPolicy.m */; };
+		A1731D000000000000000051 /* MizarWindowControls.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000052 /* MizarWindowControls.m */; };
+		A1731D000000000000000061 /* MizarManagedFileWriter.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000062 /* MizarManagedFileWriter.m */; };
+		A1731D000000000000000071 /* MizarDocumentAccess.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000072 /* MizarDocumentAccess.m */; };
+		A1731D000000000000000074 /* MizarDocumentGrantStore.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000075 /* MizarDocumentGrantStore.m */; };
+		A1731D000000000000000081 /* MizarClipboardImage.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000082 /* MizarClipboardImage.m */; };
+		A1731D000000000000000091 /* MizarFileLocations.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000092 /* MizarFileLocations.m */; };
+		A1731D000000000000000101 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000102 /* PrivacyInfo.xcprivacy */; };
+		A1731D000000000000000111 /* MizarViewportCapture.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000112 /* MizarViewportCapture.m */; };
+		A1731D000000000000000114 /* MizarViewportUIKitSource.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000115 /* MizarViewportUIKitSource.m */; };
+		A1731D000000000000000131 /* MizarAppLauncher.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000132 /* MizarAppLauncher.m */; };
+		A1731D000000000000000141 /* MizarAlbumSave.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000142 /* MizarAlbumSave.m */; };
+		A1731D000000000000000151 /* MizarFontFace.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000152 /* MizarFontFace.m */; };
+		A1731D000000000000000154 /* MizarFontFormat.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000155 /* MizarFontFormat.m */; };
+		A1731D000000000000000161 /* MizarWifi.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000162 /* MizarWifi.m */; };
+		A1731D000000000000000164 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000165 /* NetworkExtension.framework */; };
+		A1731D000000000000000171 /* MizarWebViewOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000172 /* MizarWebViewOwner.m */; };
+		A1731D000000000000000174 /* MizarWebViewPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000175 /* MizarWebViewPolicy.m */; };
+		A1731D000000000000000181 /* MizarMemoryWarning.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000182 /* MizarMemoryWarning.m */; };
+		A1731D000000000000000191 /* MizarImagePixels.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000192 /* MizarImagePixels.m */; };
+		A1731D000000000000000201 /* MizarWifiJoin.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000202 /* MizarWifiJoin.m */; };
+		A1731D000000000000000241 /* MizarCryptoTasks.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000242 /* MizarCryptoTasks.m */; };
+		A1731D000000000000000271 /* MizarPerformance.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000272 /* MizarPerformance.m */; };
+		A1731D000000000000000281 /* MizarEncryptedStorageMaintenance.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000282 /* MizarEncryptedStorageMaintenance.m */; };
+		A1731D000000000000000284 /* MizarEncryptedStorageMaintenanceNative.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000285 /* MizarEncryptedStorageMaintenanceNative.m */; };
+		A1731D000000000000000291 /* MizarARSession.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000292 /* MizarARSession.m */; };
+		A1731D000000000000000301 /* MizarUploadSnapshots.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000302 /* MizarUploadSnapshots.m */; };
+		A1731D000000000000000311 /* MizarEditorAssets.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000312 /* MizarEditorAssets.m */; };
+		A1731D000000000000000321 /* MizarSystemBackgroundDownload.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000322 /* MizarSystemBackgroundDownload.m */; };
+		A1731D000000000000000341 /* MizarLANDevelopment.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000342 /* MizarLANDevelopment.m */; };
+		A1731D000000000000000351 /* MizarMapNavigation.m in Sources */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000352 /* MizarMapNavigation.m */; };
+		A1731D000000000000000354 /* MapKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1731D000000000000000355 /* MapKit.framework */; };
+		A3ED559EA4097282A4AD05D4 /* MizarTemplateProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 5BBCF8E9BDE90932AAADEECF /* MizarTemplateProvider.m */; };
+		A712010FC71E411F95001001 /* MizarPermissionPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = A712010FC71E411F95001002 /* MizarPermissionPolicy.m */; };
+		A712010FC71E411F95001011 /* MizarPermissions.m in Sources */ = {isa = PBXBuildFile; fileRef = A712010FC71E411F95001012 /* MizarPermissions.m */; };
+		AA8A5CAF103ED11D33709316 /* MizarSandboxFiles.m in Sources */ = {isa = PBXBuildFile; fileRef = DDDC67F38238FEE7A2F86D51 /* MizarSandboxFiles.m */; };
+		AE108A0BC1284C309ABB1001 /* MizarSocketOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = AE108A0BC1284C309ABB1002 /* MizarSocketOwner.m */; };
+		AE108A0BC1284C309ABB1011 /* MizarAppStateOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = AE108A0BC1284C309ABB1012 /* MizarAppStateOwner.m */; };
+		AE710A0ED014421CAB2D0001 /* MizarSceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = AE710A0ED014421CAB2D0002 /* MizarSceneDelegate.m */; };
+		AF824D39B7AE432E9500E001 /* MizarBundleHTTP.m in Sources */ = {isa = PBXBuildFile; fileRef = AF824D39B7AE432E9500E002 /* MizarBundleHTTP.m */; };
+		AF824D39B7AE432E9500E011 /* MizarBundleHostPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = AF824D39B7AE432E9500E012 /* MizarBundleHostPolicy.m */; };
+		AF824D39B7AE432E9500E021 /* MizarMapOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = AF824D39B7AE432E9500E022 /* MizarMapOwner.m */; };
+		AF824D39B7AE432E9500E031 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF824D39B7AE432E9500E032 /* WebKit.framework */; };
+		AF824D39B7AE432E9500E041 /* MizarMediaRecovery.m in Sources */ = {isa = PBXBuildFile; fileRef = AF824D39B7AE432E9500E042 /* MizarMediaRecovery.m */; };
+		C16A00000000000000000100 /* MizarPhysicalSensors.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000101 /* MizarPhysicalSensors.m */; };
+		C16A00000000000000000104 /* MizarScreenPrivacy.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000105 /* MizarScreenPrivacy.m */; };
+		C16A00000000000000000108 /* MizarAudioRouting.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000109 /* MizarAudioRouting.m */; };
+		C16A0000000000000000010C /* MizarVideoProcessing.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A0000000000000000010D /* MizarVideoProcessing.m */; };
+		C16A00000000000000000110 /* MizarVideoUI.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000111 /* MizarVideoUI.m */; };
+		C16A00000000000000000160 /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000161 /* CoreMotion.framework */; };
+		C16A00000000000000000180 /* MizarLynxDiagnostics.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000181 /* MizarLynxDiagnostics.m */; };
+		C16A00000000000000000191 /* MizarBackGestureState.m in Sources */ = {isa = PBXBuildFile; fileRef = C16A00000000000000000192 /* MizarBackGestureState.m */; };
+		C6DDAC2F99D94D4E9807E177 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A16293C34C8730C203F4195C /* Foundation.framework */; };
+		C801DF9692007BCBA9188080 /* MizarMmkvStorage.m in Sources */ = {isa = PBXBuildFile; fileRef = 14210D3FCCF4FB546E6EF03A /* MizarMmkvStorage.m */; };
+		C9D0572E0000000000000001 /* MizarDocumentShare.m in Sources */ = {isa = PBXBuildFile; fileRef = C9D0572E0000000000000002 /* MizarDocumentShare.m */; };
+		C9D0572E0000000000000004 /* QuickLook.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C9D0572E0000000000000005 /* QuickLook.framework */; };
+		CA5A01000000000000000001 /* MizarMaterialUI.m in Sources */ = {isa = PBXBuildFile; fileRef = CA5A01000000000000000002 /* MizarMaterialUI.m */; };
+		CAA0D1000000000000000001 /* MizarAudio.m in Sources */ = {isa = PBXBuildFile; fileRef = CAA0D1000000000000000002 /* MizarAudio.m */; };
+		CAA0D1000000000000000004 /* MizarVideoPlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = CAA0D1000000000000000005 /* MizarVideoPlayer.m */; };
+		CAA0D1000000000000000007 /* MizarLocalNotifications.m in Sources */ = {isa = PBXBuildFile; fileRef = CAA0D1000000000000000008 /* MizarLocalNotifications.m */; };
+		CAA0D1000000000000000010 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CAA0D1000000000000000011 /* AVKit.framework */; };
+		CAA0D1000000000000000012 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CAA0D1000000000000000013 /* AVFoundation.framework */; };
+		CAA0D1000000000000000014 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CAA0D1000000000000000015 /* UserNotifications.framework */; };
+		CF8101E0C1284C309ABB1001 /* MizarSystemPreferencesOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = CF8101E0C1284C309ABB1002 /* MizarSystemPreferencesOwner.m */; };
+		CF8101E0C1284C309ABB1011 /* MizarSystemPreferences.m in Sources */ = {isa = PBXBuildFile; fileRef = CF8101E0C1284C309ABB1012 /* MizarSystemPreferences.m */; };
+		CF8101E0C1284C309ABB1021 /* MizarSmsOwner.m in Sources */ = {isa = PBXBuildFile; fileRef = CF8101E0C1284C309ABB1022 /* MizarSmsOwner.m */; };
+		CF8101E0C1284C309ABB1031 /* MessageUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CF8101E0C1284C309ABB1032 /* MessageUI.framework */; };
+		D108A3D02CEF418F91708001 /* MizarDownloadCheckpoints.m in Sources */ = {isa = PBXBuildFile; fileRef = D108A3D02CEF418F91708002 /* MizarDownloadCheckpoints.m */; };
+		E6211AEEF57A49A19ABC3001 /* MizarResumableDownload.m in Sources */ = {isa = PBXBuildFile; fileRef = E6211AEEF57A49A19ABC3002 /* MizarResumableDownload.m */; };
+		E7391E102ACF4ED889220001 /* MizarImageCache.m in Sources */ = {isa = PBXBuildFile; fileRef = E7391E102ACF4ED889220002 /* MizarImageCache.m */; };
+		E7391E102ACF4ED889220011 /* MizarScreenReaderEvents.m in Sources */ = {isa = PBXBuildFile; fileRef = E7391E102ACF4ED889220012 /* MizarScreenReaderEvents.m */; };
+		E7391E102ACF4ED889220021 /* MizarClipboardHTML.m in Sources */ = {isa = PBXBuildFile; fileRef = E7391E102ACF4ED889220022 /* MizarClipboardHTML.m */; };
+		E7391E102ACF4ED889230001 /* MizarImageSourceCache.m in Sources */ = {isa = PBXBuildFile; fileRef = E7391E102ACF4ED889230002 /* MizarImageSourceCache.m */; };
+		E977BCC971DB8DF385377C20 /* MizarAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 59852E08B7202FA9353325D7 /* MizarAppDelegate.m */; };
+		F5BE4A0CB78EDDC5FDD5A578 /* MizarViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 6829142CD45A1FEBD3C95714 /* MizarViewController.m */; };
+		F961028351294E39A6C58001 /* MizarSvgaUI.m in Sources */ = {isa = PBXBuildFile; fileRef = F961028351294E39A6C58002 /* MizarSvgaUI.m */; };
+		FAA501000000000000000001 /* MizarDockExtensionUI.m in Sources */ = {isa = PBXBuildFile; fileRef = FAA501000000000000000002 /* MizarDockExtensionUI.m */; };
+		FC3E0AD0B8E8A500336EA4F0 /* libPods-Mizar.a in Frameworks */ = {isa = PBXBuildFile; fileRef = CD2D9934D39CE040A2E4BACE /* libPods-Mizar.a */; };
+		FC53F0DBDC2C472BCFE1BA6B /* MizarImageProcessor.m in Sources */ = {isa = PBXBuildFile; fileRef = 44DA4FE779618547A2EC9561 /* MizarImageProcessor.m */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		05264F7C67175A9C5AF2956A /* MizarStorageMigration.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarStorageMigration.h; sourceTree = "<group>"; };
+		0A09AAF4B3CBF4A3F7132E31 /* MizarCaptureService.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarCaptureService.m; sourceTree = "<group>"; };
+		0CC0ACAAEA85EA3F11346344 /* MizarInput.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarInput.m; sourceTree = "<group>"; };
+		114B5AB2466A111DD9048002 /* MizarNativeTasks.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MizarNativeTasks.m; path = ../../../plugins/tasks/native/ios/MizarNativeTasks.m; sourceTree = "<group>"; };
+		114B5AB2466A111DD9048004 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		114B5AB2466A111DD9048005 /* MizarNativeTasks.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MizarNativeTasks.h; path = ../../../plugins/tasks/native/ios/MizarNativeTasks.h; sourceTree = "<group>"; };
+		120DA345B8225917896F7356 /* Pods-Mizar.release-explorer.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Mizar.release-explorer.xcconfig"; path = "Target Support Files/Pods-Mizar/Pods-Mizar.release-explorer.xcconfig"; sourceTree = "<group>"; };
+		14210D3FCCF4FB546E6EF03A /* MizarMmkvStorage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarMmkvStorage.m; sourceTree = "<group>"; };
+		22AB711F567575AAA890C6F5 /* Pods-Mizar.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Mizar.debug.xcconfig"; path = "Target Support Files/Pods-Mizar/Pods-Mizar.debug.xcconfig"; sourceTree = "<group>"; };
+		288BF367343E75F7EE90D96F /* MizarResources */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = MizarResources; sourceTree = "<group>"; };
+		351907579C881CBE21A5D059 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		36E6A2378027E51648793453 /* Pods-Mizar.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Mizar.release.xcconfig"; path = "Target Support Files/Pods-Mizar/Pods-Mizar.release.xcconfig"; sourceTree = "<group>"; };
+		3C35744061E2FD8BD2F228AE /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		44DA4FE779618547A2EC9561 /* MizarImageProcessor.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarImageProcessor.m; sourceTree = "<group>"; };
+		50972334D59BF057F5C62C73 /* MizarCaptureService.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarCaptureService.h; sourceTree = "<group>"; };
+		54F2F48844DA5892487D58DE /* main.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		596A70AF0FF0FD5120C34094 /* MizarSandboxFiles.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSandboxFiles.h; sourceTree = "<group>"; };
+		59852E08B7202FA9353325D7 /* MizarAppDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAppDelegate.m; sourceTree = "<group>"; };
+		5BBCF8E9BDE90932AAADEECF /* MizarTemplateProvider.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarTemplateProvider.m; sourceTree = "<group>"; };
+		60BC6C8A3E3BFD6FF5F46FF7 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		66E315CE7915AA2D3999D002 /* MizarStorageInspection.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarStorageInspection.m; sourceTree = "<group>"; };
+		66E315CE7915AA2D3999D003 /* MizarStorageInspection.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarStorageInspection.h; sourceTree = "<group>"; };
+		6829142CD45A1FEBD3C95714 /* MizarViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarViewController.m; sourceTree = "<group>"; };
+		698A2C0D778E4B159A391002 /* MizarCaptureVideo.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarCaptureVideo.m; sourceTree = "<group>"; };
+		698A2C0D778E4B159A391003 /* MizarCaptureVideo.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarCaptureVideo.h; sourceTree = "<group>"; };
+		753EA6B9A9B6AE43186750E1 /* MizarURLSessionRequestEngine.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = MizarURLSessionRequestEngine.m; path = ../../../plugins/request/native/ios/MizarURLSessionRequestEngine.m; sourceTree = "<group>"; };
+		7549516768759824FCCDE6AB /* MizarInput.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarInput.h; sourceTree = "<group>"; };
+		762B51A4D8E493F5ADAB1002 /* MizarAppBaseInfo.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAppBaseInfo.m; sourceTree = "<group>"; };
+		762B51A4D8E493F5ADAB1003 /* MizarAppBaseInfo.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAppBaseInfo.h; sourceTree = "<group>"; };
+		8D53C81F72D04E268213C002 /* MizarCameraUI.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarCameraUI.m; sourceTree = "<group>"; };
+		8D53C81F72D04E268213C003 /* MizarCameraUI.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarCameraUI.h; sourceTree = "<group>"; };
+		8D53C81F72D04E268213C005 /* MizarCameraPolicy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarCameraPolicy.m; sourceTree = "<group>"; };
+		8D53C81F72D04E268213C006 /* MizarCameraPolicy.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarCameraPolicy.h; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B002 /* MizarFaceDetector.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarFaceDetector.m; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B003 /* MizarFaceDetector.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarFaceDetector.h; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B012 /* MizarBundleUpdater.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarBundleUpdater.m; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B013 /* MizarBundleUpdater.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarBundleUpdater.h; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B022 /* MizarBundleHost.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarBundleHost.m; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B023 /* MizarBundleHost.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarBundleHost.h; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B032 /* MizarHostConfig.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarHostConfig.m; sourceTree = "<group>"; };
+		9F204BC8612A4FBC9000B033 /* MizarHostConfig.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarHostConfig.h; sourceTree = "<group>"; };
+		A16293C34C8730C203F4195C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		A1731D000000000000000002 /* MizarAppEnterSource.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAppEnterSource.m; sourceTree = "<group>"; };
+		A1731D000000000000000003 /* MizarAppEnterSource.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAppEnterSource.h; sourceTree = "<group>"; };
+		A1731D000000000000000012 /* MizarAccessibility.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAccessibility.m; sourceTree = "<group>"; };
+		A1731D000000000000000013 /* MizarAccessibility.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAccessibility.h; sourceTree = "<group>"; };
+		A1731D000000000000000022 /* MizarSecureStorage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSecureStorage.m; sourceTree = "<group>"; };
+		A1731D000000000000000023 /* MizarSecureStorage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSecureStorage.h; sourceTree = "<group>"; };
+		A1731D000000000000000025 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		A1731D000000000000000032 /* MizarCrypto.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarCrypto.m; sourceTree = "<group>"; };
+		A1731D000000000000000033 /* MizarCrypto.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarCrypto.h; sourceTree = "<group>"; };
+		A1731D000000000000000042 /* MizarWindowControlPolicy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarWindowControlPolicy.m; sourceTree = "<group>"; };
+		A1731D000000000000000043 /* MizarWindowControlPolicy.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarWindowControlPolicy.h; sourceTree = "<group>"; };
+		A1731D000000000000000052 /* MizarWindowControls.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarWindowControls.m; sourceTree = "<group>"; };
+		A1731D000000000000000053 /* MizarWindowControls.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarWindowControls.h; sourceTree = "<group>"; };
+		A1731D000000000000000062 /* MizarManagedFileWriter.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarManagedFileWriter.m; sourceTree = "<group>"; };
+		A1731D000000000000000063 /* MizarManagedFileWriter.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarManagedFileWriter.h; sourceTree = "<group>"; };
+		A1731D000000000000000072 /* MizarDocumentAccess.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarDocumentAccess.m; sourceTree = "<group>"; };
+		A1731D000000000000000073 /* MizarDocumentAccess.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarDocumentAccess.h; sourceTree = "<group>"; };
+		A1731D000000000000000075 /* MizarDocumentGrantStore.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarDocumentGrantStore.m; sourceTree = "<group>"; };
+		A1731D000000000000000076 /* MizarDocumentGrantStore.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarDocumentGrantStore.h; sourceTree = "<group>"; };
+		A1731D000000000000000082 /* MizarClipboardImage.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarClipboardImage.m; sourceTree = "<group>"; };
+		A1731D000000000000000083 /* MizarClipboardImage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarClipboardImage.h; sourceTree = "<group>"; };
+		A1731D000000000000000092 /* MizarFileLocations.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarFileLocations.m; sourceTree = "<group>"; };
+		A1731D000000000000000093 /* MizarFileLocations.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarFileLocations.h; sourceTree = "<group>"; };
+		A1731D000000000000000102 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1731D000000000000000112 /* MizarViewportCapture.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarViewportCapture.m; sourceTree = "<group>"; };
+		A1731D000000000000000113 /* MizarViewportCapture.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarViewportCapture.h; sourceTree = "<group>"; };
+		A1731D000000000000000115 /* MizarViewportUIKitSource.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarViewportUIKitSource.m; sourceTree = "<group>"; };
+		A1731D000000000000000132 /* MizarAppLauncher.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAppLauncher.m; sourceTree = "<group>"; };
+		A1731D000000000000000133 /* MizarAppLauncher.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAppLauncher.h; sourceTree = "<group>"; };
+		A1731D000000000000000142 /* MizarAlbumSave.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAlbumSave.m; sourceTree = "<group>"; };
+		A1731D000000000000000143 /* MizarAlbumSave.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAlbumSave.h; sourceTree = "<group>"; };
+		A1731D000000000000000152 /* MizarFontFace.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarFontFace.m; sourceTree = "<group>"; };
+		A1731D000000000000000153 /* MizarFontFace.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarFontFace.h; sourceTree = "<group>"; };
+		A1731D000000000000000155 /* MizarFontFormat.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarFontFormat.m; sourceTree = "<group>"; };
+		A1731D000000000000000156 /* MizarFontFormat.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarFontFormat.h; sourceTree = "<group>"; };
+		A1731D000000000000000162 /* MizarWifi.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarWifi.m; sourceTree = "<group>"; };
+		A1731D000000000000000163 /* MizarWifi.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarWifi.h; sourceTree = "<group>"; };
+		A1731D000000000000000165 /* NetworkExtension.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = System/Library/Frameworks/NetworkExtension.framework; sourceTree = SDKROOT; };
+		A1731D000000000000000172 /* MizarWebViewOwner.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarWebViewOwner.m; sourceTree = "<group>"; };
+		A1731D000000000000000173 /* MizarWebViewOwner.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarWebViewOwner.h; sourceTree = "<group>"; };
+		A1731D000000000000000175 /* MizarWebViewPolicy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarWebViewPolicy.m; sourceTree = "<group>"; };
+		A1731D000000000000000176 /* MizarWebViewPolicy.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarWebViewPolicy.h; sourceTree = "<group>"; };
+		A1731D000000000000000182 /* MizarMemoryWarning.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarMemoryWarning.m; sourceTree = "<group>"; };
+		A1731D000000000000000183 /* MizarMemoryWarning.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarMemoryWarning.h; sourceTree = "<group>"; };
+		A1731D000000000000000192 /* MizarImagePixels.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarImagePixels.m; sourceTree = "<group>"; };
+		A1731D000000000000000193 /* MizarImagePixels.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarImagePixels.h; sourceTree = "<group>"; };
+		A1731D000000000000000202 /* MizarWifiJoin.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarWifiJoin.m; sourceTree = "<group>"; };
+		A1731D000000000000000203 /* MizarWifiJoin.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarWifiJoin.h; sourceTree = "<group>"; };
+		A1731D000000000000000242 /* MizarCryptoTasks.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarCryptoTasks.m; sourceTree = "<group>"; };
+		A1731D000000000000000243 /* MizarCryptoTasks.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarCryptoTasks.h; sourceTree = "<group>"; };
+		A1731D000000000000000272 /* MizarPerformance.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarPerformance.m; sourceTree = "<group>"; };
+		A1731D000000000000000273 /* MizarPerformance.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarPerformance.h; sourceTree = "<group>"; };
+		A1731D000000000000000282 /* MizarEncryptedStorageMaintenance.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarEncryptedStorageMaintenance.m; sourceTree = "<group>"; };
+		A1731D000000000000000283 /* MizarEncryptedStorageMaintenance.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarEncryptedStorageMaintenance.h; sourceTree = "<group>"; };
+		A1731D000000000000000285 /* MizarEncryptedStorageMaintenanceNative.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarEncryptedStorageMaintenanceNative.m; sourceTree = "<group>"; };
+		A1731D000000000000000292 /* MizarARSession.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarARSession.m; sourceTree = "<group>"; };
+		A1731D000000000000000293 /* MizarARSession.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarARSession.h; sourceTree = "<group>"; };
+		A1731D000000000000000302 /* MizarUploadSnapshots.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarUploadSnapshots.m; sourceTree = "<group>"; };
+		A1731D000000000000000303 /* MizarUploadSnapshots.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarUploadSnapshots.h; sourceTree = "<group>"; };
+		A1731D000000000000000312 /* MizarEditorAssets.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarEditorAssets.m; sourceTree = "<group>"; };
+		A1731D000000000000000313 /* MizarEditorAssets.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarEditorAssets.h; sourceTree = "<group>"; };
+		A1731D000000000000000322 /* MizarSystemBackgroundDownload.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSystemBackgroundDownload.m; sourceTree = "<group>"; };
+		A1731D000000000000000323 /* MizarSystemBackgroundDownload.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSystemBackgroundDownload.h; sourceTree = "<group>"; };
+		A1731D000000000000000342 /* MizarLANDevelopment.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarLANDevelopment.m; sourceTree = "<group>"; };
+		A1731D000000000000000343 /* MizarLANDevelopment.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarLANDevelopment.h; sourceTree = "<group>"; };
+		A1731D000000000000000352 /* MizarMapNavigation.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarMapNavigation.m; sourceTree = "<group>"; };
+		A1731D000000000000000353 /* MizarMapNavigation.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarMapNavigation.h; sourceTree = "<group>"; };
+		A1731D000000000000000355 /* MapKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = System/Library/Frameworks/MapKit.framework; sourceTree = SDKROOT; };
+		A1731D00000000000000F001 /* MizarIdentity.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = MizarIdentity.xcconfig; sourceTree = "<group>"; };
+		A1731D00000000000000F002 /* validate-identity.rb */ = {isa = PBXFileReference; lastKnownFileType = text.script.ruby; path = "validate-identity.rb"; sourceTree = "<group>"; };
+		A1731D00000000000000F101 /* MizarBuild.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = MizarBuild.xcconfig; sourceTree = "<group>"; };
+		A1731D00000000000000F102 /* MizarModules.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = MizarModules.xcconfig; sourceTree = "<group>"; };
+		A1731D00000000000000F103 /* MizarModules.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarModules.h; sourceTree = "<group>"; };
+		A1731D00000000000000F104 /* module-config.rb */ = {isa = PBXFileReference; lastKnownFileType = text.script.ruby; path = "module-config.rb"; sourceTree = "<group>"; };
+		A1731D00000000000000F105 /* validate-modules.rb */ = {isa = PBXFileReference; lastKnownFileType = text.script.ruby; path = "validate-modules.rb"; sourceTree = "<group>"; };
+		A17AB8ED722D0A1AFBAC2CC4 /* Mizar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mizar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A712010FC71E411F95001002 /* MizarPermissionPolicy.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarPermissionPolicy.m; sourceTree = "<group>"; };
+		A712010FC71E411F95001003 /* MizarPermissionPolicy.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarPermissionPolicy.h; sourceTree = "<group>"; };
+		A712010FC71E411F95001012 /* MizarPermissions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarPermissions.m; sourceTree = "<group>"; };
+		A712010FC71E411F95001013 /* MizarPermissions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarPermissions.h; sourceTree = "<group>"; };
+		ADD1E297E95E23FD8CBA7570 /* MizarViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarViewController.h; sourceTree = "<group>"; };
+		AE108A0BC1284C309ABB1002 /* MizarSocketOwner.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSocketOwner.m; sourceTree = "<group>"; };
+		AE108A0BC1284C309ABB1003 /* MizarSocketOwner.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSocketOwner.h; sourceTree = "<group>"; };
+		AE108A0BC1284C309ABB1012 /* MizarAppStateOwner.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAppStateOwner.m; sourceTree = "<group>"; };
+		AE108A0BC1284C309ABB1013 /* MizarAppStateOwner.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAppStateOwner.h; sourceTree = "<group>"; };
+		AE710A0ED014421CAB2D0002 /* MizarSceneDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSceneDelegate.m; sourceTree = "<group>"; };
+		AE710A0ED014421CAB2D0003 /* MizarSceneDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSceneDelegate.h; sourceTree = "<group>"; };
+		AE710A0ED014421CAB2D0004 /* MizarSceneLifecycle.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSceneLifecycle.h; sourceTree = "<group>"; };
+		AEB4F7C7F6A0F78C21D0EADF /* MizarURLSessionRequestEngine.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = MizarURLSessionRequestEngine.h; path = ../../../plugins/request/native/ios/MizarURLSessionRequestEngine.h; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E002 /* MizarBundleHTTP.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarBundleHTTP.m; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E003 /* MizarBundleHTTP.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarBundleHTTP.h; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E012 /* MizarBundleHostPolicy.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarBundleHostPolicy.m; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E013 /* MizarBundleHostPolicy.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarBundleHostPolicy.h; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E022 /* MizarMapOwner.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarMapOwner.m; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E023 /* MizarMapOwner.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarMapOwner.h; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E032 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		AF824D39B7AE432E9500E042 /* MizarMediaRecovery.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarMediaRecovery.m; sourceTree = "<group>"; };
+		AF824D39B7AE432E9500E043 /* MizarMediaRecovery.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarMediaRecovery.h; sourceTree = "<group>"; };
+		B2D0DB0125B1CB163E874BCB /* Pods-Mizar.debug-explorer.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Mizar.debug-explorer.xcconfig"; path = "Target Support Files/Pods-Mizar/Pods-Mizar.debug-explorer.xcconfig"; sourceTree = "<group>"; };
+		BF1AFEFB463E62F95050081E /* MizarRuntimeModule.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarRuntimeModule.h; sourceTree = "<group>"; };
+		C16A00000000000000000101 /* MizarPhysicalSensors.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarPhysicalSensors.m; sourceTree = "<group>"; };
+		C16A00000000000000000102 /* MizarPhysicalSensors.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarPhysicalSensors.h; sourceTree = "<group>"; };
+		C16A00000000000000000105 /* MizarScreenPrivacy.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarScreenPrivacy.m; sourceTree = "<group>"; };
+		C16A00000000000000000106 /* MizarScreenPrivacy.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarScreenPrivacy.h; sourceTree = "<group>"; };
+		C16A00000000000000000109 /* MizarAudioRouting.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarAudioRouting.m; sourceTree = "<group>"; };
+		C16A0000000000000000010A /* MizarAudioRouting.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarAudioRouting.h; sourceTree = "<group>"; };
+		C16A0000000000000000010D /* MizarVideoProcessing.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarVideoProcessing.m; sourceTree = "<group>"; };
+		C16A0000000000000000010E /* MizarVideoProcessing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarVideoProcessing.h; sourceTree = "<group>"; };
+		C16A00000000000000000111 /* MizarVideoUI.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarVideoUI.m; sourceTree = "<group>"; };
+		C16A00000000000000000112 /* MizarVideoUI.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarVideoUI.h; sourceTree = "<group>"; };
+		C16A00000000000000000150 /* MizarVideoSurface.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarVideoSurface.h; sourceTree = "<group>"; };
+		C16A00000000000000000161 /* CoreMotion.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMotion.framework; path = System/Library/Frameworks/CoreMotion.framework; sourceTree = SDKROOT; };
+		C16A00000000000000000181 /* MizarLynxDiagnostics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarLynxDiagnostics.m; sourceTree = "<group>"; };
+		C16A00000000000000000182 /* MizarLynxDiagnostics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarLynxDiagnostics.h; sourceTree = "<group>"; };
+		C16A00000000000000000192 /* MizarBackGestureState.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarBackGestureState.m; sourceTree = "<group>"; };
+		C16A00000000000000000193 /* MizarBackGestureState.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarBackGestureState.h; sourceTree = "<group>"; };
+		C9D0572E0000000000000002 /* MizarDocumentShare.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarDocumentShare.m; sourceTree = "<group>"; };
+		C9D0572E0000000000000003 /* MizarDocumentShare.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarDocumentShare.h; sourceTree = "<group>"; };
+		C9D0572E0000000000000005 /* QuickLook.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = System/Library/Frameworks/QuickLook.framework; sourceTree = SDKROOT; };
+		CA5A01000000000000000002 /* MizarMaterialUI.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarMaterialUI.m; sourceTree = "<group>"; };
+		CA5A01000000000000000003 /* MizarMaterialUI.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarMaterialUI.h; sourceTree = "<group>"; };
+		CA5A01000000000000000004 /* MizarControlBackdrop.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarControlBackdrop.h; sourceTree = "<group>"; };
+		CAA0D1000000000000000002 /* MizarAudio.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarAudio.m; sourceTree = "<group>"; };
+		CAA0D1000000000000000003 /* MizarAudio.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAudio.h; sourceTree = "<group>"; };
+		CAA0D1000000000000000005 /* MizarVideoPlayer.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarVideoPlayer.m; sourceTree = "<group>"; };
+		CAA0D1000000000000000006 /* MizarVideoPlayer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarVideoPlayer.h; sourceTree = "<group>"; };
+		CAA0D1000000000000000008 /* MizarLocalNotifications.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarLocalNotifications.m; sourceTree = "<group>"; };
+		CAA0D1000000000000000009 /* MizarLocalNotifications.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarLocalNotifications.h; sourceTree = "<group>"; };
+		CAA0D1000000000000000011 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
+		CAA0D1000000000000000013 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		CAA0D1000000000000000015 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
+		CD2D9934D39CE040A2E4BACE /* libPods-Mizar.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Mizar.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CF8101E0C1284C309ABB1002 /* MizarSystemPreferencesOwner.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSystemPreferencesOwner.m; sourceTree = "<group>"; };
+		CF8101E0C1284C309ABB1003 /* MizarSystemPreferencesOwner.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSystemPreferencesOwner.h; sourceTree = "<group>"; };
+		CF8101E0C1284C309ABB1012 /* MizarSystemPreferences.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSystemPreferences.m; sourceTree = "<group>"; };
+		CF8101E0C1284C309ABB1013 /* MizarSystemPreferences.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSystemPreferences.h; sourceTree = "<group>"; };
+		CF8101E0C1284C309ABB1022 /* MizarSmsOwner.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSmsOwner.m; sourceTree = "<group>"; };
+		CF8101E0C1284C309ABB1023 /* MizarSmsOwner.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSmsOwner.h; sourceTree = "<group>"; };
+		CF8101E0C1284C309ABB1032 /* MessageUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MessageUI.framework; path = System/Library/Frameworks/MessageUI.framework; sourceTree = SDKROOT; };
+		D108A3D02CEF418F91708002 /* MizarDownloadCheckpoints.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarDownloadCheckpoints.m; sourceTree = "<group>"; };
+		D108A3D02CEF418F91708003 /* MizarDownloadCheckpoints.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarDownloadCheckpoints.h; sourceTree = "<group>"; };
+		D56ED0A64AC162E6C7EE3383 /* MizarAppDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarAppDelegate.h; sourceTree = "<group>"; };
+		DC577B583CB816AFBAFF965F /* MizarTemplateProvider.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarTemplateProvider.h; sourceTree = "<group>"; };
+		DDDC67F38238FEE7A2F86D51 /* MizarSandboxFiles.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSandboxFiles.m; sourceTree = "<group>"; };
+		E30BAEED22898DD7287B1F1E /* MizarRuntimeModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarRuntimeModule.m; sourceTree = "<group>"; };
+		E6211AEEF57A49A19ABC3002 /* MizarResumableDownload.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarResumableDownload.m; sourceTree = "<group>"; };
+		E6211AEEF57A49A19ABC3003 /* MizarResumableDownload.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarResumableDownload.h; sourceTree = "<group>"; };
+		E7391E102ACF4ED889220002 /* MizarImageCache.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarImageCache.m; sourceTree = "<group>"; };
+		E7391E102ACF4ED889220003 /* MizarImageCache.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarImageCache.h; sourceTree = "<group>"; };
+		E7391E102ACF4ED889220012 /* MizarScreenReaderEvents.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarScreenReaderEvents.m; sourceTree = "<group>"; };
+		E7391E102ACF4ED889220013 /* MizarScreenReaderEvents.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarScreenReaderEvents.h; sourceTree = "<group>"; };
+		E7391E102ACF4ED889220022 /* MizarClipboardHTML.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarClipboardHTML.m; sourceTree = "<group>"; };
+		E7391E102ACF4ED889220023 /* MizarClipboardHTML.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarClipboardHTML.h; sourceTree = "<group>"; };
+		E7391E102ACF4ED889230002 /* MizarImageSourceCache.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarImageSourceCache.m; sourceTree = "<group>"; };
+		E7391E102ACF4ED889230003 /* MizarImageSourceCache.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarImageSourceCache.h; sourceTree = "<group>"; };
+		ED09EFC620073185D92B2A5F /* MizarImageProcessor.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarImageProcessor.h; sourceTree = "<group>"; };
+		EE50A6E16FA133275EF16402 /* MizarMmkvStorage.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarMmkvStorage.h; sourceTree = "<group>"; };
+		F4DCED52C32E762245773B17 /* MizarStorageMigration.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarStorageMigration.m; sourceTree = "<group>"; };
+		F961028351294E39A6C58002 /* MizarSvgaUI.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MizarSvgaUI.m; sourceTree = "<group>"; };
+		F961028351294E39A6C58003 /* MizarSvgaUI.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSvgaUI.h; sourceTree = "<group>"; };
+		F961028351294E39A6C58007 /* MizarSvgaVisualEntity.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = MizarSvgaVisualEntity.h; sourceTree = "<group>"; };
+		FAA501000000000000000002 /* MizarDockExtensionUI.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MizarDockExtensionUI.m; sourceTree = "<group>"; };
+		FAA501000000000000000003 /* MizarDockExtensionUI.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MizarDockExtensionUI.h; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FC0F30F2B5DBC5AE32730A71 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1731D000000000000000164 /* NetworkExtension.framework in Frameworks */,
+				A1731D000000000000000354 /* MapKit.framework in Frameworks */,
+				C9D0572E0000000000000004 /* QuickLook.framework in Frameworks */,
+				CAA0D1000000000000000010 /* AVKit.framework in Frameworks */,
+				C16A00000000000000000160 /* CoreMotion.framework in Frameworks */,
+				CAA0D1000000000000000012 /* AVFoundation.framework in Frameworks */,
+				CAA0D1000000000000000014 /* UserNotifications.framework in Frameworks */,
+				A1731D000000000000000024 /* Security.framework in Frameworks */,
+				CF8101E0C1284C309ABB1031 /* MessageUI.framework in Frameworks */,
+				AF824D39B7AE432E9500E031 /* WebKit.framework in Frameworks */,
+				C6DDAC2F99D94D4E9807E177 /* Foundation.framework in Frameworks */,
+				FC3E0AD0B8E8A500336EA4F0 /* libPods-Mizar.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		6A0014D9F6EA367A9D85FADA /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				36E6A2378027E51648793453 /* Pods-Mizar.release.xcconfig */,
+				22AB711F567575AAA890C6F5 /* Pods-Mizar.debug.xcconfig */,
+				B2D0DB0125B1CB163E874BCB /* Pods-Mizar.debug-explorer.xcconfig */,
+				120DA345B8225917896F7356 /* Pods-Mizar.release-explorer.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
+			sourceTree = "<group>";
+		};
+		8C6E4B684644970F4357BB0A = {
+			isa = PBXGroup;
+			children = (
+				A1731D00000000000000F101 /* MizarBuild.xcconfig */,
+				A1731D00000000000000F102 /* MizarModules.xcconfig */,
+				A1731D00000000000000F103 /* MizarModules.h */,
+				A1731D00000000000000F104 /* module-config.rb */,
+				A1731D00000000000000F105 /* validate-modules.rb */,
+				A1731D00000000000000F001 /* MizarIdentity.xcconfig */,
+				A1731D00000000000000F002 /* validate-identity.rb */,
+				ECDCFB35CE4EBEA69F77CE60 /* Products */,
+				95A35B06C05B59B05220793D /* Frameworks */,
+				E1674C2F41D885A278EC431A /* Mizar */,
+				6A0014D9F6EA367A9D85FADA /* Pods */,
+			);
+			sourceTree = "<group>";
+		};
+		95A35B06C05B59B05220793D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A1731D000000000000000165 /* NetworkExtension.framework */,
+				A1731D000000000000000355 /* MapKit.framework */,
+				C9D0572E0000000000000005 /* QuickLook.framework */,
+				CAA0D1000000000000000011 /* AVKit.framework */,
+				C16A00000000000000000161 /* CoreMotion.framework */,
+				CAA0D1000000000000000013 /* AVFoundation.framework */,
+				CAA0D1000000000000000015 /* UserNotifications.framework */,
+				B1673E603EF1154C1795CBBD /* iOS */,
+				CD2D9934D39CE040A2E4BACE /* libPods-Mizar.a */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B1673E603EF1154C1795CBBD /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				A1731D000000000000000025 /* Security.framework */,
+				CF8101E0C1284C309ABB1032 /* MessageUI.framework */,
+				AF824D39B7AE432E9500E032 /* WebKit.framework */,
+				114B5AB2466A111DD9048004 /* libsqlite3.tbd */,
+				A16293C34C8730C203F4195C /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		E1674C2F41D885A278EC431A /* Mizar */ = {
+			isa = PBXGroup;
+			children = (
+				A1731D000000000000000102 /* PrivacyInfo.xcprivacy */,
+				CF8101E0C1284C309ABB1003 /* MizarSystemPreferencesOwner.h */,
+				A1731D000000000000000003 /* MizarAppEnterSource.h */,
+				A1731D000000000000000013 /* MizarAccessibility.h */,
+				A1731D000000000000000042 /* MizarWindowControlPolicy.m */,
+				A1731D000000000000000062 /* MizarManagedFileWriter.m */,
+				A1731D000000000000000112 /* MizarViewportCapture.m */,
+				A1731D000000000000000113 /* MizarViewportCapture.h */,
+				A1731D000000000000000115 /* MizarViewportUIKitSource.m */,
+				A1731D000000000000000092 /* MizarFileLocations.m */,
+				A1731D000000000000000093 /* MizarFileLocations.h */,
+				A1731D000000000000000082 /* MizarClipboardImage.m */,
+				A1731D000000000000000132 /* MizarAppLauncher.m */,
+				A1731D000000000000000352 /* MizarMapNavigation.m */,
+				A1731D000000000000000152 /* MizarFontFace.m */,
+				A1731D000000000000000162 /* MizarWifi.m */,
+				A1731D000000000000000202 /* MizarWifiJoin.m */,
+				A1731D000000000000000203 /* MizarWifiJoin.h */,
+				A1731D000000000000000182 /* MizarMemoryWarning.m */,
+				E7391E102ACF4ED889220002 /* MizarImageCache.m */,
+				E7391E102ACF4ED889220003 /* MizarImageCache.h */,
+				E7391E102ACF4ED889230002 /* MizarImageSourceCache.m */,
+				E7391E102ACF4ED889230003 /* MizarImageSourceCache.h */,
+				E7391E102ACF4ED889220022 /* MizarClipboardHTML.m */,
+				E7391E102ACF4ED889220023 /* MizarClipboardHTML.h */,
+				E7391E102ACF4ED889220012 /* MizarScreenReaderEvents.m */,
+				E7391E102ACF4ED889220013 /* MizarScreenReaderEvents.h */,
+				A1731D000000000000000192 /* MizarImagePixels.m */,
+				A1731D000000000000000193 /* MizarImagePixels.h */,
+				A1731D000000000000000183 /* MizarMemoryWarning.h */,
+				A1731D000000000000000163 /* MizarWifi.h */,
+				A1731D000000000000000172 /* MizarWebViewOwner.m */,
+				A1731D000000000000000173 /* MizarWebViewOwner.h */,
+				A1731D000000000000000175 /* MizarWebViewPolicy.m */,
+				A1731D000000000000000176 /* MizarWebViewPolicy.h */,
+				A1731D000000000000000153 /* MizarFontFace.h */,
+				A1731D000000000000000155 /* MizarFontFormat.m */,
+				A1731D000000000000000156 /* MizarFontFormat.h */,
+				A1731D000000000000000142 /* MizarAlbumSave.m */,
+				A1731D000000000000000143 /* MizarAlbumSave.h */,
+				A1731D000000000000000133 /* MizarAppLauncher.h */,
+				A1731D000000000000000353 /* MizarMapNavigation.h */,
+				A1731D000000000000000083 /* MizarClipboardImage.h */,
+				A1731D000000000000000072 /* MizarDocumentAccess.m */,
+				A1731D000000000000000073 /* MizarDocumentAccess.h */,
+				C9D0572E0000000000000002 /* MizarDocumentShare.m */,
+				C9D0572E0000000000000003 /* MizarDocumentShare.h */,
+				C16A00000000000000000101 /* MizarPhysicalSensors.m */,
+				C16A00000000000000000102 /* MizarPhysicalSensors.h */,
+				C16A00000000000000000105 /* MizarScreenPrivacy.m */,
+				C16A00000000000000000106 /* MizarScreenPrivacy.h */,
+				C16A00000000000000000109 /* MizarAudioRouting.m */,
+				C16A0000000000000000010A /* MizarAudioRouting.h */,
+				C16A0000000000000000010D /* MizarVideoProcessing.m */,
+				C16A0000000000000000010E /* MizarVideoProcessing.h */,
+				C16A00000000000000000111 /* MizarVideoUI.m */,
+				C16A00000000000000000112 /* MizarVideoUI.h */,
+				CA5A01000000000000000002 /* MizarMaterialUI.m */,
+				CA5A01000000000000000003 /* MizarMaterialUI.h */,
+				FAA501000000000000000002 /* MizarDockExtensionUI.m */,
+				FAA501000000000000000003 /* MizarDockExtensionUI.h */,
+				CA5A01000000000000000004 /* MizarControlBackdrop.h */,
+				C16A00000000000000000150 /* MizarVideoSurface.h */,
+				C16A00000000000000000181 /* MizarLynxDiagnostics.m */,
+				C16A00000000000000000182 /* MizarLynxDiagnostics.h */,
+				CAA0D1000000000000000002 /* MizarAudio.m */,
+				CAA0D1000000000000000003 /* MizarAudio.h */,
+				CAA0D1000000000000000005 /* MizarVideoPlayer.m */,
+				CAA0D1000000000000000006 /* MizarVideoPlayer.h */,
+				CAA0D1000000000000000008 /* MizarLocalNotifications.m */,
+				CAA0D1000000000000000009 /* MizarLocalNotifications.h */,
+				A1731D000000000000000075 /* MizarDocumentGrantStore.m */,
+				A1731D000000000000000076 /* MizarDocumentGrantStore.h */,
+				A1731D000000000000000063 /* MizarManagedFileWriter.h */,
+				A1731D000000000000000043 /* MizarWindowControlPolicy.h */,
+				A1731D000000000000000052 /* MizarWindowControls.m */,
+				A1731D000000000000000053 /* MizarWindowControls.h */,
+				C16A00000000000000000192 /* MizarBackGestureState.m */,
+				C16A00000000000000000193 /* MizarBackGestureState.h */,
+				A1731D000000000000000023 /* MizarSecureStorage.h */,
+				A1731D000000000000000283 /* MizarEncryptedStorageMaintenance.h */,
+				A1731D000000000000000282 /* MizarEncryptedStorageMaintenance.m */,
+				A1731D000000000000000285 /* MizarEncryptedStorageMaintenanceNative.m */,
+				A1731D000000000000000033 /* MizarCrypto.h */,
+				A1731D000000000000000243 /* MizarCryptoTasks.h */,
+				A1731D000000000000000273 /* MizarPerformance.h */,
+				A1731D000000000000000303 /* MizarUploadSnapshots.h */,
+				A1731D000000000000000302 /* MizarUploadSnapshots.m */,
+				A1731D000000000000000313 /* MizarEditorAssets.h */,
+				A1731D000000000000000312 /* MizarEditorAssets.m */,
+				A1731D000000000000000323 /* MizarSystemBackgroundDownload.h */,
+				A1731D000000000000000322 /* MizarSystemBackgroundDownload.m */,
+				A1731D000000000000000293 /* MizarARSession.h */,
+				A1731D000000000000000292 /* MizarARSession.m */,
+				A1731D000000000000000272 /* MizarPerformance.m */,
+				A1731D000000000000000242 /* MizarCryptoTasks.m */,
+				A1731D000000000000000032 /* MizarCrypto.m */,
+				A1731D000000000000000022 /* MizarSecureStorage.m */,
+				A1731D000000000000000012 /* MizarAccessibility.m */,
+				A1731D000000000000000002 /* MizarAppEnterSource.m */,
+				CF8101E0C1284C309ABB1002 /* MizarSystemPreferencesOwner.m */,
+				CF8101E0C1284C309ABB1013 /* MizarSystemPreferences.h */,
+				CF8101E0C1284C309ABB1012 /* MizarSystemPreferences.m */,
+				CF8101E0C1284C309ABB1023 /* MizarSmsOwner.h */,
+				CF8101E0C1284C309ABB1022 /* MizarSmsOwner.m */,
+				AF824D39B7AE432E9500E003 /* MizarBundleHTTP.h */,
+				AF824D39B7AE432E9500E002 /* MizarBundleHTTP.m */,
+				AF824D39B7AE432E9500E013 /* MizarBundleHostPolicy.h */,
+				AF824D39B7AE432E9500E012 /* MizarBundleHostPolicy.m */,
+				AF824D39B7AE432E9500E023 /* MizarMapOwner.h */,
+				AF824D39B7AE432E9500E022 /* MizarMapOwner.m */,
+				9F204BC8612A4FBC9000B003 /* MizarFaceDetector.h */,
+				9F204BC8612A4FBC9000B002 /* MizarFaceDetector.m */,
+				9F204BC8612A4FBC9000B013 /* MizarBundleUpdater.h */,
+				9F204BC8612A4FBC9000B012 /* MizarBundleUpdater.m */,
+				9F204BC8612A4FBC9000B023 /* MizarBundleHost.h */,
+				9F204BC8612A4FBC9000B022 /* MizarBundleHost.m */,
+				9F204BC8612A4FBC9000B033 /* MizarHostConfig.h */,
+				9F204BC8612A4FBC9000B032 /* MizarHostConfig.m */,
+				A1731D000000000000000342 /* MizarLANDevelopment.m */,
+				A1731D000000000000000343 /* MizarLANDevelopment.h */,
+				F961028351294E39A6C58003 /* MizarSvgaUI.h */,
+				F961028351294E39A6C58007 /* MizarSvgaVisualEntity.h */,
+				F961028351294E39A6C58002 /* MizarSvgaUI.m */,
+				8D53C81F72D04E268213C003 /* MizarCameraUI.h */,
+				8D53C81F72D04E268213C002 /* MizarCameraUI.m */,
+				8D53C81F72D04E268213C006 /* MizarCameraPolicy.h */,
+				8D53C81F72D04E268213C005 /* MizarCameraPolicy.m */,
+				698A2C0D778E4B159A391003 /* MizarCaptureVideo.h */,
+				698A2C0D778E4B159A391002 /* MizarCaptureVideo.m */,
+				AF824D39B7AE432E9500E043 /* MizarMediaRecovery.h */,
+				AF824D39B7AE432E9500E042 /* MizarMediaRecovery.m */,
+				E6211AEEF57A49A19ABC3002 /* MizarResumableDownload.m */,
+				E6211AEEF57A49A19ABC3003 /* MizarResumableDownload.h */,
+				D108A3D02CEF418F91708002 /* MizarDownloadCheckpoints.m */,
+				D108A3D02CEF418F91708003 /* MizarDownloadCheckpoints.h */,
+				762B51A4D8E493F5ADAB1003 /* MizarAppBaseInfo.h */,
+				762B51A4D8E493F5ADAB1002 /* MizarAppBaseInfo.m */,
+				114B5AB2466A111DD9048005 /* MizarNativeTasks.h */,
+				114B5AB2466A111DD9048002 /* MizarNativeTasks.m */,
+				D56ED0A64AC162E6C7EE3383 /* MizarAppDelegate.h */,
+				AE710A0ED014421CAB2D0003 /* MizarSceneDelegate.h */,
+				AE710A0ED014421CAB2D0002 /* MizarSceneDelegate.m */,
+				AE710A0ED014421CAB2D0004 /* MizarSceneLifecycle.h */,
+				59852E08B7202FA9353325D7 /* MizarAppDelegate.m */,
+				50972334D59BF057F5C62C73 /* MizarCaptureService.h */,
+				0A09AAF4B3CBF4A3F7132E31 /* MizarCaptureService.m */,
+				ED09EFC620073185D92B2A5F /* MizarImageProcessor.h */,
+				44DA4FE779618547A2EC9561 /* MizarImageProcessor.m */,
+				7549516768759824FCCDE6AB /* MizarInput.h */,
+				0CC0ACAAEA85EA3F11346344 /* MizarInput.m */,
+				EE50A6E16FA133275EF16402 /* MizarMmkvStorage.h */,
+				14210D3FCCF4FB546E6EF03A /* MizarMmkvStorage.m */,
+				66E315CE7915AA2D3999D003 /* MizarStorageInspection.h */,
+				66E315CE7915AA2D3999D002 /* MizarStorageInspection.m */,
+				BF1AFEFB463E62F95050081E /* MizarRuntimeModule.h */,
+				AE108A0BC1284C309ABB1003 /* MizarSocketOwner.h */,
+				AE108A0BC1284C309ABB1002 /* MizarSocketOwner.m */,
+				AE108A0BC1284C309ABB1013 /* MizarAppStateOwner.h */,
+				AE108A0BC1284C309ABB1012 /* MizarAppStateOwner.m */,
+				E30BAEED22898DD7287B1F1E /* MizarRuntimeModule.m */,
+				A712010FC71E411F95001002 /* MizarPermissionPolicy.m */,
+				A712010FC71E411F95001003 /* MizarPermissionPolicy.h */,
+				A712010FC71E411F95001012 /* MizarPermissions.m */,
+				A712010FC71E411F95001013 /* MizarPermissions.h */,
+				AEB4F7C7F6A0F78C21D0EADF /* MizarURLSessionRequestEngine.h */,
+				753EA6B9A9B6AE43186750E1 /* MizarURLSessionRequestEngine.m */,
+				596A70AF0FF0FD5120C34094 /* MizarSandboxFiles.h */,
+				DDDC67F38238FEE7A2F86D51 /* MizarSandboxFiles.m */,
+				05264F7C67175A9C5AF2956A /* MizarStorageMigration.h */,
+				F4DCED52C32E762245773B17 /* MizarStorageMigration.m */,
+				DC577B583CB816AFBAFF965F /* MizarTemplateProvider.h */,
+				5BBCF8E9BDE90932AAADEECF /* MizarTemplateProvider.m */,
+				ADD1E297E95E23FD8CBA7570 /* MizarViewController.h */,
+				6829142CD45A1FEBD3C95714 /* MizarViewController.m */,
+				54F2F48844DA5892487D58DE /* main.m */,
+				60BC6C8A3E3BFD6FF5F46FF7 /* Info.plist */,
+				288BF367343E75F7EE90D96F /* MizarResources */,
+				3C35744061E2FD8BD2F228AE /* Assets.xcassets */,
+				351907579C881CBE21A5D059 /* LaunchScreen.storyboard */,
+			);
+			name = Mizar;
+			path = Mizar;
+			sourceTree = "<group>";
+		};
+		ECDCFB35CE4EBEA69F77CE60 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A17AB8ED722D0A1AFBAC2CC4 /* Mizar.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		78D5147C136EC05862A32C38 /* Mizar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 04B5E9F504551C1C17E1D4F4 /* Build configuration list for PBXNativeTarget "Mizar" */;
+			buildPhases = (
+				1F07C7823E8E8F4EA743F9D8 /* [CP] Check Pods Manifest.lock */,
+				A1731D00000000000000F003 /* [Mizar] Verify product identity */,
+				A1731D00000000000000F106 /* [Mizar] Verify module selection */,
+				8CD0E10B9831F57F9EB7CD56 /* Sources */,
+				FC0F30F2B5DBC5AE32730A71 /* Frameworks */,
+				F4C6720E4C9ED18ED09CD6FE /* Resources */,
+				A504E4C67A8BB335495D31C5 /* [CP] Copy Pods Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Mizar;
+			productName = Mizar;
+			productReference = A17AB8ED722D0A1AFBAC2CC4 /* Mizar.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FAEDF0C1DAD55E6F0374B02F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = E8F0BF614EE862C242A4C79C /* Build configuration list for PBXProject "Mizar" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				Base,
+			);
+			mainGroup = 8C6E4B684644970F4357BB0A;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = ECDCFB35CE4EBEA69F77CE60 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				78D5147C136EC05862A32C38 /* Mizar */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F4C6720E4C9ED18ED09CD6FE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1731D000000000000000101 /* PrivacyInfo.xcprivacy in Resources */,
+				1471619926115151D3C13C2F /* MizarResources in Resources */,
+				856656379C72A36801FE60DB /* Assets.xcassets in Resources */,
+				6ED21BF1A8FDE0523AE1227B /* LaunchScreen.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		1F07C7823E8E8F4EA743F9D8 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-Mizar-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A1731D00000000000000F003 /* [Mizar] Verify product identity */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../../mizar.workspace.json",
+				"$(SRCROOT)/MizarIdentity.xcconfig",
+				"$(SRCROOT)/validate-identity.rb",
+			);
+			name = "[Mizar] Verify product identity";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/usr/bin/ruby \"${SRCROOT}/validate-identity.rb\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A1731D00000000000000F106 /* [Mizar] Verify module selection */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/MizarModules.h",
+				"$(SRCROOT)/MizarModules.xcconfig",
+				"$(SRCROOT)/module-config.rb",
+				"$(SRCROOT)/validate-modules.rb",
+			);
+			name = "[Mizar] Verify module selection";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/usr/bin/ruby \"${SRCROOT}/validate-modules.rb\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A504E4C67A8BB335495D31C5 /* [CP] Copy Pods Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-Mizar/Pods-Mizar-resources.sh",
+				"${PODS_CONFIGURATION_BUILD_DIR}/Lynx/LynxResources.bundle",
+				"${PODS_ROOT}/MJRefresh/MJRefresh/MJRefresh.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/MJRefresh/MJRefresh.Privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/Protobuf/Protobuf_Privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/SDWebImage/SDWebImage.bundle",
+			);
+			name = "[CP] Copy Pods Resources";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/LynxResources.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MJRefresh.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/MJRefresh.Privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Protobuf_Privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/SDWebImage.bundle",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Mizar/Pods-Mizar-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8CD0E10B9831F57F9EB7CD56 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1731D000000000000000041 /* MizarWindowControlPolicy.m in Sources */,
+				A1731D000000000000000061 /* MizarManagedFileWriter.m in Sources */,
+				A1731D000000000000000111 /* MizarViewportCapture.m in Sources */,
+				A1731D000000000000000114 /* MizarViewportUIKitSource.m in Sources */,
+				A1731D000000000000000091 /* MizarFileLocations.m in Sources */,
+				A1731D000000000000000081 /* MizarClipboardImage.m in Sources */,
+				A1731D000000000000000131 /* MizarAppLauncher.m in Sources */,
+				A1731D000000000000000351 /* MizarMapNavigation.m in Sources */,
+				A1731D000000000000000151 /* MizarFontFace.m in Sources */,
+				A1731D000000000000000161 /* MizarWifi.m in Sources */,
+				A1731D000000000000000201 /* MizarWifiJoin.m in Sources */,
+				A1731D000000000000000181 /* MizarMemoryWarning.m in Sources */,
+				E7391E102ACF4ED889220001 /* MizarImageCache.m in Sources */,
+				E7391E102ACF4ED889230001 /* MizarImageSourceCache.m in Sources */,
+				E7391E102ACF4ED889220021 /* MizarClipboardHTML.m in Sources */,
+				E7391E102ACF4ED889220011 /* MizarScreenReaderEvents.m in Sources */,
+				A1731D000000000000000191 /* MizarImagePixels.m in Sources */,
+				A1731D000000000000000171 /* MizarWebViewOwner.m in Sources */,
+				A1731D000000000000000174 /* MizarWebViewPolicy.m in Sources */,
+				A1731D000000000000000154 /* MizarFontFormat.m in Sources */,
+				A1731D000000000000000141 /* MizarAlbumSave.m in Sources */,
+				A1731D000000000000000071 /* MizarDocumentAccess.m in Sources */,
+				C9D0572E0000000000000001 /* MizarDocumentShare.m in Sources */,
+				C16A00000000000000000100 /* MizarPhysicalSensors.m in Sources */,
+				C16A00000000000000000104 /* MizarScreenPrivacy.m in Sources */,
+				C16A00000000000000000108 /* MizarAudioRouting.m in Sources */,
+				C16A0000000000000000010C /* MizarVideoProcessing.m in Sources */,
+				C16A00000000000000000110 /* MizarVideoUI.m in Sources */,
+				CA5A01000000000000000001 /* MizarMaterialUI.m in Sources */,
+				FAA501000000000000000001 /* MizarDockExtensionUI.m in Sources */,
+				C16A00000000000000000180 /* MizarLynxDiagnostics.m in Sources */,
+				CAA0D1000000000000000001 /* MizarAudio.m in Sources */,
+				CAA0D1000000000000000004 /* MizarVideoPlayer.m in Sources */,
+				CAA0D1000000000000000007 /* MizarLocalNotifications.m in Sources */,
+				A1731D000000000000000074 /* MizarDocumentGrantStore.m in Sources */,
+				A1731D000000000000000051 /* MizarWindowControls.m in Sources */,
+				C16A00000000000000000191 /* MizarBackGestureState.m in Sources */,
+				A1731D000000000000000021 /* MizarSecureStorage.m in Sources */,
+				A1731D000000000000000281 /* MizarEncryptedStorageMaintenance.m in Sources */,
+				A1731D000000000000000284 /* MizarEncryptedStorageMaintenanceNative.m in Sources */,
+				A1731D000000000000000031 /* MizarCrypto.m in Sources */,
+				A1731D000000000000000241 /* MizarCryptoTasks.m in Sources */,
+				A1731D000000000000000271 /* MizarPerformance.m in Sources */,
+				A1731D000000000000000301 /* MizarUploadSnapshots.m in Sources */,
+				A1731D000000000000000311 /* MizarEditorAssets.m in Sources */,
+				A1731D000000000000000321 /* MizarSystemBackgroundDownload.m in Sources */,
+				A1731D000000000000000291 /* MizarARSession.m in Sources */,
+				AF824D39B7AE432E9500E001 /* MizarBundleHTTP.m in Sources */,
+				AF824D39B7AE432E9500E011 /* MizarBundleHostPolicy.m in Sources */,
+				AF824D39B7AE432E9500E021 /* MizarMapOwner.m in Sources */,
+				9F204BC8612A4FBC9000B001 /* MizarFaceDetector.m in Sources */,
+				9F204BC8612A4FBC9000B011 /* MizarBundleUpdater.m in Sources */,
+				9F204BC8612A4FBC9000B021 /* MizarBundleHost.m in Sources */,
+				9F204BC8612A4FBC9000B031 /* MizarHostConfig.m in Sources */,
+				A1731D000000000000000341 /* MizarLANDevelopment.m in Sources */,
+				F961028351294E39A6C58001 /* MizarSvgaUI.m in Sources */,
+				8D53C81F72D04E268213C001 /* MizarCameraUI.m in Sources */,
+				8D53C81F72D04E268213C004 /* MizarCameraPolicy.m in Sources */,
+				698A2C0D778E4B159A391001 /* MizarCaptureVideo.m in Sources */,
+				AF824D39B7AE432E9500E041 /* MizarMediaRecovery.m in Sources */,
+				E6211AEEF57A49A19ABC3001 /* MizarResumableDownload.m in Sources */,
+				D108A3D02CEF418F91708001 /* MizarDownloadCheckpoints.m in Sources */,
+				762B51A4D8E493F5ADAB1001 /* MizarAppBaseInfo.m in Sources */,
+				E977BCC971DB8DF385377C20 /* MizarAppDelegate.m in Sources */,
+				AE710A0ED014421CAB2D0001 /* MizarSceneDelegate.m in Sources */,
+				6FE1300B95131290C73AACEA /* MizarCaptureService.m in Sources */,
+				FC53F0DBDC2C472BCFE1BA6B /* MizarImageProcessor.m in Sources */,
+				297CA67085639CC5AD464A48 /* MizarInput.m in Sources */,
+				C801DF9692007BCBA9188080 /* MizarMmkvStorage.m in Sources */,
+				66E315CE7915AA2D3999D001 /* MizarStorageInspection.m in Sources */,
+				9B246A5D85CBB172C76C3C33 /* MizarRuntimeModule.m in Sources */,
+				AE108A0BC1284C309ABB1001 /* MizarSocketOwner.m in Sources */,
+				AE108A0BC1284C309ABB1011 /* MizarAppStateOwner.m in Sources */,
+				CF8101E0C1284C309ABB1001 /* MizarSystemPreferencesOwner.m in Sources */,
+				A1731D000000000000000001 /* MizarAppEnterSource.m in Sources */,
+				A1731D000000000000000011 /* MizarAccessibility.m in Sources */,
+				CF8101E0C1284C309ABB1011 /* MizarSystemPreferences.m in Sources */,
+				CF8101E0C1284C309ABB1021 /* MizarSmsOwner.m in Sources */,
+				A712010FC71E411F95001001 /* MizarPermissionPolicy.m in Sources */,
+				A712010FC71E411F95001011 /* MizarPermissions.m in Sources */,
+				06A9C1DE4B7D84252C2835FA /* MizarURLSessionRequestEngine.m in Sources */,
+				114B5AB2466A111DD9048001 /* MizarNativeTasks.m in Sources */,
+				AA8A5CAF103ED11D33709316 /* MizarSandboxFiles.m in Sources */,
+				9E7954CC5C63C346AD84C9FC /* MizarStorageMigration.m in Sources */,
+				A3ED559EA4097282A4AD05D4 /* MizarTemplateProvider.m in Sources */,
+				F5BE4A0CB78EDDC5FDD5A578 /* MizarViewController.m in Sources */,
+				2EF49AF488D918E67C1A5F07 /* main.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1038B819694534C24192B51D /* Debug-Explorer */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B2D0DB0125B1CB163E874BCB /* Pods-Mizar.debug-explorer.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				INFOPLIST_FILE = Mizar/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				MIZAR_DISPLAY_NAME = "Mizar Explorer";
+				MIZAR_PRODUCT_PROFILE = explorer;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MIZAR_IOS_EXPLORER_BUNDLE_ID)";
+				PRODUCT_NAME = MizarExplorer;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = "Debug-Explorer";
+		};
+		7424D6E0BB1F9E5C092B5773 /* Release-Explorer */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120DA345B8225917896F7356 /* Pods-Mizar.release-explorer.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=0",
+				);
+				INFOPLIST_FILE = Mizar/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				MIZAR_DISPLAY_NAME = "Mizar Explorer";
+				MIZAR_PRODUCT_PROFILE = explorer;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MIZAR_IOS_EXPLORER_BUNDLE_ID)";
+				PRODUCT_NAME = MizarExplorer;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = "Release-Explorer";
+		};
+		970559541CA6670D41029538 /* Debug-Explorer */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1731D00000000000000F101 /* MizarBuild.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = "Debug-Explorer";
+		};
+		970C8BEE4971D8E63690691A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 22AB711F567575AAA890C6F5 /* Pods-Mizar.debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				INFOPLIST_FILE = Mizar/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				MIZAR_DISPLAY_NAME = "Mizar · 开阳";
+				MIZAR_PRODUCT_PROFILE = app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MIZAR_IOS_APP_BUNDLE_ID)";
+				PRODUCT_NAME = Mizar;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A6BA3D9FC421D3B2162DCA29 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 36E6A2378027E51648793453 /* Pods-Mizar.release.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=0",
+				);
+				INFOPLIST_FILE = Mizar/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1.0;
+				MIZAR_DISPLAY_NAME = "Mizar · 开阳";
+				MIZAR_PRODUCT_PROFILE = app;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MIZAR_IOS_APP_BUNDLE_ID)";
+				PRODUCT_NAME = Mizar;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D657936526200F75CD06A3A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1731D00000000000000F101 /* MizarBuild.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D6ACD1C64A0D5D702B2AD3E0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1731D00000000000000F101 /* MizarBuild.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DE4DFEE298377AB8B5B3E5FB /* Release-Explorer */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1731D00000000000000F101 /* MizarBuild.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = "Release-Explorer";
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		04B5E9F504551C1C17E1D4F4 /* Build configuration list for PBXNativeTarget "Mizar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A6BA3D9FC421D3B2162DCA29 /* Release */,
+				970C8BEE4971D8E63690691A /* Debug */,
+				1038B819694534C24192B51D /* Debug-Explorer */,
+				7424D6E0BB1F9E5C092B5773 /* Release-Explorer */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E8F0BF614EE862C242A4C79C /* Build configuration list for PBXProject "Mizar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D657936526200F75CD06A3A6 /* Debug */,
+				D6ACD1C64A0D5D702B2AD3E0 /* Release */,
+				970559541CA6670D41029538 /* Debug-Explorer */,
+				DE4DFEE298377AB8B5B3E5FB /* Release-Explorer */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FAEDF0C1DAD55E6F0374B02F /* Project object */;
+}

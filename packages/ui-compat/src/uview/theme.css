@@ -1,0 +1,162 @@
+/* uview-pro 0.6.15 主题变量,来源 https://github.com/anyup/uView-Pro (MIT License) */
+:root,
+page {
+    /* 纯色 */
+    --u-white-color: #ffffff;
+    --u-white-color-rgb: 255, 255, 255;
+    --u-black-color: #000000;
+    --u-black-color-rgb: 0, 0, 0;    /* 字体色 */
+    --u-main-color: #303133;
+    --u-main-color-rgb: 48, 49, 51;
+    --u-content-color: #606266;
+    --u-content-color-rgb: 96, 98, 102;
+    --u-tips-color: #909399;
+    --u-tips-color-rgb: 144, 147, 153;
+    --u-light-color: #c0c4cc;
+    --u-light-color-rgb: 192, 196, 204;    /* 边框色 */
+    --u-border-color: #dcdfe6;
+    --u-border-color-rgb: 220, 223, 230;
+    --u-divider-color: #e4e7ed;
+    --u-divider-color-rgb: 228, 231, 237;    /* 遮罩色 */
+    --u-mask-color: rgba(0, 0, 0, 0.4);
+    --u-shadow-color: rgba(0, 0, 0, 0.1);
+
+    /* 背景色 */
+    --u-bg-color: #f3f4f6;
+    --u-bg-color-rgb: 243, 244, 246;
+    --u-bg-white: #ffffff;
+    --u-bg-white-rgb: 255, 255, 255;
+    --u-bg-gray-light: #f1f1f1;
+    --u-bg-gray-light-rgb: 241, 241, 241;
+    --u-bg-gray-dark: #2f343c;
+    --u-bg-gray-dark-rgb: 47, 52, 60;
+    --u-bg-black: #000000;
+    --u-bg-black-rgb: 0, 0, 0;
+
+    /* 主色 */
+    --u-type-primary: #2979ff;
+    --u-type-primary-rgb: 41, 121, 255;
+    --u-type-primary-disabled: #a0cfff;
+    --u-type-primary-disabled-rgb: 160, 207, 255;
+    --u-type-primary-dark: #2b85e4;
+    --u-type-primary-dark-rgb: 43, 133, 228;
+    --u-type-primary-light: #ecf5ff;
+    --u-type-primary-light-rgb: 236, 245, 255;
+
+    /* 警告色 */
+    --u-type-warning: #ff9900;
+    --u-type-warning-rgb: 255, 153, 0;
+    --u-type-warning-disabled: #fcbd71;
+    --u-type-warning-disabled-rgb: 252, 189, 113;
+    --u-type-warning-dark: #f29100;
+    --u-type-warning-dark-rgb: 242, 145, 0;
+    --u-type-warning-light: #fdf6ec;
+    --u-type-warning-light-rgb: 253, 246, 236;
+
+    /* 成功色 */
+    --u-type-success: #19be6b;
+    --u-type-success-rgb: 25, 190, 107;
+    --u-type-success-disabled: #71d5a1;
+    --u-type-success-disabled-rgb: 113, 213, 161;
+    --u-type-success-dark: #18b566;
+    --u-type-success-dark-rgb: 24, 181, 102;
+    --u-type-success-light: #dbf1e1;
+    --u-type-success-light-rgb: 219, 241, 225;
+
+    /* 错误色 */
+    --u-type-error: #fa3534;
+    --u-type-error-rgb: 250, 53, 52;
+    --u-type-error-disabled: #fab6b6;
+    --u-type-error-disabled-rgb: 250, 182, 182;
+    --u-type-error-dark: #dd6161;
+    --u-type-error-dark-rgb: 221, 97, 97;
+    --u-type-error-light: #fef0f0;
+    --u-type-error-light-rgb: 254, 240, 240;
+
+    /* 信息色 */
+    --u-type-info: #909399;
+    --u-type-info-rgb: 144, 147, 153;
+    --u-type-info-disabled: #c8c9cc;
+    --u-type-info-disabled-rgb: 200, 201, 204;
+    --u-type-info-dark: #82848a;
+    --u-type-info-dark-rgb: 130, 132, 138;
+    --u-type-info-light: #f4f4f5;
+    --u-type-info-light-rgb: 244, 244, 245;
+}
+
+/* ============ 组件全局 keyframes ============
+   u-loading 圆环旋转动画。必须放在全局样式里:组件根节点的 animation 由
+   内联样式下发(根节点不受自身 scoped CSS 作用域覆盖,见 u-loading.vue),
+   而 scoped <style> 内的 @keyframes 在 Web 端会按 css-id 隔离,内联
+   animation 名解析不到,故 keyframes 定义上移到此处全局注册。 */
+@keyframes u-loading-circle-rotate {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* u-row-notice 现由组件按实测像素宽度驱动 transition，
+   不再注册百分比 keyframes。 */
+
+/* u-line-progress 条纹滚动动画(striped + striped-active)。
+   激活条的 animation 由内联样式下发(见 u-line-progress.vue 的 activeStyle),
+   scoped <style> 内的 @keyframes 名编译后会带 css-id hash,内联 animation
+   解析不到,故 keyframes 定义放在此处全局注册。位移距离与条纹
+   background-size(39px)保持一致,滚动才能无缝衔接。 */
+@keyframes u-line-progress-stripes {
+    0% {
+        background-position: 0 0;
+    }
+    100% {
+        background-position: 39px 0;
+    }
+}
+
+/* u-skeleton 骨架块扫光动画。骨架块 overflow:hidden,内部叠一层与块等宽的
+   linear-gradient(bgColor -> elColor -> bgColor)浮层,从块的左外侧扫到右外侧。
+   源码 H5 端是位移 background-position(依赖 background-size:400%),Lynx 对
+   background-position 动画支持不确定,故改用 transform 位移(原生端与 Web 端都稳)。
+   浮层的 animation 由内联样式下发(渐变色依赖 props),scoped <style> 内的 @keyframes
+   名编译后会带 css-id hash,内联 animation-name 解析不到,故在此处全局注册。 */
+@keyframes u-skeleton-shimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+/* u-message-input 当前激活格子的呼吸效果(源码 @keyframes breathe)。
+   格子/横线的 animation 由内联样式下发(尺寸与配色都依赖 props),
+   scoped <style> 内的 @keyframes 名编译后会带 css-id hash,内联 animation-name
+   解析不到,故在此处全局注册。 */
+@keyframes u-message-input-breathe {
+    0% {
+        opacity: 0.3;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.3;
+    }
+}
+
+/* u-message-input 激活格子内的光标闪烁。源码 .u-placeholder-line 引用了一个
+   uview-pro 全库都没有定义的 twinkling 关键帧(悬空引用,实际不闪),
+   这里补上等效实现;同样因为 animation 走内联样式而必须全局注册。 */
+@keyframes u-message-input-twinkling {
+    0% {
+        opacity: 0.2;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.2;
+    }
+}

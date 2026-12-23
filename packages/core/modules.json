@@ -1,0 +1,68 @@
+{
+  "faceDetection": {
+    "label": "人脸检测",
+    "methods": ["detectFaces"],
+    "capabilities": ["faceDetection"]
+  },
+  "svga": {
+    "label": "SVGA 动画",
+    "methods": ["createSvgaContext"],
+    "capabilities": [],
+    "features": ["svga"]
+  },
+  "map": {
+    "label": "地图展示与选点",
+    "methods": ["configureMap", "chooseLocation", "openLocation", "createMapContext"],
+    "capabilities": ["map", "mapContext"]
+  },
+  "nativeTasks": {
+    "label": "原生后台任务",
+    "methods": ["runNativeTask", "getNativeTaskStats"],
+    "capabilities": ["nativeTasks"]
+  },
+  "lunar": {
+    "label": "农历数据",
+    "methods": ["getLunarDate"],
+    "capabilities": []
+  },
+  "regionData": {
+    "label": "内置省市区数据",
+    "methods": ["getRegionData"],
+    "capabilities": []
+  },
+  "database": {
+    "label": "SQLite 数据库",
+    "methods": ["executeDatabase", "getDatabaseVersion", "migrateDatabase", "closeDatabase"],
+    "capabilities": ["database"]
+  },
+  "audio": {
+    "label": "音频播放与录音",
+    "methods": ["createAudioContext", "createRecorderContext", "getAudioInputDevices", "setAudioInput", "onAudioRoutingChange"],
+    "capabilities": ["audio", "audioRouting"]
+  },
+  "videoPlayer": {
+    "label": "视频播放",
+    "methods": ["createVideoContext"],
+    "capabilities": ["videoPlayer"]
+  },
+  "videoProcessing": {
+    "label": "视频信息与处理",
+    "methods": ["getVideoInfo", "getVideoThumbnail", "compressVideo"],
+    "capabilities": ["videoProcessing"]
+  },
+  "camera": {
+    "label": "相机预览与拍摄",
+    "methods": ["createCameraContext"],
+    "capabilities": []
+  },
+  "scan": {
+    "label": "扫码与图片识码",
+    "methods": ["scanCode", "scanImage"],
+    "capabilities": []
+  },
+  "imageProcessing": {
+    "label": "图片处理与像素",
+    "methods": ["compressImage", "cropImage", "composeImage", "renderSignature", "getImagePixelCapabilities", "readImagePixels", "writeImagePixels", "createImageEditorContext", "createCanvasContext"],
+    "capabilities": ["imagePixels", "imageEditorContext"]
+  }
+}

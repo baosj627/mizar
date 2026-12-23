@@ -1,0 +1,12 @@
+/* H5 图标字体必须注册在宿主 document，ShadowRoot 内的声明无法保证对子组件生效。
+ * MzIcon 与旧版 MzCompatIcon 码表相同；两个族名复用一个浏览器缓存 URL。 */
+@font-face {
+  font-family: 'mizar-uview-icons';
+  src: url('./mizar-uview-icons.woff') format('woff');
+  font-display: block;
+}
+@font-face {
+  font-family: 'uicon-iconfont';
+  src: url('./mizar-uview-icons.woff') format('woff');
+  font-display: block;
+}

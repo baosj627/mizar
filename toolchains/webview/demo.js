@@ -1,0 +1,2 @@
+/* Fixed local fixture, not a native capability bridge or server request. */
+(function(){'use strict';var channel=window.MizarWebViewChannel,receipt=document.getElementById('receipt');if(!channel||!receipt)return;channel.onMessage(function(message){if(message.channel!=='demo.fixed')return;receipt.textContent=JSON.stringify(message.data,null,2);channel.postMessage({channel:'demo.echo',data:message.data});});})();

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Mizar 本地编辑器</title>
+  <link rel="stylesheet" href="editor.css">
+  <script defer src="channel.js"></script>
+  <script defer src="editor.js"></script>
+</head>
+<body>
+  <main class="document">
+    <header class="heading"><div><small>MIZAR · LOCAL EDITOR</small><h1>文字编辑</h1></div><button id="finish" class="finish" type="button">完成</button></header>
+    <div id="toolbar" class="toolbar" role="toolbar" aria-label="文字格式">
+      <button type="button" data-format="bold" aria-label="加粗" aria-pressed="false"><strong>B</strong></button>
+      <button type="button" data-format="italic" aria-label="斜体" aria-pressed="false"><em>I</em></button>
+      <button type="button" data-format="underline" aria-label="下划线" aria-pressed="false"><u>U</u></button>
+      <span class="divider" aria-hidden="true"></span>
+      <button type="button" data-color="#ff4d5e" class="color coral" aria-label="珊瑚色" aria-pressed="false">A</button>
+      <button type="button" data-color="#24232b" class="color ink" aria-label="深色" aria-pressed="false">A</button>
+      <select id="font-size" aria-label="字号"><option value="">字号</option><option value="8">8px</option><option value="12">12px</option><option value="16">16px</option><option value="20">20px</option><option value="24">24px</option><option value="32">32px</option><option value="48">48px</option><option value="72">72px</option></select>
+      <select id="font-family" aria-label="系统字体"><option value="">系统字体</option><option value="system-sans">无衬线</option><option value="system-serif">衬线</option><option value="monospace">等宽</option></select>
+      <button type="button" data-background-color="#fff0a8" class="highlight" aria-label="切换文字高亮" aria-pressed="false">高亮</button>
+      <select id="block-heading" aria-label="段落标题"><option value="">正文</option><option value="1">标题 1</option><option value="2">标题 2</option><option value="3">标题 3</option></select>
+      <select id="block-align" aria-label="段落对齐"><option value="">默认对齐</option><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option><option value="justify">两端对齐</option></select>
+      <select id="block-list" aria-label="段落列表"><option value="">无列表</option><option value="bullet">无序列表</option><option value="ordered">有序列表</option></select>
+      <button type="button" data-indent-step="-1" aria-label="减少段落缩进">← 缩进</button>
+      <button type="button" data-indent-step="1" aria-label="增加段落缩进">缩进 →</button>
+      <button type="button" data-action="removeFormat" aria-label="清除选中或后续文字格式">清除</button>
+      <button type="button" data-action="openLink" aria-label="设置安全链接" aria-pressed="false">链接</button>
+      <button type="button" data-action="removeLink" aria-label="仅移除选中或后续文字链接">去链接</button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="undo" type="button" data-action="undo" aria-label="撤销">↶</button>
+      <button id="redo" type="button" data-action="redo" aria-label="重做">↷</button>
+    </div>
+    <section id="link-panel" class="link-panel" aria-label="安全链接设置" hidden>
+      <label for="link-url">链接地址（仅 HTTP / HTTPS）</label>
+      <input id="link-url" type="url" maxlength="2048" placeholder="https://example.com/" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="link-text">链接文字（空选区时必填）</label>
+      <input id="link-text" type="text" maxlength="16384" autocomplete="off">
+      <p>选中文字时只设置链接；空选区插入链接文字。编辑中不会打开链接。</p>
+      <div class="link-actions"><button id="link-cancel" type="button">取消</button><button id="link-apply" type="button">应用链接</button></div>
+    </section>
+    <p class="hint">文字可设字号、系统字体和高亮；标题、对齐、列表和 0–4 级缩进作用于整段。内容只留在本次编辑中；链接不自动打开。</p>
+    <section class="paper"><div id="editor" contenteditable="true" role="textbox" aria-label="编辑内容" aria-multiline="true" spellcheck="false" data-placeholder="写下你的内容…"></div></section>
+    <footer class="foot"><span id="status" role="status" aria-live="polite">本地编辑中 · 链接不自动打开</span><span id="counter">0 / 16384 字节</span></footer>
+  </main>
+</body>
+</html>

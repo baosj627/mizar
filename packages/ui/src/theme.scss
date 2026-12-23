@@ -1,0 +1,86 @@
+@forward './pane-width' as pane-*;
+
+// Mizar's default theme is coral-first. Violet belongs to the brand mark and
+// small accents, never a second competing UI primary. Semantic CSS variables
+// inherit through the real render tree; literal fallbacks work without a
+// provider. App overrides stay local rather than rewriting compiled Sass.
+$color-brand: var(--mz-color-brand, #ff655c) !default;
+$color-primary: var(--mz-color-primary, #d83a48) !default;
+$color-primary-pressed: var(--mz-color-primary-pressed, #bf2e3a) !default;
+$color-primary-soft: var(--mz-color-primary-soft, #fff2f0) !default;
+$color-on-primary: var(--mz-color-on-primary, #ffffff) !default;
+$color-background: var(--mz-color-background, #fcfcfd) !default;
+$color-surface: var(--mz-color-surface, #ffffff) !default;
+$color-surface-muted: var(--mz-color-surface-muted, #f3f4f6) !default;
+$color-surface-border-soft: var(--mz-color-surface-border-soft, #eff0f4) !default;
+$color-text: var(--mz-color-text, #242629) !default;
+$color-text-secondary: var(--mz-color-text-secondary, #6f747d) !default;
+$color-text-muted: var(--mz-color-text-muted, #9499a1) !default;
+$color-border: var(--mz-color-border, #e7e9ee) !default;
+$color-accent: var(--mz-color-accent, #8566b1) !default;
+$color-accent-soft: var(--mz-color-accent-soft, #f3eff9) !default;
+$color-success: var(--mz-color-success, #28785d) !default;
+$color-success-soft: var(--mz-color-success-soft, #edf7f0) !default;
+$color-warning: var(--mz-color-warning, #95620e) !default;
+$color-warning-soft: var(--mz-color-warning-soft, #fff5df) !default;
+$color-danger: var(--mz-color-danger, #bd3047) !default;
+$color-overlay: var(--mz-color-overlay, #181c2252) !default;
+$color-loading-overlay: var(--mz-color-loading-overlay, #000000c2) !default;
+$radius-control: 28rpx !default;
+$radius-card: 40rpx !default;
+$radius-dialog: 48rpx !default;
+$space-xs: 8rpx !default;
+$space-sm: 16rpx !default;
+$space-md: 24rpx !default;
+$space-lg: 32rpx !default;
+$space-xl: 48rpx !default;
+$space-2xl: 64rpx !default;
+
+@mixin control-text {
+  font-size: 26rpx;
+  line-height: 40rpx;
+  font-weight: 600;
+}
+
+// 仅对被按下的节点生效；不监听触摸、不改变布局，也不推迟 tap。
+// 列表可直接复用，不为每行创建定时器或响应式状态。
+@mixin press-feedback {
+  &:active { opacity: .80; }
+}
+
+@mixin fluid-press {
+  transition-property: transform, opacity;
+  transition-duration: var(--mz-press-out, 155ms);
+  transition-timing-function: var(--mz-press-curve, ease-out);
+  &:active {
+    transform: var(--mz-press-transform, scale(.975));
+    transition-duration: var(--mz-press-in, 85ms);
+  }
+}
+
+@mixin button-surface {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 88rpx;
+  border-radius: 999rpx;
+  background-color: $color-primary;
+  border: none;
+  padding: 18rpx 24rpx;
+  box-sizing: border-box;
+}
+
+@mixin input-surface {
+  width: 100%;
+  height: 88rpx;
+  min-height: 88rpx;
+  padding: 0 24rpx;
+  border: 1px solid $color-border;
+  border-radius: $radius-control;
+  background-color: $color-surface;
+  box-sizing: border-box;
+  color: $color-text;
+  font-size: 28rpx;
+  line-height: 44rpx;
+}

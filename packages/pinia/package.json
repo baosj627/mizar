@@ -1,0 +1,9 @@
+{
+  "name": "@mizar/pinia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "pinia": "3.0.4" },
+  "peerDependencies": { "@mizar/vue": "0.1.0" }
+}

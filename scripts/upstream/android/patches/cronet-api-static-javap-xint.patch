@@ -1,0 +1,14 @@
+diff --git a/components/cronet/tools/api_static_checks.py b/components/cronet/tools/api_static_checks.py
+--- a/components/cronet/tools/api_static_checks.py
++++ b/components/cronet/tools/api_static_checks.py
+@@ -183,7 +183,9 @@ def check_api_calls(opts):
+       continue
+     # Dump classes
+     dump_file = os.path.join(temp_dir, 'dump.txt')
+-    javap_cmd = '%s -private -c %s > %s' % (JAVAP_PATH, ' '.join(
++    # Mizar local build: interpret this fixed javap JVM in the isolated x64 guest.
++    # Retain API disassembly, shell failure handling and all API/version checks.
++    javap_cmd = '%s -J-Xint -private -c %s > %s' % (JAVAP_PATH, ' '.join(
+         os.path.join(dirpath, f)
+         for f in filenames).replace('$', '\\$'), dump_file)
+     if os.system(javap_cmd):

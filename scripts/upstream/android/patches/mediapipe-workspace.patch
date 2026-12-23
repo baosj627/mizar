@@ -1,0 +1,22 @@
+--- a/WORKSPACE
++++ b/WORKSPACE
+@@ -89,6 +89,11 @@ rules_shell_toolchains()
+ 
+ load("@rules_android_ndk//:rules.bzl", "android_ndk_repository")  # @unused
+ 
++# Mizar build-only configuration. Runtime/JNI sources remain pinned upstream.
++android_ndk_repository(name = "androidndk", api_level = 24)
++android_sdk_repository(name = "androidsdk")
++bind(name = "android/crosstool", actual = "@androidndk//:toolchain")
++
+ http_archive(
+     name = "build_bazel_rules_apple",
+     patch_args = [
+@@ -649,6 +654,7 @@ new_local_repository(
+ http_archive(
+     name = "android_opencv",
+     build_file = "@//third_party:opencv_android.BUILD",
++    sha256 = "fd7f2332331b4eb8b67e55137281cfb16823c9399d90deb9cfa3476783b99e35",
+     strip_prefix = "OpenCV-android-sdk",
+     type = "zip",
+     url = "https://github.com/opencv/opencv/releases/download/4.12.0/opencv-4.12.0-android-sdk.zip",

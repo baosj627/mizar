@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "fontFamily": "mizar-uview-icons",
+  "sourceScssSha256": "41743b7d1c8afc89b636dc5d5b0c3f71624b9e68cbcfbf0d11c070a2a7d3e2de",
+  "sourceTtfSha256": "f0a9673d00c4d1f0f87dc22626c355b9a6da4b2ece4004b0187d0e16dc735711",
+  "woffSha256": "312284744177d445db81c5a29139c04c7fdcfab470ecc3cfbed2fe0790a0b3a1",
+  "sourceTtfBytes": 50024,
+  "woffBytes": 30516,
+  "encoding": "WOFF lossless table compression, no glyph subset or outline changes",
+  "license": "../../LICENSE-ICONS-MIT.txt"
+}

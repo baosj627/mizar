@@ -1,0 +1,63 @@
+import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+// CLI 与 Android Studio 使用同一个 mizar.config.ts 声明；不提供隐藏环境开关。
+def runtimeRoot = rootProject.file('../..').canonicalFile
+def prepareRuntime = { boolean check ->
+    project.exec {
+        workingDir runtimeRoot
+        executable providers.gradleProperty('mizarNodeExecutable').getOrElse(System.getenv('MIZAR_NODE_EXECUTABLE') ?: 'node')
+        args(check ? ['scripts/prepare-android-runtime.mjs', '--check'] : ['scripts/prepare-android-runtime.mjs'])
+    }
+}
+prepareRuntime(false)
+def runtimeDir = new File(runtimeRoot, '.generated/native/android-runtime')
+def runtimePlan = new JsonSlurper().parse(new File(runtimeDir, 'manifest.json'))
+if (runtimePlan.schema != 1 || !['primjs', 'v8'].contains(runtimePlan.javascriptEngine) ||
+        runtimePlan.mainThreadEngine != 'primjs' || !(runtimePlan.fingerprint ==~ /[0-9a-f]{64}/))
+    throw new GradleException('Invalid Android runtime plan')
+ext.mizarAndroidJsEngine = runtimePlan.javascriptEngine
+android.defaultConfig { buildConfigField 'String', 'MIZAR_JS_ENGINE', JsonOutput.toJson(runtimePlan.javascriptEngine) }
+android.sourceSets.main.assets.srcDir new File(runtimeDir, 'assets')
+if (mizarAndroidJsEngine == 'v8') {
+    dependencies.add('implementation', runtimePlan.v8Provider.coordinate)
+    android.sourceSets.main.assets.srcDir rootProject.file('runtime-resources/v8')
+}
+gradle.taskGraph.whenReady { prepareRuntime(true) }
+
+// 验证 Gradle 实际解析的 provider 字节；Debug/Release 与两个产品都不能漏掉。
+tasks.configureEach { task ->
+    def match = task.name =~ /^pre(App|Explorer)(Debug|Release)Build$/
+    if (match.matches()) {
+        def variant = match.group(1).toLowerCase() + match.group(2)
+        task.doFirst {
+            def matches = configurations.getByName(variant + 'RuntimeClasspath').resolvedConfiguration.resolvedArtifacts.findAll {
+                it.moduleVersion.id.group == 'org.lynxsdk.lynx' && it.name == 'v8so'
+            }
+            if (mizarAndroidJsEngine != 'v8') {
+                if (!matches.isEmpty()) throw new GradleException('PrimJS-only build must not package the V8 provider')
+            } else {
+                if (matches.size() != 1 || matches.first().moduleVersion.id.toString() != runtimePlan.v8Provider.coordinate)
+                    throw new GradleException('V8 selected but its pinned provider was not resolved')
+                def aar = matches.first().file
+                def digest = MessageDigest.getInstance('SHA-256')
+                aar.withInputStream { stream ->
+                    byte[] buffer = new byte[65536]; int count
+                    while ((count = stream.read(buffer)) > 0) digest.update(buffer, 0, count)
+                }
+                if (digest.digest().encodeHex().toString() != runtimePlan.v8Provider.aarSha256)
+                    throw new GradleException('V8 provider checksum changed; do not use an unverified engine')
+                new ZipFile(aar).withCloseable { zip ->
+                    ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'].each { abi ->
+                        if (zip.getEntry('jni/' + abi + '/' + runtimePlan.v8Provider.library) == null)
+                            throw new GradleException('V8 provider is missing ABI: ' + abi)
+                    }
+                }
+                if (!rootProject.file('runtime-resources/v8/mizar-v8-notices.txt').isFile())
+                    throw new GradleException('V8 distribution notices are missing')
+            }
+        }
+    }
+}

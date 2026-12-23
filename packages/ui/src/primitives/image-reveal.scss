@@ -1,0 +1,9 @@
+// 只改变透明度，不改变图片尺寸和命中区域；动画结束后恢复调用方的样式。
+.mz-image--reveal {
+  animation-name: mz-image-reveal;
+}
+
+@keyframes mz-image-reveal {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}

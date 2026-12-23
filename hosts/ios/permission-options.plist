@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Optional purposes: merge only the scopes your app actually uses into Mizar/Info.plist.
+     This separate template is not bundled or automatically merged. -->
+<plist version="1.0"><dict>
+  <key>NSContactsUsageDescription</key><string>Allow contacts access only when you explicitly use a contacts feature.</string>
+  <key>NSCalendarsUsageDescription</key><string>Allow calendar access only when you explicitly use a calendar feature.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Allow full calendar access only when you explicitly use a calendar feature.</string>
+  <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>Add calendar events only when you explicitly use a calendar-write feature.</string>
+  <key>NSRemindersUsageDescription</key><string>Allow reminders access only when you explicitly use a reminders feature.</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>Allow reminders access only when you explicitly use a reminders feature.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Allow speech recognition authorization only when you explicitly use a speech feature.</string>
+  <key>NSUserTrackingUsageDescription</key><string>Allow tracking only when you explicitly choose an application feature that requires it.</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Allow Bluetooth access only when you explicitly connect to a nearby device.</string>
+</dict></plist>

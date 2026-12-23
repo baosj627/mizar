@@ -1,0 +1,36 @@
+package org.mizar.playground;
+import java.util.*;
+import java.util.function.Consumer;
+import java.util.concurrent.atomic.AtomicReference;
+/** Production Wi-Fi normalization/admission/listener retirement with generated
+ * OS ports. Does not scan radios or claim permission/device Wi-Fi proof. */
+public final class MizarWifiTests {
+  static void check(boolean value){if(!value)throw new AssertionError("Wi-Fi policy failed");}
+  static String code(Map<String,Object> value){return value!=null&&value.get("error") instanceof Map?(String)((Map<?,?>)value.get("error")).get("code"):null;}
+  static Map<String,Object> args(String id,boolean list){Map<String,Object> value=MizarWifi.map("requestId",id,"timeout",10000);if(list)value.put("limit",2);return value;}
+  static final class Host implements MizarWifi.Host {
+    boolean visible=true,permission=true,accepted=true,close=true,delay=true,race=false,removeFailure=false;int reads,starts,registers,closes;Consumer<Boolean> callback;Set<Runnable> timers=new HashSet<>();
+    public boolean available(){return true;}public boolean foreground(){return visible;}public void permit(String action)throws Exception{if(!permission)throw new MizarWifi.Failure("PERMISSION_DENIED");}
+    public Map<String,Object> current(){reads++;return MizarWifi.map("enabled",true,"connected",true,"wifi",MizarWifi.record("\"Fixture\"","02:00:00:00:00:00","unknown",-55,2412),"metadata","available","source",MizarWifi.SOURCE);}
+    public List<Map<String,Object>> cache(int limit){reads++;List<Map<String,Object>> result=new ArrayList<>();for(int i=0;i<limit;i++)result.add(MizarWifi.record("Fixture"+i,"aa:bb:cc:dd:ee:ff","personal",-60,2412));return result;}
+    public Object register(Consumer<Boolean> value){registers++;callback=value;if(race)value.accept(true);return value;}
+    public boolean start(){starts++;return accepted;}public boolean unregister(Object value){check(value==callback);closes++;return close;}
+    public boolean delay(Runnable work,int ms){timers.add(work);return delay;}public void remove(Runnable work){timers.remove(work);if(removeFailure)throw new IllegalStateException("unknown scheduling cleanup");}
+  }
+  static AtomicReference<Map<String,Object>> invoke(MizarWifi helper,String action,Map<String,Object> args){AtomicReference<Map<String,Object>> value=new AtomicReference<>();helper.invoke(action,args,new BridgeResult.Once(value::set));return value;}
+  public static void main(String[] mode){
+    Host host=new Host();MizarWifi helper=new MizarWifi(host);
+    if(mode.length>0){if(mode[0].equals("timer"))host.removeFailure=true;else host.close=false;AtomicReference<Map<String,Object>> waiting=invoke(helper,"scanWifi",args("unknown",true));Consumer<Boolean> callback=host.callback;invoke(helper,"cancelWifiTask",Collections.singletonMap("requestId","unknown"));check(code(waiting.get()).equals("NETWORK_ERROR"));check(host.closes==1);helper.dispose();callback.accept(true);check(host.closes==1);Host other=new Host();check(code(invoke(new MizarWifi(other),"scanWifi",args("other",true)).get()).equals("RESOURCE_EXHAUSTED"));check(other.starts==0);System.out.println("Wi-Fi unknown cleanup: 1 group passed; original listener/timer slot retained and no blind retry");return;}
+    for(Object timeout:new Object[]{true,"10",0,30001,1.1}){Map<String,Object> input=args("invalid",false);input.put("timeout",timeout);check(code(invoke(helper,"getConnectedWifi",input).get()).equals("INVALID_ARGUMENT"));}Map<String,Object> extra=args("invalid",false);extra.put("ssid","never used");check(code(invoke(helper,"getConnectedWifi",extra).get()).equals("INVALID_ARGUMENT"));check(host.reads==0&&host.starts==0);
+    Map<?,?> cap=(Map<?,?>)invoke(helper,"getWifiCapabilities",Collections.emptyMap()).get().get("data");check(cap.size()==5&&((Map<?,?>)cap.get("connection")).get("reason").equals("not-implemented"));host.permission=false;check(code(invoke(helper,"getWifiList",args("permission",true)).get()).equals("PERMISSION_DENIED"));check(host.reads==0);host.permission=true;host.visible=false;check(code(invoke(helper,"scanWifi",args("background",true)).get()).equals("CANCELLED"));check(host.starts==0);host.visible=true;
+    Map<?,?> current=(Map<?,?>)invoke(helper,"getConnectedWifi",args("current",false)).get().get("data");Map<?,?> record=(Map<?,?>)current.get("wifi");check(record.get("ssid").equals("Fixture")&&record.get("bssid")==null&&record.get("bssidKind").equals("redacted"));check(MizarWifi.ssid("\ud800")==null&&MizarWifi.ssid("\"<unknown ssid>\"")==null&&MizarWifi.ssid("a\n")==null&&MizarWifi.ssid(String.join("",Collections.nCopies(11,"测")))==null);check(MizarWifi.record("valid","ac:00:00:00:00:01","unknown",-201,0).get("bssidKind").equals("unknown"));check(MizarWifi.security("[WPA2-EAP-CCMP][ESS]").equals("enterprise")&&MizarWifi.security("[OWE][ESS]").equals("enhanced-open"));
+    Map<?,?> cached=(Map<?,?>)invoke(helper,"getWifiList",args("cache",true)).get().get("data");check(((List<?>)cached.get("networks")).size()==2&&cached.get("updatedAfterRequest").equals(false)&&((Number)cached.get("observedAt")).longValue()>0);
+    AtomicReference<Map<String,Object>> scan=invoke(helper,"scanWifi",args("accepted",true));check(scan.get()==null&&host.starts==1);check(code(invoke(new MizarWifi(new Host()),"scanWifi",args("second",true)).get()).equals("RESOURCE_EXHAUSTED"));invoke(helper,"cancelWifiTask",Collections.singletonMap("requestId","foreign"));check(scan.get()==null&&host.closes==0);host.callback.accept(true);check(code(scan.get())==null&&((Map<?,?>)scan.get().get("data")).get("updatedAfterRequest").equals(true)&&host.closes==1&&host.timers.isEmpty());
+    host.accepted=false;check(code(invoke(helper,"scanWifi",args("rejected",true)).get()).equals("NETWORK_ERROR")&&host.closes==2);host.accepted=true;scan=invoke(helper,"scanWifi",args("stale",true));host.callback.accept(false);check(code(scan.get()).equals("NETWORK_ERROR")&&host.closes==3);
+    scan=invoke(helper,"scanWifi",args("cancelled",true));Consumer<Boolean> late=host.callback;invoke(helper,"cancelWifiTask",Collections.singletonMap("requestId","cancelled"));check(code(scan.get()).equals("CANCELLED")&&host.closes==4);late.accept(true);check(host.closes==4);
+    scan=invoke(helper,"scanWifi",args("timeout",true));for(Runnable timer:new ArrayList<>(host.timers))timer.run();check(code(scan.get()).equals("TIMEOUT")&&host.closes==5);host.race=true;scan=invoke(helper,"scanWifi",args("early-event",true));check(code(scan.get())==null&&host.closes==6);host.race=false;
+    scan=invoke(helper,"scanWifi",args("hidden",true));host.visible=false;helper.background();check(code(scan.get()).equals("CANCELLED")&&host.closes==7);host.visible=true;helper.dispose();check(code(invoke(helper,"getConnectedWifi",args("retired",false)).get()).equals("CANCELLED"));
+    Host throwingHost=new Host();MizarWifi throwing=new MizarWifi(throwingHost);throwing.invoke("scanWifi",args("consumer",true),new BridgeResult.Once(value->{throw new IllegalStateException();}));throwingHost.callback.accept(true);check(throwingHost.closes==1);throwing.dispose();
+    System.out.println("Wi-Fi Java: 9 groups passed; production normalization/admission/retirement with generated OS ports, not radio/device proof");
+  }
+}

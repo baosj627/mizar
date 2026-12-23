@@ -1,0 +1,1 @@
+export function createWebWindowGrey(browser: unknown): { supported: { setWindowGrey: boolean; getWindowGreyState: boolean }; methods: { setWindowGrey(options: { ownerId: string; enabled: boolean }): { enabled: boolean; scope: 'host-content'; coversVideo: false }; getWindowGreyState(): { enabled: boolean; scope: 'host-content'; coversVideo: false } }; dispose(): void };

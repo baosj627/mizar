@@ -1,0 +1,2 @@
+/* u-row-notice 现由组件按实测像素宽度驱动 transition。
+ * 不再使用 Native 端语义不稳定的百分比 keyframes。 */

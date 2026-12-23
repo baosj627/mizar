@@ -1,0 +1,36 @@
+{
+  "apiType": "stageMode",
+  "buildOption": {
+    "externalNativeOptions": { "path": "./src/main/cpp/CMakeLists.txt" },
+    "sourceOption": { "workers": ["./src/main/ets/workers/MizarTasksWorker.ets", "./src/main/ets/workers/MizarImageSourceCacheWorker.ets"] },
+    "arkOptions": {
+      "buildProfileFields": {
+        "MIZAR_DEV_BUNDLE_URL": "",
+        "MIZAR_HOST_VARIANT": "app",
+        "MIZAR_HOST_NAME": "Mizar"
+      }
+    },
+    "nativeLib": { "filter": { "excludes": ["x86_64/**"] } }
+  },
+  "buildOptionSet": [{
+    "name": "release",
+    "arkOptions": { "buildProfileFields": { "MIZAR_DEV_BUNDLE_URL": "" } }
+  }],
+  "targets": [
+    { "name": "default" },
+    {
+      "name": "app",
+      "source": { "abilities": [{ "name": "EntryAbility", "label": "$string:app_name" }] },
+      "config": { "buildOption": { "arkOptions": { "buildProfileFields": {
+        "MIZAR_HOST_VARIANT": "app", "MIZAR_HOST_NAME": "Mizar"
+      } } } }
+    },
+    {
+      "name": "explorer",
+      "source": { "abilities": [{ "name": "EntryAbility", "label": "$string:explorer_app_name" }] },
+      "config": { "buildOption": { "arkOptions": { "buildProfileFields": {
+        "MIZAR_HOST_VARIANT": "explorer", "MIZAR_HOST_NAME": "Mizar Explorer"
+      } } } }
+    }
+  ]
+}

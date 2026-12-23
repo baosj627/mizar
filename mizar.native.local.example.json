@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "profiles": {
+    "app": {
+      "ios": {
+        "bundleId": "com.example.iosapp",
+        "signing": {
+          "teamId": "YOURTEAM01",
+          "debug": {
+            "identity": "Apple Development",
+            "provisioningProfilePath": "/absolute/path/debug.mobileprovision"
+          },
+          "release": {
+            "identity": "Apple Distribution",
+            "provisioningProfilePath": "/absolute/path/release.mobileprovision"
+          }
+        }
+      },
+      "harmony": {
+        "bundleId": "com.example.harmonyapp",
+        "signing": {
+          "material": {
+            "storeFile": "/absolute/path/signing.p12",
+            "certpath": "/absolute/path/certificate-chain.cer",
+            "profile": "/absolute/path/debug.p7b",
+            "keyAlias": "your-key-alias",
+            "signAlg": "SHA256withECDSA",
+            "keyPassword": "CHANGE_ME",
+            "storePassword": "CHANGE_ME"
+          }
+        }
+      }
+    }
+  }
+}

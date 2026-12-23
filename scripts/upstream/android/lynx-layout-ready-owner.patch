@@ -1,0 +1,23 @@
+diff --git a/core/renderer/template_assembler.cc b/core/renderer/template_assembler.cc
+--- a/core/renderer/template_assembler.cc
++++ b/core/renderer/template_assembler.cc
+@@ -3919,9 +3919,16 @@ void TemplateAssembler::ExecuteOnLayoutReadyHooks() {
+       },
+       std::move(future));
+ 
+-  base::TaskRunnerManufactor::PostTaskToConcurrentLoop(
+-      [once_task = execute_on_layout_ready_hooks_]() { once_task->Run(); },
+-      base::ConcurrentTaskType::HIGH_PRIORITY);
++  // Mizar Android: PrimJS closures and their captured handles belong to
++  // the engine thread. A worker must neither enter this VM nor drop the
++  // last reference while it is executing another patch or collecting.
++  // Do not publish a future until it is ready: a hook can enter a nested
++  // pipeline, whose creation calls EnsureOnLayoutReadyHooksFinish().
++  auto ready = std::move(execute_on_layout_ready_hooks_);
++  ready->Run();
++  if (!execute_on_layout_ready_hooks_) {
++    execute_on_layout_ready_hooks_ = std::move(ready);
++  }
+ }
+ 
+ void TemplateAssembler::EnsureOnLayoutReadyHooksFinish() {

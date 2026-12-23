@@ -1,0 +1,14 @@
+diff --git a/infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json b/infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json
+--- a/infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json
++++ b/infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json
+@@ -11,7 +11,7 @@
+     "target_cpu": "x64",
+     "target_os": "android",
+     "use_reclient": false,
+-    "use_remoteexec": true,
+-    "use_siso": true
++    "use_remoteexec": false,
++    "use_siso": false
+   }
+ }
+\ No newline at end of file

@@ -1,0 +1,4 @@
+export interface SvgaAudioPrepared { assets:Array<{key:string;mimeType:string;durationMs:number;bytes:Uint8Array}>;cues:Array<{key:string;startFrame:number;endFrame:number;startTimeMs:number}> }
+export interface SvgaPrepared { compressed: Uint8Array; inflated: Uint8Array; audio:SvgaAudioPrepared; movie: { version: string; params: { viewBoxWidth: number; viewBoxHeight: number; fps: number; frames: number }; images: Record<string, Uint8Array>; sprites: Array<{ imageKey: string; matteKey: string; frames: Array<{ alpha: number; layout: Record<string, number>; transform: Record<string, number>; clipPath: string; shapes: unknown[] }> }> }; info: { width: number; height: number; frames: number; fps: number; sprites: number; images: number;audios?:number } }
+export const SVGA_LIMITS: Readonly<Record<string, number>>;
+export function preflightSvga(input: Uint8Array, output?: 'both' | 'movie' | 'compressed' | 'inflated'): SvgaPrepared;

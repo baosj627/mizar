@@ -1,0 +1,8 @@
+// Portable utility classes. MzText remains the text owner on native renderers.
+@use './theme' as theme;
+.mz-ellipsis { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mz-hairline { border: 1px solid theme.$color-border; }
+.mz-hairline--top { border-top: 1px solid theme.$color-border; }
+.mz-hairline--bottom { border-bottom: 1px solid theme.$color-border; }
+.mz-hairline--left { border-left: 1px solid theme.$color-border; }
+.mz-hairline--right { border-right: 1px solid theme.$color-border; }

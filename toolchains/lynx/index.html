@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mizar · 开阳</title>
+  <meta name="theme-color" content="#FCFCFD">
+  <meta name="description" content="Mizar · 开阳，轻盈一致的跨端应用体验。">
+  <link rel="icon" type="image/png" sizes="64x64" href="./static/site/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./static/site/apple-touch-icon.png">
+  <link rel="stylesheet" href="./vendor/web-core/static/css/client.css">
+  <link rel="stylesheet" href="./static/site/mizar-iconfont.css">
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; }
+    lynx-view { position: fixed; left: 0; top: 0; display: flex; width: 100%; height: 100%; height: 100dvh; /* MIZAR_WEB_DEFAULT_THEME */ }
+    #safe-area-probe { position: fixed; left: 0; top: 0; box-sizing: border-box; width: 100%; height: 100%; height: 100dvh; pointer-events: none; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  </style>
+  <script type="module" src="./vendor/web-core/static/js/client.js"></script>
+</head>
+<body>
+  <div id="safe-area-probe"></div>
+  <!-- Unmodified local Apache-2.0 QR decoder; no remote service or CDN. -->
+  <script defer src="./vendor/jsqr.js"></script>
+  <!-- MIZAR_H5_STARTUP -->
+  <script type="module">
+    import { mizarWebUIStyleRules } from './runtime/web-ui-styles.js';
+    import { installWebUIAccessibility } from './runtime/web-ui-accessibility.js';
+    import { installWebGestureCapture, guardWebPressOverlays } from './runtime/web-gesture-capture.js';
+    import { installWebRangeInput } from './runtime/web-range-input.js';
+    import { createWebSystemRuntime } from './runtime/web-system.js';
+    import { createWebSockets } from './runtime/web-socket.js';
+    import { createWebAppState } from './runtime/web-app-state.js';
+    import { createWebSystemPreferences } from './runtime/web-system-preferences.js';
+    import { createWebAppEnter } from './runtime/web-app-enter.js';
+    import { createWebRouteMotionPreference } from './runtime/web-runtime.js';
+    import { installH5Viewport } from './runtime/web-viewport.js';
+    await customElements.whenDefined('lynx-view');
+    await installWebUIAccessibility(customElements, HTMLElement);
+    await installWebGestureCapture(customElements, HTMLElement);
+    installWebRangeInput(window);
+    const view = document.createElement('lynx-view');
+    guardWebPressOverlays(view);
+    view.injectStyleRules = [...mizarWebUIStyleRules];
+    view.nativeModulesMap = { MizarRuntime: new URL('./runtime/web-runtime.js', document.baseURI).href };
+    // The renderer runs in a JS runner/worker. Observe DOM-only matchMedia here
+    // and use the existing measured-window bridge for initial/read/change state.
+    const routeMotionPreference = createWebRouteMotionPreference(window, () => view.sendGlobalEvent('MizarWindowChanged', []));
+    const viewport = installH5Viewport(window, view, document.querySelector('#safe-area-probe'), () => view.sendGlobalEvent('MizarWindowChanged', []));
+    const motionBudget = (() => {
+      try {
+        const memory = navigator.deviceMemory;
+        if (Number.isFinite(memory) && memory > 0) return { lightMotion: memory <= 4 };
+      } catch { /* Not all browsers expose a device memory hint. */ }
+      return {};
+    })();
+    const getWindowInfo = () => ({ ...viewport.read(), ...motionBudget, __mizarRouteReducedMotion: routeMotionPreference.read() });
+    const system = createWebSystemRuntime(window, getWindowInfo, {
+      getViewBounds: () => view.getBoundingClientRect(),
+      getCameraRoot: () => view.shadowRoot ?? view,
+      onKeyboardChange: info => view.sendGlobalEvent('MizarKeyboardChanged', [info]),
+      onNetworkChange: info => view.sendGlobalEvent('MizarNetworkStatusChanged', [info]),
+      onLocationChange: info => view.sendGlobalEvent('MizarLocationChanged', [info]),
+      onTransferProgress: info => view.sendGlobalEvent('MizarTransferProgress', [info]),
+      onMapContextEvent: info => view.sendGlobalEvent('MizarMapContextEvent', [info]),
+      onRuntimeEvent: (name, info) => view.sendGlobalEvent(name, [info]),
+    });
+    const sockets = createWebSockets(window, event => view.sendGlobalEvent('MizarSocketEvent', [event]));
+    const socketActions = ['socketConnect', 'socketSend', 'socketClose', 'socketDispose'];
+    const appState = createWebAppState(window, event => view.sendGlobalEvent('MizarAppStateChanged', [event]));
+    const appStateActions = ['getAppState', 'startAppStateListener', 'stopAppStateListener'];
+    const preferences = createWebSystemPreferences(window, event => view.sendGlobalEvent('MizarSystemPreferencesChanged', [event]));
+    const preferencesActions = ['getSystemPreferences', ...(preferences.capabilities().subscribe ? ['startSystemPreferencesListener', 'stopSystemPreferencesListener'] : [])];
+    const appEnter = createWebAppEnter(window, event => view.sendGlobalEvent('MizarAppEntered', [event]));
+    const appEnterActions = appEnter.capabilities().enter ? ['getLaunchOptions', 'getEnterOptions', 'startAppEnterListener', 'stopAppEnterListener'] : [];
+    addEventListener('pagehide', event => { if (!event.persisted) { viewport.dispose(); routeMotionPreference.dispose(); appEnter.dispose(); preferences.dispose(); appState.dispose(); sockets.dispose(); system.dispose(); } });
+    view.onNativeModulesCall = async (method, args, moduleName) => {
+      if (moduleName !== 'MizarRuntime') return { error: { code: 'UNSUPPORTED', message: 'Unknown native module' } };
+      try {
+        let data = null;
+        if (method === 'getCapabilities') data = { version: '2', storage: 'persistent', window: true, cryptoTasks: system.cryptoTaskCapabilities(), socket: sockets.capabilities(), operations: [...system.operations, ...(sockets.capabilities().connect ? socketActions : []), ...(appState.capabilities().read ? appStateActions : []), ...(preferences.capabilities().read ? preferencesActions : []), ...appEnterActions] };
+        else if (method === 'getWindowInfo') data = getWindowInfo();
+        else if (method === 'invoke') data = await (appEnterActions.includes(args[0]) ? appEnter.invoke(args[0], JSON.parse(args[1] || '{}')) : preferencesActions.includes(args[0]) ? preferences.invoke(args[0], JSON.parse(args[1] || '{}')) : appStateActions.includes(args[0]) ? appState.invoke(args[0], JSON.parse(args[1] || '{}')) : socketActions.includes(args[0]) ? sockets.invoke(args[0], JSON.parse(args[1] || '{}')) : system.invoke(args[0], JSON.parse(args[1] || '{}')));
+        else if (method === 'getStorage') data = localStorage.getItem(args[0]);
+        else if (method === 'setStorage') localStorage.setItem(args[0], args[1]);
+        else if (method === 'removeStorage') localStorage.removeItem(args[0]);
+        else return { error: { code: 'UNSUPPORTED', message: `Unknown method: ${method}` } };
+        return { data };
+      } catch (error) { return { error: { code: error.code || (method === 'invoke' ? 'SYSTEM_ERROR' : 'STORAGE_ERROR'), message: error.message } }; }
+    };
+    view.addEventListener('error', event => console.error('[Mizar:render]', event.detail));
+    view.url = new URL('./main.web.bundle', document.baseURI).href;
+    document.body.append(view);
+    document.addEventListener('visibilitychange', () => view.sendGlobalEvent('MizarVisibilityChanged', [{ hidden: document.hidden }]));
+  </script>
+</body>
+</html>

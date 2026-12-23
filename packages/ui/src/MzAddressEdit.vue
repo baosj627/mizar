@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { computed, ref, watch } from '@mizar/vue';
+import type { RegionOption } from '@mizar/core';
+import { mz } from '@mizar/core';
+import { MzView, MzText, MzInput, MzTextarea, MzButton } from '@mizar/ui-platform';
+import MzFormItem from './MzFormItem.vue'; import MzSwitch from './MzSwitch.vue'; import MzArea from './MzArea.vue';
+import { copyAddress, validateAddress, regionPath } from './business.ts';
+import type { MzAddressEditInfo, MzAreaSelection, MzBusinessValidation } from './business.ts';
+const props = withDefaults(defineProps<{ addressInfo?: Partial<MzAddressEditInfo>; regions?: RegionOption[]; showArea?: boolean; showDetail?: boolean; showDelete?: boolean; showSetDefault?: boolean; disableArea?: boolean; disabled?: boolean; isSaving?: boolean; isDeleting?: boolean; detailMaxlength?: number; telValidator?: (tel: string) => boolean; saveButtonText?: string; deleteButtonText?: string }>(), { addressInfo: () => ({}), showArea: true, showDetail: true, detailMaxlength: 200, saveButtonText: '保存', deleteButtonText: '删除' });
+const emit = defineEmits<{ save: [info: MzAddressEditInfo]; delete: [info: MzAddressEditInfo]; 'change-detail': [value: string]; 'change-area': [value: MzAreaSelection]; 'change-default': [value: boolean]; invalid: [validation: MzBusinessValidation] }>();
+const draft = ref(copyAddress(props.addressInfo)); const errors = ref<Record<string, string>>({}); const blocked = computed(() => props.disabled || props.isSaving || props.isDeleting);
+watch(() => props.addressInfo, info => { draft.value = copyAddress(info); errors.value = {}; }, { deep: true });
+function update(key: 'name' | 'tel' | 'addressDetail', value: string) { if (blocked.value) return; draft.value[key] = value; errors.value = { ...errors.value, [key]: '' }; if (key === 'addressDetail') emit('change-detail', value); }
+function changeArea(value: MzAreaSelection) { if (blocked.value || props.disableArea) return; const labels = value.selectedOptions.map(item => item.label); draft.value.province = labels[0] ?? ''; draft.value.city = labels[1] ?? ''; draft.value.county = labels[2] ?? ''; draft.value.areaCode = value.selectedValues[value.selectedValues.length - 1] ?? ''; errors.value = { ...errors.value, areaCode: '' }; emit('change-area', value); }
+function changeDefault(value: boolean) { if (!blocked.value) { draft.value.isDefault = value; emit('change-default', value); } }
+function validate() { const result = validateAddress(draft.value, { showArea: props.showArea, showDetail: props.showDetail, telValidator: props.telValidator }); if (props.showArea && draft.value.areaCode) { const path = regionPath(props.regions ?? mz.getRegionData().options, draft.value.areaCode); if (path.length !== 3) result.errors.areaCode = '请选择有效的省 / 市 / 区'; else { draft.value.province = path[0].label; draft.value.city = path[1].label; draft.value.county = path[2].label; } } result.valid = !Object.keys(result.errors).length; errors.value = result.errors; return result; }
+function save() { if (blocked.value) return; const result = validate(); if (!result.valid) { emit('invalid', result); return; } emit('save', { ...draft.value, name: draft.value.name.trim(), tel: draft.value.tel.trim(), addressDetail: draft.value.addressDetail.trim() }); }
+function remove() { if (!blocked.value && props.showDelete) emit('delete', { ...draft.value }); }
+defineExpose({ validate, setAddressDetail: (value: string) => update('addressDetail', value), setAreaCode: (code: string) => { if (!blocked.value && !props.disableArea) { draft.value.areaCode = code; draft.value.province = ''; draft.value.city = ''; draft.value.county = ''; } } });
+</script>
+<template><MzView class="mz-address-edit"><MzFormItem name="name" label="收货人" required :error="errors.name"><MzInput class="mz-address-edit__name" :model-value="draft.name" :disabled="blocked" :maxlength="40" placeholder="请输入收货人姓名" @update:model-value="update('name',$event)" /></MzFormItem><MzFormItem name="tel" label="手机号码" required :error="errors.tel"><MzInput class="mz-address-edit__tel" :model-value="draft.tel" :disabled="blocked" :maxlength="32" placeholder="请输入手机号码" @update:model-value="update('tel',$event)" /></MzFormItem><MzFormItem v-if="showArea" name="areaCode" label="所在地区" required :error="errors.areaCode"><MzArea :model-value="draft.areaCode" :regions="regions" :disabled="blocked || disableArea" @confirm="changeArea" /></MzFormItem><MzFormItem v-if="showDetail" name="addressDetail" label="详细地址" required :error="errors.addressDetail"><MzTextarea class="mz-address-edit__detail" :model-value="draft.addressDetail" :disabled="blocked" :maxlength="detailMaxlength" placeholder="街道、楼牌号等" @update:model-value="update('addressDetail',$event)" /></MzFormItem><MzView v-if="showSetDefault" class="mz-address-edit__default"><MzText class="mz-address-edit__default-label">设为默认收货地址</MzText><MzSwitch :model-value="draft.isDefault === true" :disabled="blocked" label="设为默认收货地址" @update:model-value="changeDefault" /></MzView><slot /><MzButton class="mz-address-edit__save" :disabled="blocked" :loading="isSaving" @tap="save">{{ saveButtonText }}</MzButton><MzButton v-if="showDelete" class="mz-address-edit__delete" variant="outline" :disabled="blocked" :loading="isDeleting" @tap="remove">{{ deleteButtonText }}</MzButton></MzView></template>
+<style lang="scss">
+@use './business' as business;
+.mz-address-edit { @include business.form; border: 0; }
+.mz-address-edit__default { display: flex; flex-direction: row; align-items: center; margin-bottom: 32rpx; }
+.mz-address-edit__default-label { flex: 1; @include business.secondary; }
+.mz-address-edit__save, .mz-address-edit__delete { width: 100%; margin-top: 16rpx; }
+</style>

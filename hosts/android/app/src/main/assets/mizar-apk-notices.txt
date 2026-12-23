@@ -1,0 +1,13 @@
+APK installer integration notices
+
+Copyright 2026 Mizar. All rights reserved.
+Generic package/version/signature and explicit FileProvider handoff policy is adapted from
+MizarAppUpgradeInstaller (mizar-app-upgrade) with these Mizar modifications:
+managed input only; no downloader, URLs, account IDs or commerce configuration; complete signer
+matching / verified forward lineage; private bounded immutable staging; real I/O and external
+installer lifetime; opt-in install permission; handed-off is never reported as installed.
+
+Android package APIs are platform APIs. FileProvider is the existing unmodified AndroidX Core
+dependency, Copyright The Android Open Source Project, Apache License 2.0.
+The complete Apache-2.0 license already ships as mizar-capture-notices.txt in these products.
+No new third-party APK installer SDK or commercial dependency is included.

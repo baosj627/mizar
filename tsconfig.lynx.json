@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@mizar/core": ["packages/core/src/index.ts"],
+      "@mizar/adapters": ["packages/adapters/src/index.ts"],
+      "@mizar/plugin-sdk": ["packages/plugin-sdk/src/index.ts"],
+      "@mizar/vue": ["packages/vue/src/lynx.ts"],
+      "@mizar/ui": ["packages/ui/src/index.ts"],
+      "@mizar/ui-compat": ["packages/ui-compat/src/index.ts"],
+      "@mizar/ui-platform": ["packages/ui/src/lynx.ts"]
+    }
+  },
+  "include": ["mizar.config.ts", "src/**/*.ts", "src/**/*.vue", "plugins/**/*.ts", "packages/**/*.ts", "packages/**/*.vue", "toolchains/lynx/**/*.ts", "types/**/*.d.ts"],
+  "exclude": ["node_modules", "dist", "hosts", ".generated", "toolchains/taro"]
+}

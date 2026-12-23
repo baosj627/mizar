@@ -1,0 +1,11 @@
+--- a/Android/PrimjsWasm/CMakeLists.txt
++++ b/Android/PrimjsWasm/CMakeLists.txt
+@@ -39,7 +39,7 @@
+ # Linker flags
+ if(${ANDROID_ABI} MATCHES "arm64-v8a" OR ${ANDROID_ABI} MATCHES "x86_64")
+   set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} \
+-      -Wl,--exclude-libs,ALL,--gc-sections -Wl,--icf=all -Wl,-z,max-page-size=16384 -Wl,-Map=output.map")
++      -Wl,--exclude-libs,ALL,--gc-sections -Wl,--icf=all -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -Wl,-Map=output.map")
+ else()
+   set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} \
+       -Wl,--exclude-libs,ALL,--gc-sections -Wl,--icf=all -Wl,-Map=output.map")

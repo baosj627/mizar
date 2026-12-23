@@ -1,0 +1,6 @@
+// Framework-owned project-level settings. CocoaPods target configs stay separate.
+#include "MizarIdentity.xcconfig"
+#include "MizarModules.xcconfig"
+// Let optional device-only local signing override the inherited default.
+CODE_SIGN_STYLE = Automatic
+#include? "LocalSigning.xcconfig"

@@ -1,0 +1,32 @@
+<script setup lang="ts">
+import { computed, onHide, onShow, onUnload, onUnmounted, ref, shallowRef, usePageContext } from '@mizar/vue';
+import { mz } from '@mizar/core';
+import { MzView, MzText, MzButton, MzImage } from '@mizar/ui-platform';
+import { createUploadController } from './upload-controller.ts';
+import { boundedInteger } from './controls.ts';
+import type { MzUploadError, MzUploadItem, MzUploadProps, MzUploadSnapshot } from './upload.ts';
+const props = withDefaults(defineProps<MzUploadProps>(), { maxCount: 9, concurrency: 2, maxPending: 16, cancelOnHide: true, title: '待上传文件' });
+const emit = defineEmits<{ change: [snapshot: MzUploadSnapshot]; response: [item: MzUploadItem]; error: [event: MzUploadError] }>();
+const state = shallowRef<MzUploadSnapshot>({ items: [], choosing: false, hidden: false, disposed: false, cleanupPending: 0 }); const lastError = ref(''); let mounted = true;
+const controller = createUploadController(mz, () => props, {
+  change(value) { if (mounted) { state.value = value; emit('change', value); } },
+  response(item) { if (mounted) emit('response', item); },
+  error(event) { if (mounted) { lastError.value = String((event.error as { message?: unknown })?.message ?? event.error); emit('error', event); } else if (event.operation === 'release') console.warn('[Mizar:upload:cleanup]', event.error); },
+});
+if (!usePageContext().visible) controller.hide();
+const locked = computed(() => props.disabled || state.value.hidden || state.value.disposed);
+const selectionLimit = computed(() => boundedInteger(props.maxCount, 9, 1, 32));
+const canUpload = computed(() => !!props.upload?.url?.trim() && state.value.items.some(item => ['selected', 'error', 'cancelled'].includes(item.status)));
+function status(item: MzUploadItem) {
+  if (item.status === 'transferred') return '传输完成，请检查业务回执';
+  if (item.status === 'error') return item.error?.message ?? '传输失败';
+  return { selected: '待上传', queued: '排队中', uploading: '上传中', cancelled: '已取消，可重试' }[item.status];
+}
+function progress(item: MzUploadItem) { const value = item.progress; if (!value) return ''; return value.progress === null ? `已发送 ${value.loaded} 字节，总量未知` : `已发送 ${value.loaded}/${value.total} 字节（${Math.floor(value.progress)}%）`; }
+async function choose() { lastError.value = ''; return controller.choose(); }
+onHide(controller.hide); onShow(controller.show); onUnload(() => { void controller.dispose(); });
+onUnmounted(() => { mounted = false; void controller.dispose(); });
+defineExpose({ choose, upload: controller.upload, retry: controller.retry, cancel: controller.cancel, remove: controller.remove, preview: controller.preview, clear: controller.clear, retryCleanup: controller.retryCleanup, dispose: controller.dispose, getSnapshot: controller.snapshot });
+</script>
+<template><MzView class="mz-upload"><MzText v-if="title" class="mz-upload__title">{{ title }}</MzText><MzView class="mz-upload__toolbar"><MzButton class="mz-upload__action mz-upload__choose" variant="outline" :disabled="locked || state.items.length >= selectionLimit" :loading="state.choosing" @tap="choose">选择文件</MzButton><MzButton class="mz-upload__action mz-upload__submit" :disabled="locked || !canUpload" @tap="controller.upload()">开始上传</MzButton></MzView><MzText v-if="!upload?.url" class="mz-upload__hint">未配置上传地址：仅选择，不会自动上传</MzText><MzText v-if="lastError" class="mz-upload__error" role="alert">{{ lastError }}</MzText><MzView v-for="(item, index) in state.items" :key="item.file.id" class="mz-upload__item"><MzView class="mz-upload__summary"><MzImage v-if="item.file.type === 'image'" class="mz-upload__thumbnail" :src="item.file.path" :alt="item.file.name || '已选择的图片'" mode="aspectFill" @tap="controller.preview(item.file.id)" /><MzView class="mz-upload__meta"><MzText class="mz-upload__name">{{ item.file.name || (item.file.type === 'image' ? '图片 ' : '视频 ') + (index + 1) }}</MzText><MzText class="mz-upload__status" role="status">{{ status(item) }}</MzText><MzText v-if="item.progress" class="mz-upload__progress">{{ progress(item) }}</MzText></MzView></MzView><MzView class="mz-upload__actions"><MzButton v-if="item.file.type === 'image'" class="mz-upload__action mz-upload__preview" variant="text" :disabled="locked" @tap="controller.preview(item.file.id)">预览</MzButton><MzButton v-if="item.status === 'queued' || item.status === 'uploading'" class="mz-upload__action mz-upload__cancel" variant="text" @tap="controller.cancel(item.file.id)">取消</MzButton><MzButton v-else-if="item.status === 'error' || item.status === 'cancelled'" class="mz-upload__action mz-upload__retry" variant="text" :disabled="locked || !upload?.url" @tap="controller.retry(item.file.id)">重试</MzButton><MzButton class="mz-upload__action mz-upload__remove" variant="text" :disabled="locked" @tap="controller.remove(item.file.id)">移除</MzButton></MzView></MzView><MzText v-if="!state.items.length" class="mz-upload__hint">尚未选择文件</MzText><MzView v-if="state.cleanupPending"><MzText class="mz-upload__hint">有 {{ state.cleanupPending }} 个资源等待清理</MzText><MzButton class="mz-upload__action mz-upload__cleanup" variant="text" @tap="controller.retryCleanup()">重试清理</MzButton></MzView></MzView></template>
+<style lang="scss">@use './theme' as theme;.mz-upload { display: flex; flex-direction: column; width: 100%; min-width: 0; }.mz-upload__title { color: theme.$color-text; font-size: 32rpx; line-height: 48rpx; font-weight: 600; margin-bottom: 24rpx; }.mz-upload__toolbar, .mz-upload__actions, .mz-upload__summary { display: flex; flex-direction: row; gap: 16rpx; }.mz-upload__toolbar, .mz-upload__actions { flex-wrap: wrap; }.mz-upload__action { flex: 1; width: auto; min-width: 128rpx; padding-left: 16rpx; padding-right: 16rpx; }.mz-upload__item { display: flex; flex-direction: column; margin-top: 24rpx; padding: 24rpx; border-radius: 28rpx; background-color: theme.$color-surface-muted; box-sizing: border-box; }.mz-upload__thumbnail { width: 112rpx; height: 112rpx; flex-shrink: 0; border-radius: 16rpx; }.mz-upload__meta { display: flex; flex-direction: column; flex: 1; min-width: 0; }.mz-upload__name { color: theme.$color-text; font-size: 28rpx; line-height: 44rpx; }.mz-upload__status, .mz-upload__progress, .mz-upload__hint { color: theme.$color-text-secondary; font-size: 24rpx; line-height: 40rpx; }.mz-upload__hint { margin-top: 16rpx; }.mz-upload__actions { margin-top: 16rpx; }.mz-upload__error { color: theme.$color-danger; font-size: 26rpx; line-height: 44rpx; margin-top: 16rpx; }</style>

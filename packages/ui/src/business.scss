@@ -1,0 +1,8 @@
+@use './theme' as theme;
+@mixin list { display: flex; flex-direction: column; width: 100%; }
+@mixin row { display: flex; flex-direction: row; align-items: center; padding: 32rpx; margin-bottom: 24rpx; border: 1px solid theme.$color-border; border-radius: 32rpx; background-color: theme.$color-surface; box-sizing: border-box; }
+@mixin name { color: theme.$color-text; font-size: 32rpx; line-height: 48rpx; font-weight: 600; }
+@mixin secondary { color: theme.$color-text-secondary; font-size: 26rpx; line-height: 44rpx; }
+@mixin tag { padding: 2rpx 14rpx; margin-left: 16rpx; background-color: theme.$color-primary-soft; color: theme.$color-primary; border-radius: 12rpx; font-size: 22rpx; line-height: 36rpx; }
+@mixin mark { width: 44rpx; height: 44rpx; border-radius: 24rpx; border: 1px solid theme.$color-border; margin-right: 24rpx; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: theme.$color-on-primary; font-size: 26rpx; }
+@mixin form { display: flex; flex-direction: column; padding: 32rpx; border-radius: 32rpx; background-color: theme.$color-surface; border: 1px solid theme.$color-border; box-sizing: border-box; }

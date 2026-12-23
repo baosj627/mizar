@@ -1,0 +1,11 @@
+diff --git a/build/config/android/BUILD.gn b/build/config/android/BUILD.gn
+--- a/build/config/android/BUILD.gn
++++ b/build/config/android/BUILD.gn
+@@ -51,6 +51,7 @@ config("compiler") {
+     # by shrinking the alignment gap between segments. This also causes all
+     # segments to be mapped adjacently, which breakpad relies on.
+     "-Wl,-z,max-page-size=$_max_page_size",
++    "-Wl,-z,common-page-size=$_max_page_size",
+   ]
+ 
+   if (current_cpu == "arm64") {

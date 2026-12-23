@@ -1,0 +1,33 @@
+@use 'sass:math';
+@use 'sass:meta';
+
+// 数字来自 750rpx 设计稿；真栏宽与控件宽度分别由当前 Mizar 壳／分栏提供。
+// 直接选择单位，而不依赖 rpxCalcIncludeWidth 恰好等于 750。
+@function column($count, $deduction: 0px) {
+  @if meta.type-of($count) != number or not math.is-unitless($count) or $count < 1 or math.floor($count) != $count {
+    @error 'pane-column 的列数必须是正整数';
+  }
+  $portion: math.div(750, $count);
+  @if $deduction == 0 or $deduction == 0px or $deduction == 0rpx {
+    @return calc(var(--mz-rf, 0.5px) * #{$portion});
+  }
+  // deduction 是每列扣除的外边距及间隙份额。rpx 始终是普通控件单位，px 等保持原值。
+  @if meta.type-of($deduction) == number and math.unit($deduction) == rpx {
+    $deduction: '(var(--mz-r, 0.5px) * #{math.div($deduction, 1rpx)})';
+  }
+  $pane: '(var(--mz-rf, 0.5px) * #{$portion})';
+  @return calc(#{$pane} - #{$deduction});
+}
+
+@function inset($gutter) {
+  @return column(1, $gutter);
+}
+
+@function half($gutter: 0px) {
+  @return column(2, $gutter);
+}
+
+// 等比设计画布，不会像横幅和数据列一样被拉宽。内容可使用普通 rpx 保持比例。
+@function artwork() {
+  @return calc(var(--mz-r, 0.5px) * 750);
+}

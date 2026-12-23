@@ -1,0 +1,7 @@
+{
+  "name": "@mizar/plugin-tasks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Internal typed native worker and SQLite transport; business entrypoints stay mz.xxx"
+}

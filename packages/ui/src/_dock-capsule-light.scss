@@ -1,0 +1,18 @@
+// 胶囊自己的静态环境光：不取页面像素，不在两个按钮组之间铺设材质。
+@mixin field {
+  background-image: linear-gradient(110deg, rgba(255, 255, 255, .80) 0%, rgba(216, 230, 242, .48) 22%, rgba(158, 180, 201, .24) 46%, rgba(251, 244, 229, .29) 72%, rgba(125, 146, 167, .48) 100%);
+}
+
+// 每个胶囊共用一处静态投影，不给单个图标加阴影，不裁切系统玻璃边缘。
+@mixin elevation {
+  border-radius: 999px;
+  box-shadow: 0 3px 7px rgba(30, 44, 61, .28);
+}
+
+// 一体式侧栏只在整个面板上绘制一次柔光和阴影，避免逐项叠加原生材质。
+@mixin panel {
+  border-radius: 27px;
+  background-color: rgba(255, 255, 255, .94);
+  background-image: linear-gradient(180deg, rgba(255, 235, 232, .48) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 248, 245, .36) 100%);
+  box-shadow: 0 3px 14px rgba(74, 43, 50, .09);
+}

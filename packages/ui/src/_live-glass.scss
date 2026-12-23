@@ -1,0 +1,25 @@
+// 直播画面上的烟色玻璃。仅绘制胶囊本身：不截图、不订阅视频帧，也不模糊文字。
+@mixin rim {
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, .22);
+}
+
+// Android / Harmony：用烟灰色抬高黑图上的亮度，保留足够遮光率，白图上仍能看清白色图标。
+// 顶沿柔光、下沿微反光，中心不叠黑；密集图标复用同一背景，不加节点或边框。
+@mixin smoke {
+  background-color: rgba(58, 64, 74, .75);
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, .04) 23%, rgba(255, 255, 255, 0) 68%, rgba(207, 221, 239, .09) 100%);
+}
+
+@mixin static-field {
+  @include rim;
+  // 即使镜头正对白墙，白字下也有足够深的底；高光靠近上沿，不横穿正文。
+  background-color: rgba(19, 23, 30, .70);
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .035) 32%, rgba(18, 22, 30, .04) 66%, rgba(6, 10, 16, .15) 100%);
+}
+
+// 直接画在小控件自身，不增加节点、描边尺寸或滤镜；适合列表、弹幕和频繁显隐的工具栏。
+@mixin passive {
+  background-color: rgba(19, 23, 30, .63);
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .06) 12%, rgba(255, 255, 255, .02) 48%, rgba(6, 10, 16, .14) 100%);
+}

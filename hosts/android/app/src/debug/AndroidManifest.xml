@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Local development HTTP only. Template loader additionally rejects public hosts. -->
+    <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic">
+        <!-- 只供已授权 shell 启动，DUMP 为系统级权限；普通应用不能进入。不包含于 Release。 -->
+        <activity android:name="org.mizar.playground.RouteSurfaceAuditActivity"
+            android:exported="true" android:permission="android.permission.DUMP" android:excludeFromRecents="true"
+            android:hardwareAccelerated="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    </application>
+</manifest>

@@ -1,0 +1,12 @@
+--- a/core/runtime/js/jsi/v8/BUILD.gn
++++ b/core/runtime/js/jsi/v8/BUILD.gn
+@@ -15,6 +15,9 @@
+     ldflags = [
+       "-Wl,--exclude-libs,ALL,--gc-sections",
+       "-Wl,--build-id=sha1",
++      # Mizar: retain the published 4.3.0 bridge's actual DT_NEEDED contract.
++      # Newer as-needed linking can remove this existing unused system provider.
++      "-Wl,--no-as-needed,-ldl,--as-needed",
+     ]
+     if (host_os == "linux") {
+       ldflags += [ "-stdlib=libc++" ]

@@ -1,0 +1,4 @@
+// Generated from mizar.modules.json; do not edit.
+MIZAR_MODULE_PLAN_FINGERPRINT = c85fc6333828256204f522705b5b355381f437fe643faec7bec7edab6ff1a034
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited)
+OTHER_LDFLAGS = $(inherited) -lsqlite3

@@ -1,0 +1,29 @@
+import { MizarError } from './errors.ts';
+import { sandboxFields, sandboxUtf8Size } from './sandbox-files.mjs';
+import type { MizarErrorCode } from './types.ts';
+export interface PreloadedPage { path: string; loaded: true; mounted: false; source: 'embedded' | 'loader' }
+export interface PageCacheInfo { capacity: 8; entries: { path: string; source: 'embedded' | 'loader'; pinned: boolean }[]; scope: 'framework-resources' }
+export interface PageCacheClearResult { removed: string[]; retained: string[]; scope: 'framework-resources'; unloadModules: false }
+export interface NavigationResourcesAPI {
+  preloadPage(options: { url: string }): Promise<PreloadedPage>;
+  getPageCacheInfo(): Promise<PageCacheInfo>;
+  clearPageCache(options?: { paths?: string[] }): Promise<PageCacheClearResult>;
+}
+export interface NavigationResourcesPort {
+  preloadPage?(options: { url: string }): PreloadedPage | Promise<PreloadedPage>;
+  getPageCacheInfo?(): PageCacheInfo | Promise<PageCacheInfo>;
+  clearPageCache?(options?: { paths?: string[] }): PageCacheClearResult | Promise<PageCacheClearResult>;
+}
+type Runner = <T>(operation: string, code: MizarErrorCode, work: () => T | Promise<T>) => Promise<T>;
+function fields(input: unknown, keys: string[], code: MizarErrorCode) { try { return sandboxFields(input, keys); } catch { throw new MizarError(code, 'Page resource fields are invalid'); } }
+function route(input: unknown, code: MizarErrorCode): string { try { if (typeof input !== 'string' || !input.startsWith('/') || input.startsWith('//') || /[\u0000-\u0020\u007f\\]/.test(input) || sandboxUtf8Size(input) > 2048) throw 0; return input; } catch { throw new MizarError(code, 'A registered internal route is required'); } }
+function paths(input: unknown, code: MizarErrorCode): string[] { if (!Array.isArray(input) || input.length > 8) throw new MizarError(code, 'At most eight framework resource paths are accepted'); const values: string[] = []; for (let i = 0; i < input.length; i++) { const descriptor = Object.getOwnPropertyDescriptor(input, String(i)); if (!descriptor || !('value' in descriptor)) throw new MizarError(code, 'Resource paths must not contain accessors'); const value = route(descriptor.value, code); if (value.includes('?') || value.includes('#') || values.includes(value)) throw new MizarError(code, 'Resource paths must be unique canonical route paths'); values.push(value); } return values; }
+const source = (input: unknown): 'embedded' | 'loader' => { if (input !== 'embedded' && input !== 'loader') throw new MizarError('NAVIGATION_ERROR', 'Unknown page resource source'); return input; };
+export function createNavigationResourcesAPI(provider: NavigationResourcesPort | undefined, run: Runner, assertActive: () => void): NavigationResourcesAPI {
+  const unavailable = () => new MizarError('UNSUPPORTED', 'The navigation host has no framework page resource cache');
+  return {
+    async preloadPage(input) { assertActive(); const url = route(fields(input, ['url'], 'INVALID_ARGUMENT').url, 'INVALID_ARGUMENT'); return run('preloadPage', 'NAVIGATION_ERROR', async () => { if (!provider?.preloadPage) throw unavailable(); const result = fields(await provider.preloadPage({ url }), ['path', 'loaded', 'mounted', 'source'], 'NAVIGATION_ERROR'); assertActive(); if (result.loaded !== true || result.mounted !== false) throw new MizarError('NAVIGATION_ERROR', 'Preloading must resolve resources without mounting a page'); return { path: route(result.path, 'NAVIGATION_ERROR'), loaded: true, mounted: false, source: source(result.source) }; }); },
+    getPageCacheInfo: () => run('getPageCacheInfo', 'NAVIGATION_ERROR', async () => { if (!provider?.getPageCacheInfo) throw unavailable(); const result = fields(await provider.getPageCacheInfo(), ['capacity', 'entries', 'scope'], 'NAVIGATION_ERROR'); assertActive(); if (result.capacity !== 8 || result.scope !== 'framework-resources' || !Array.isArray(result.entries) || result.entries.length > 8) throw new MizarError('NAVIGATION_ERROR', 'Invalid bounded framework resource cache'); const entries: PageCacheInfo['entries'] = []; for (let i = 0; i < result.entries.length; i++) { const descriptor = Object.getOwnPropertyDescriptor(result.entries, String(i)); if (!descriptor || !('value' in descriptor)) throw new MizarError('NAVIGATION_ERROR', 'Invalid framework cache entry'); const value = fields(descriptor.value, ['path', 'source', 'pinned'], 'NAVIGATION_ERROR'); if (typeof value.pinned !== 'boolean') throw new MizarError('NAVIGATION_ERROR', 'Invalid cache pin state'); entries.push({ path: route(value.path, 'NAVIGATION_ERROR'), source: source(value.source), pinned: value.pinned }); } paths(entries.map(entry => entry.path), 'NAVIGATION_ERROR'); return { capacity: 8, entries, scope: 'framework-resources' }; }),
+    async clearPageCache(input = {}) { assertActive(); const value = fields(input, ['paths'], 'INVALID_ARGUMENT'), snapshot = value.paths === undefined ? {} : { paths: paths(value.paths, 'INVALID_ARGUMENT') }; return run('clearPageCache', 'NAVIGATION_ERROR', async () => { if (!provider?.clearPageCache) throw unavailable(); const result = fields(await provider.clearPageCache(snapshot), ['removed', 'retained', 'scope', 'unloadModules'], 'NAVIGATION_ERROR'); assertActive(); if (result.scope !== 'framework-resources' || result.unloadModules !== false) throw new MizarError('NAVIGATION_ERROR', 'Framework cache clearing must not claim ESM or active-page unloading'); const removed = paths(result.removed, 'NAVIGATION_ERROR'), retained = paths(result.retained, 'NAVIGATION_ERROR'); if (removed.some(path => retained.includes(path)) || removed.length + retained.length > 8 || snapshot.paths && [...removed, ...retained].some(path => !snapshot.paths!.includes(path))) throw new MizarError('NAVIGATION_ERROR', 'Cache removal receipt disagrees with requested paths'); return { removed, retained, scope: 'framework-resources', unloadModules: false }; }); },
+  };
+}

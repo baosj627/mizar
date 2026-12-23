@@ -1,0 +1,6 @@
+<script setup lang="ts">
+import { MzView, MzText } from '@mizar/ui-platform';
+withDefaults(defineProps<{ title?: string; bordered?: boolean }>(), { title: '', bordered: false });
+</script>
+<template><MzView class="mz-cell-group"><MzView v-if="title || $slots.title" class="mz-cell-group__title"><slot name="title"><MzText class="mz-cell-group__label">{{ title }}</MzText></slot></MzView><MzView class="mz-cell-group__content" :class="{ 'mz-cell-group__content--bordered': bordered }"><slot /></MzView></MzView></template>
+<style lang="scss">@use './theme' as theme;.mz-cell-group { display: flex; flex-direction: column; }.mz-cell-group__title { margin-bottom: 16rpx; }.mz-cell-group__label { color: theme.$color-text-secondary; font-size: 26rpx; line-height: 44rpx; }.mz-cell-group__content { display: flex; flex-direction: column; width: 100%; min-width: 0; padding: 0 24rpx; border-radius: 32rpx; background-color: theme.$color-surface; box-sizing: border-box; overflow: hidden; }.mz-cell-group__content--bordered { border: 1px solid theme.$color-surface-border-soft; }.mz-cell-group__content--bordered > .mz-cell { border-bottom: 1px solid theme.$color-surface-border-soft; }.mz-cell-group__content > .mz-cell:last-child { border-bottom: 0; }</style>

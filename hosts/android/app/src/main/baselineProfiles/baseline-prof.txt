@@ -1,0 +1,35 @@
+# Lynx 4.3 Android: hot gestures and nested scrolling (ART on physical arm64).
+# Keep exact HP rules only; re-check against both packaged DEX sets after SDK upgrades.
+HPLcom/lynx/tasm/LynxEventEmitter;->sendMultiTouchEvent(Lcom/lynx/tasm/event/LynxTouchEvent;)V
+HPLcom/lynx/tasm/LynxTemplateRender;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+HPLcom/lynx/tasm/LynxView;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+HPLcom/lynx/tasm/behavior/GestureRecognizer;->onTouchEvent(Landroid/view/MotionEvent;)Z
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->addMap(Lcom/lynx/react/bridge/JavaOnlyMap;Landroid/view/MotionEvent;I)V
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->blockNativeEvent(Landroid/view/MotionEvent;)Z
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->convertToViewPoint(Lcom/lynx/tasm/behavior/event/EventTarget;Lcom/lynx/tasm/event/LynxTouchEvent$Point;)Lcom/lynx/tasm/event/LynxTouchEvent$Point;
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->deactivatePseudoState(I)V
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->dispatchEvent(Ljava/lang/String;Landroid/view/MotionEvent;Lcom/lynx/react/bridge/JavaOnlyMap;)V
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->findUI(Landroid/view/MotionEvent;ILcom/lynx/tasm/behavior/ui/UIGroup;)Lcom/lynx/tasm/behavior/event/EventTarget;
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->handleTouchMove(Landroid/view/MotionEvent;)V
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->initialFirstLynxTouchEvent(Lcom/lynx/tasm/behavior/event/EventTarget;Ljava/lang/String;Landroid/view/MotionEvent;)Lcom/lynx/tasm/event/LynxTouchEvent;
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->onTouchEvent(Landroid/view/MotionEvent;Lcom/lynx/tasm/behavior/ui/UIGroup;)Z
+HPLcom/lynx/tasm/behavior/TouchEventDispatcher;->onTouchMove(Landroid/view/MotionEvent;I)Z
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->calculateSiblingCoordinates(Lcom/lynx/tasm/behavior/ui/LynxBaseUI;FF)[F
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->childrenContainPoint(FFZ)Z
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->containsPoint(FFZ)Z
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->eventThrough(FF)Z
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->findHitTargetInSiblings(Ljava/util/List;Lcom/lynx/tasm/behavior/event/EventTarget;FFZ)Lcom/lynx/tasm/behavior/event/EventTarget;
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->getHitTestMatrix()Landroid/graphics/Matrix;
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->getTargetPoint(FFIILandroid/graphics/Rect;Landroid/graphics/Matrix;)[F
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->hitTest(FFZ)Lcom/lynx/tasm/behavior/event/EventTarget;
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->performHitTestOnSibling(Lcom/lynx/tasm/behavior/ui/LynxBaseUI;FFZ)Lcom/lynx/tasm/behavior/event/EventTarget;
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->performHitTestOnTarget(Lcom/lynx/tasm/behavior/ui/LynxBaseUI;FFFFZ)Lcom/lynx/tasm/behavior/event/EventTarget;
+HPLcom/lynx/tasm/behavior/ui/LynxBaseUI;->performStandardHitTest(Lcom/lynx/tasm/behavior/ui/LynxBaseUI;FFFFZ)Lcom/lynx/tasm/behavior/event/EventTarget;
+HPLcom/lynx/tasm/behavior/ui/LynxUI;->getTransformMatrix()Landroid/graphics/Matrix;
+HPLcom/lynx/tasm/behavior/ui/UIGroup;->isTransformedTouchPointInView([FLandroid/view/View;Landroid/view/View;[FLjava/util/Map;)Z
+HPLcom/lynx/tasm/behavior/ui/list/container/ListContainerView;->onScrollChanged(IIII)V
+HPLcom/lynx/tasm/behavior/ui/list/container/ListContainerView;->onTouchEvent(Landroid/view/MotionEvent;)Z
+HPLcom/lynx/tasm/behavior/ui/list/container/NestedScrollContainerView$ScrollHelper;->run()V
+HPLcom/lynx/tasm/behavior/ui/list/container/NestedScrollContainerView;->dispatchNestedPreScroll(II[I[II)Z
+HPLcom/lynx/tasm/behavior/ui/list/container/NestedScrollContainerView;->onTouchEvent(Landroid/view/MotionEvent;)Z
+HPLcom/lynx/tasm/behavior/ui/list/container/NestedScrollContainerView;->scrollStep(II[I)V

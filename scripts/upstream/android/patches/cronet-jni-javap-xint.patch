@@ -1,0 +1,14 @@
+diff --git a/third_party/jni_zero/jni_generator.py b/third_party/jni_zero/jni_generator.py
+--- a/third_party/jni_zero/jni_generator.py
++++ b/third_party/jni_zero/jni_generator.py
+@@ -418,7 +418,9 @@ def _CheckNotEmpty(jni_objs):
+ 
+ 
+ def _RunJavap(javap_path, class_file):
+-  p = subprocess.run([javap_path, '-s', '-constants', class_file],
++  # Mizar local build: interpret the fixed javap JVM in the isolated x64 guest.
++  # Keep the JNI disassembly flags and strict subprocess failure handling.
++  p = subprocess.run([javap_path, '-J-Xint', '-s', '-constants', class_file],
+                      text=True,
+                      capture_output=True,
+                      check=True)

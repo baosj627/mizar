@@ -1,0 +1,41 @@
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/lynx-family/Specs.git'
+require_relative 'module-config'
+module_plan = MizarIOSModules.read_plan(File.expand_path('../..', __dir__))
+platform :ios, '15.0'
+project 'Mizar.xcodeproj',
+  'Debug' => :debug,
+  'Release' => :release,
+  'Debug-Explorer' => :debug,
+  'Release-Explorer' => :release
+
+target 'Mizar' do
+  pod 'Lynx', '4.3.0', :subspecs => ['Framework']
+  pod 'PrimJS', '4.3.0', :subspecs => ['quickjs', 'napi']
+  # 官方 Image 子模块固定旧版 SDWebImage；由单独的依赖描述编译同一份官方图片服务。
+  pod 'LynxService', '4.3.0', :subspecs => ['Http']
+  pod 'MizarLynxImageService', :podspec => 'MizarLynxImageService.podspec'
+  # 页面刷新容器和轮播必须带上真实原生实现；仅 Input 会导致整块内容无法创建。
+  pod 'XElement', '4.3.0', :subspecs => ['Input', 'Refresh', 'ViewPager']
+  # Reuse the reference host's native KV backend; the public facade remains mz.
+  pod 'MMKV', '2.1.0'
+  pod 'SVGAPlayerFork', '2.5.8.1' if module_plan.fetch('enabled').fetch('svga')
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      config.build_settings['GCC_TREAT_WARNINGS_AS_ERRORS'] = 'NO'
+      config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+      # New Apple clang diagnoses nodiscard futures in the published Lynx
+      # source. Demote this upstream warning, without patching downloaded code.
+      ['OTHER_CPLUSPLUSFLAGS', 'OTHER_CFLAGS'].each do |key|
+        flags = config.build_settings[key] || ['$(inherited)']
+        flags = [flags] unless flags.is_a?(Array)
+        config.build_settings[key] = flags + ['-Wno-error=unused-result',
+          '-Wno-error=deprecated-declarations', '-Wno-error=deprecated-implementations']
+      end
+    end
+  end
+end

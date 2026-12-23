@@ -1,0 +1,9 @@
+{
+  "name": "mizar-host",
+  "version": "0.1.0",
+  "description": "Independent minimal Lynx host for Mizar",
+  "modelVersion": "5.0.0",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {}
+}

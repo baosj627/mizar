@@ -1,0 +1,15 @@
+--- a/third_party/zlib.BUILD
++++ b/third_party/zlib.BUILD
+@@ -15,6 +15,12 @@ COPTS = select({
+         "-Wno-parentheses",
+         "-DIOAPI_NO_64",
+     ],
++}) + select({
++    # Modern Darwin provides POSIX fdopen. Xcode 27 headers expose
++    # TARGET_OS_MAC before zutil.h; prevent its classic-Mac NULL fallback
++    # without editing zlib algorithms or adding any Android target define.
++    "@platforms//os:macos": ["-Dfdopen=fdopen"],
++    "//conditions:default": [],
+ })
+ 
+ cc_library(

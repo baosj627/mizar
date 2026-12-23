@@ -1,0 +1,14 @@
+{
+  "name": "@mizar/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./internal/cancellation": "./src/cancellation.ts"
+  },
+  "dependencies": {
+    "saxes": "6.0.0",
+    "xmlchars": "2.2.0"
+  }
+}

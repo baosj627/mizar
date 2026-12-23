@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { computed } from '@mizar/vue';
+import { MzView, MzText, MzButton } from '@mizar/ui-platform';
+import MzIcon from './MzIcon.vue';
+import MzBadge from './MzBadge.vue';
+import MzConfigProvider from './MzConfigProvider.vue';
+import type { MzIconName } from './layout.ts';
+import { useSafeArea, useConsumedSafeArea } from './safe-area.ts';
+import { useUiConfig } from './ui-config.ts';
+import { useDesignPx } from './responsive.ts';
+const designPx = useDesignPx();
+const props = withDefaults(defineProps<{ icons?: { name: string; text: string; icon: MzIconName; badge?: string | number; dot?: boolean; color?: string; disabled?: boolean }[]; buttons?: { name: string; text: string; variant?: 'primary' | 'outline' | 'text'; color?: string; disabled?: boolean; loading?: boolean }[]; disabled?: boolean; safeAreaInsetBottom?: boolean }>(), { icons: () => [], buttons: () => [], disabled: undefined, safeAreaInsetBottom: true });
+const emit = defineEmits<{ select: [value: { name: string; kind: 'icon' | 'button'; index: number }] }>();
+const config = useUiConfig(), consumed = useConsumedSafeArea(), safe = useSafeArea(['bottom']);
+const disabled = computed(() => props.disabled ?? config.value.disabled);
+const padding = computed(() => props.safeAreaInsetBottom && !consumed.value.includes('bottom') ? safe.insets.value?.bottom ?? 0 : 0);
+function theme(color?: string) { return color && /^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(color) ? { primary: color } : undefined; }
+function select(kind: 'icon' | 'button', index: number) { const item = kind === 'icon' ? props.icons[index] : props.buttons[index]; if (disabled.value || !item || item.disabled || ('loading' in item && item.loading)) return; emit('select', { name: item.name, kind, index }); }
+</script>
+<template><MzView class="mz-action-bar" :style="{ paddingBottom: padding + designPx(8) + 'px' }"><slot><MzView class="mz-action-bar__icons"><MzView v-for="(item, index) in icons" :key="item.name" class="mz-action-bar__icon" :class="{ 'mz-action-bar__icon--disabled': disabled || item.disabled }" role="button" :aria-disabled="disabled || item.disabled ? 'true' : undefined" :aria-label="item.text" :accessibility-label="item.text" @tap="select('icon', index)"><MzView class="mz-action-bar__glyph"><MzIcon :name="item.icon" :size="'44rpx'" :color="item.color || config.theme.text" /><MzBadge v-if="item.dot || item.badge !== undefined" class="mz-action-bar__badge" :dot="item.dot" :value="item.badge" /></MzView><MzText class="mz-action-bar__label">{{ item.text }}</MzText></MzView></MzView><MzView class="mz-action-bar__buttons"><MzConfigProvider v-for="(item, index) in buttons" :key="item.name" class="mz-action-bar__button-owner" :theme="theme(item.color)"><MzButton class="mz-action-bar__button" :variant="item.variant || 'primary'" :disabled="disabled || item.disabled" :loading="item.loading" @tap="select('button', index)">{{ item.text }}</MzButton></MzConfigProvider></MzView></slot></MzView></template>
+<style lang="scss">@use './theme' as theme;.mz-action-bar { display: flex; flex-direction: row; align-items: center; width: 100%; min-width: 0; padding: 16rpx; box-sizing: border-box; background-color: theme.$color-surface; box-shadow: 0 -4rpx 24rpx rgba(31, 35, 48, .04); }.mz-action-bar__icons { display: flex; flex-direction: row; flex-shrink: 0; }.mz-action-bar__icon { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 88rpx; min-height: 88rpx; padding: 0 8rpx; box-sizing: border-box; }.mz-action-bar__glyph { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48rpx; }.mz-action-bar__badge { position: absolute; left: 32rpx; top: -12rpx; }.mz-action-bar__label { color: theme.$color-text-secondary; font-size: 20rpx; line-height: 36rpx; white-space: nowrap; }.mz-action-bar__buttons { display: flex; flex-direction: row; flex: 1; min-width: 0; margin-left: 16rpx; }.mz-action-bar__button-owner { width: 0; flex: 1; min-width: 0; margin-left: 8rpx; }.mz-action-bar__button { width: 100%; border-radius: 44rpx; padding: 20rpx 8rpx; }.mz-action-bar__button .mz-button__label { font-size: 24rpx; line-height: 40rpx; }.mz-action-bar__icon--disabled { opacity: .4; }</style>

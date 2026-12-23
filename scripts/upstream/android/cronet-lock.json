@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "coordinate": "org.chromium.net:cronet-embedded:143.7445.0",
+  "aarSha256": "afdd7af7568e9758e3690c3a4a228f30993ac3e4ef0f94c72bb68503c0167697",
+  "chromium": {
+    "tag": "143.0.7445.0",
+    "commit": "1f9b13829402b4f23081b627300dc00cc91c4d37",
+    "repository": "https://chromium.googlesource.com/chromium/src.git",
+    "clangRevision": "llvmorg-22-init-8940-g4d4cb757-1",
+    "ndkCipd": {
+      "package": "chromium/third_party/android_toolchain/android_toolchain",
+      "instance": "KXOia11cm9lVdUdPlbGLu8sCz6Y4ey_HV2s8_8qeqhgC",
+      "revision": "r28"
+    },
+    "profile": "android-cronet-x64-rel",
+    "minSdk": 23
+  },
+  "depotTools": {
+    "repository": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+    "commit": "ce92a2e156beaaf1f2ed3a651a5c96f55bb78b80",
+    "source": {
+      "file": "gclient.py",
+      "url": "https://chromium.googlesource.com/chromium/tools/depot_tools/+/ce92a2e156beaaf1f2ed3a651a5c96f55bb78b80/gclient.py?format=TEXT",
+      "bytes": 205384,
+      "sha256": "ac100091d3d3c02993cbcad11d13cd1e25ae8adb4346746bf85886dd96094913"
+    },
+    "recipeSources": [
+      {"file":"fetch.py","url":"https://chromium.googlesource.com/chromium/tools/depot_tools/+/ce92a2e156beaaf1f2ed3a651a5c96f55bb78b80/fetch.py?format=TEXT","bytes":12570,"sha256":"e679e2af53cfb3e7fb209319604afb304adf3b2d741f9efd271eb6d48e89d8e1"},
+      {"file":"fetch_configs/android.py","url":"https://chromium.googlesource.com/chromium/tools/depot_tools/+/ce92a2e156beaaf1f2ed3a651a5c96f55bb78b80/fetch_configs/android.py?format=TEXT","bytes":650,"sha256":"72ec226a6be262d381c1b4cc4135ddda6e9c718b21ea0fcb8763e0e1211e6051"},
+      {"file":"fetch_configs/chromium.py","url":"https://chromium.googlesource.com/chromium/tools/depot_tools/+/ce92a2e156beaaf1f2ed3a651a5c96f55bb78b80/fetch_configs/chromium.py?format=TEXT","bytes":1319,"sha256":"d40056a4a8876e4469264ed91176cf04b0b88d9042e12063e781468864090444"},
+      {"file":"gclient_scm.py","url":"https://chromium.googlesource.com/chromium/tools/depot_tools/+/ce92a2e156beaaf1f2ed3a651a5c96f55bb78b80/gclient_scm.py?format=TEXT","bytes":113777,"sha256":"e92bb49deaba9de7dd89fc131c20e58e12c8ca36efe3b2fa48261b705aadc33f"}
+    ]
+  },
+  "llvmRuntimeLicense": {
+    "repository": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project",
+    "commit": "4d4cb757f94470b95458fcbe3b88332b212feeee",
+    "source": {
+      "file": "compiler-rt/LICENSE.TXT",
+      "url": "https://chromium.googlesource.com/external/github.com/llvm/llvm-project/+/4d4cb757f94470b95458fcbe3b88332b212feeee/compiler-rt/LICENSE.TXT?format=TEXT",
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    }
+  },
+  "build": {
+    "host": "linux",
+    "hostArch": "x64",
+    "abi": "x86_64",
+    "target": "cronet_package",
+    "output": "out/MizarCronet143Strict16k-x64",
+    "jobs": 2,
+    "pageSize": 16384,
+    "autoAcquireFullCheckout": false
+  },
+  "library": "libcronet.143.0.7445.0.so",
+  "originalReaderMetadataSha256": "e57bdfdca66a647dc37a3298bb7d3771e7a28a9506bb7a9174cb6098fa23b99c",
+  "originalLibraries": {
+    "arm64-v8a": "7d955904c4fd86cece96f7bd5f95248bd7907b19da67bcc7b73f436d864b37c4",
+    "x86_64": "0419dfa8d333f7cc72538d23f6c1a7acd06ae63322dee0b85b5312c6feb051bd",
+    "armeabi-v7a": "363f796ed09bc584f6dff96f1a2cc7485c5f3b1fcc6e6aca1825d0f1164c7a45",
+    "x86": "2b0eed10cd92d6de56055c6c6484897e28690b474fab193699606e53410a75d0"
+  },
+  "patches": [
+    {
+      "file": "build/config/android/BUILD.gn",
+      "patch": "patches/cronet-strict-relro.patch",
+      "pristineSha256": "81211b86f1ef973289397b9ec4489e2f0fbb783c960ee36cb9a28cb40b730623",
+      "patchedSha256": "2b3a76a7de53ab5d149b77920be61d5c2e04ba4fef3b22eefca90ffa4b2c88e1"
+    },
+    {
+      "file": "infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json",
+      "patch": "patches/cronet-local-build.patch",
+      "pristineSha256": "9649261bade16799a2ac969dc81b5e7a341ff6d81673ae119fcb3905e09ccc7e",
+      "patchedSha256": "4a1d27f5af72421f53307776ef44a9f0a80264288072d3e94c7265f9692c9fde"
+    },
+    {
+      "file": "build/android/gyp/util/build_utils.py",
+      "patch": "patches/cronet-build-jvm-xint.patch",
+      "patchSha256": "307ba72404266168363ec09e20b06935a92ea7c986d0718dde8f604840430fca",
+      "pristineSha256": "b89c3017e6d841074cda54e9acfd0e1cfa9995c30df48b02a606637b02cfbfb7",
+      "patchedSha256": "cf6e68b065d214e91ec613391bd274e09d17dc69183c65cc5104850d113b2902"
+    },
+    {
+      "file": "build/android/gyp/compile_java.py",
+      "patch": "patches/cronet-javac-xint.patch",
+      "patchSha256": "29d8edc1e99c3db144fabb805efdd1b5f8e09614989632fe670700a464e4842f",
+      "pristineSha256": "934d88751866dbd44ede0ad51d08ad8aebf811257aa663440a1bc22ff9600ec7",
+      "patchedSha256": "901ac208641f15ea02d789d03e83b6e05f46fd87547b1af1ec9fdcace4af839b"
+    },
+    {
+      "file": "third_party/jni_zero/jni_generator.py",
+      "patch": "patches/cronet-jni-javap-xint.patch",
+      "patchSha256": "39dc5991d489000b4574368251aca7a9692986eda7775ef5f39e8c7ed1085de3",
+      "pristineSha256": "54b292ddf73907a61be8619650e94f4ba74256f80eef1165a19cb1fc7d9a2fd1",
+      "patchedSha256": "eb99053d288b6c11cfa51b3d113c4fbd32b7a084323ce78d949122e5104a1a69"
+    },
+    {
+      "file": "components/cronet/tools/api_static_checks.py",
+      "patch": "patches/cronet-api-static-javap-xint.patch",
+      "patchSha256": "1a3ad3e4f949121da0c18692df8b19a0cc8aae415346bed57ccb24cdc9d3ac73",
+      "pristineSha256": "b7225bd478687c155824b0eff9579e98103b4c9f44bdeb1d9ce273e20282f477",
+      "patchedSha256": "f95ad7dc491c991f4dd9b2c6ce5a0af8bd877a67a90d17193beac0128ed7881e"
+    }
+  ],
+  "sources": [
+    {"file":"components/cronet/tools/api_static_checks.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/tools/api_static_checks.py?format=TEXT","bytes":19201,"sha256":"b7225bd478687c155824b0eff9579e98103b4c9f44bdeb1d9ce273e20282f477"},
+    {"file":"third_party/jni_zero/jni_generator.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/third_party/jni_zero/jni_generator.py?format=TEXT","bytes":23290,"sha256":"54b292ddf73907a61be8619650e94f4ba74256f80eef1165a19cb1fc7d9a2fd1"},
+    {"file":"third_party/jni_zero/LICENSE","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/third_party/jni_zero/LICENSE?format=TEXT","bytes":1458,"sha256":"57faf03e216d5628169a779df31a842347e55c8e6567e1107b6cb8fb90175b59"},
+    {"file":"build/android/gyp/compile_java.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/android/gyp/compile_java.py?format=TEXT","bytes":28173,"sha256":"934d88751866dbd44ede0ad51d08ad8aebf811257aa663440a1bc22ff9600ec7"},
+    {"file":"build/android/gyp/util/build_utils.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/android/gyp/util/build_utils.py?format=TEXT","bytes":13005,"sha256":"b89c3017e6d841074cda54e9acfd0e1cfa9995c30df48b02a606637b02cfbfb7"},
+    {"file":"third_party/android_toolchain/NOTICE","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/third_party/android_toolchain/NOTICE?format=TEXT","bytes":547910,"sha256":"31b13387e6bde5c7e7006b63ea762020ce583be32e4d62417584c03ac3d3f19a"},
+    {"file":"third_party/android_toolchain/README.chromium","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/third_party/android_toolchain/README.chromium?format=TEXT","bytes":1996,"sha256":"fee2382491769e8ec044f57944d4e4bfa6add772e00eeda21a7d797f78e61e9a"},
+    {"file":"third_party/android_toolchain/3pp/install.sh","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/third_party/android_toolchain/3pp/install.sh?format=TEXT","bytes":2049,"sha256":"088bcddaff58eff4826bc7d3f049b7fe015580a37c82b5448aa1cb9ac932117a"},
+    {"file":"tools/clang/scripts/package.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/tools/clang/scripts/package.py?format=TEXT","bytes":34170,"sha256":"fc761b5f736cb13fe108c46b968f2dbac4169f986755d241b35bcdc1ad694a20"},
+    {"file":"build/install-build-deps.sh","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/install-build-deps.sh?format=TEXT","bytes":218,"sha256":"ed195bd040cbb52c5d9441c4bd42eddd8143a6c968293454f26c37447c55e13c"},
+    {"file":"build/install-build-deps.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/install-build-deps.py?format=TEXT","bytes":27706,"sha256":"ad709e5039442788fbcd1460007fa1829bace5bce206395f26e29d145710bd06"},
+    {"file":"docs/linux/build_instructions.md","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/docs/linux/build_instructions.md?format=TEXT","bytes":33721,"sha256":"75e3e9f55781d1f90432573aec01115f0303355aaf0c20488bce25d50fc85330"},
+    {"file":"build/linux/sysroot_scripts/install-sysroot.py","url":"https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/linux/sysroot_scripts/install-sysroot.py?format=TEXT","bytes":6240,"sha256":"43c80762a90d06f3839b1aaee44e5519889e56a2d41afa85f2bacc6fcf3f720b"},
+    {
+      "file": "docs/android_build_instructions.md",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/docs/android_build_instructions.md?format=TEXT",
+      "bytes": 17442,
+      "sha256": "f09b9375f6c02ec43f8b99c141cc83c2b7c07be6c4030621a63f0d80312ce378"
+    },
+    {
+      "file": "LICENSE",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/LICENSE?format=TEXT",
+      "bytes": 1536,
+      "sha256": "368cca1106be99d39ecd32a38d8305585d802a475effb66380b91ffc9bcf709b"
+    },
+    {
+      "file": "components/cronet/README.md",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/README.md?format=TEXT",
+      "bytes": 629,
+      "sha256": "970128e5226cb1c7bb5bf56d5bb9dede5819cd4b7283c65a631d0066423d017c"
+    },
+    {
+      "file": "components/cronet/tools/cr_cronet.py",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/tools/cr_cronet.py?format=TEXT",
+      "bytes": 5450,
+      "sha256": "c5b44fe71a1625f91e8e84e2b2b7d405a93bf80587e032ef9d98395ec6ad6fdb"
+    },
+    {
+      "file": "components/cronet/tools/utils.py",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/tools/utils.py?format=TEXT",
+      "bytes": 10451,
+      "sha256": "7ffd5782fbcded29307ce47308d8094cd70168e6fcaf2c77fe99b5c396b88ae4"
+    },
+    {
+      "file": "components/cronet/BUILD.gn",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/BUILD.gn?format=TEXT",
+      "bytes": 6741,
+      "sha256": "5be1efb15c55fbddce7a7afcff5e890f60d741d56bf23ecf96b87c842ceaaa39"
+    },
+    {
+      "file": "components/cronet/android/BUILD.gn",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/android/BUILD.gn?format=TEXT",
+      "bytes": 81548,
+      "sha256": "1f77139c36e55cf97f3bcd9ae851203a6ae946d09b4b4cfbcc40ac7ad408996e"
+    },
+    {
+      "file": "build/config/compiler/BUILD.gn",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/config/compiler/BUILD.gn?format=TEXT",
+      "bytes": 120282,
+      "sha256": "a81a76ef9dd6c8724b0607cc5ba95ffb20d1cbf312a33dbb6379dd0bd1696a0a"
+    },
+    {
+      "file": "build/config/android/config.gni",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/config/android/config.gni?format=TEXT",
+      "bytes": 19525,
+      "sha256": "7a2e3ab84366fb6739443dd6b98224b8a9cef3e732f4ffe9faaaea7af3f1d32d"
+    },
+    {
+      "file": "build/config/android/BUILD.gn",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/config/android/BUILD.gn?format=TEXT",
+      "bytes": 5413,
+      "sha256": "81211b86f1ef973289397b9ec4489e2f0fbb783c960ee36cb9a28cb40b730623"
+    },
+    {
+      "file": "DEPS",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/DEPS?format=TEXT",
+      "bytes": 183276,
+      "sha256": "deb793ce5e6b9be3ffba8285ee45a1e0607105a8ac47408c0680220c1e05e78d"
+    },
+    {
+      "file": "components/cronet/build_instructions.md",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/components/cronet/build_instructions.md?format=TEXT",
+      "bytes": 1759,
+      "sha256": "ff930d9d7fc65195673694c34969d6e95665ef536265b7d3ff0e29f6191cfd07"
+    },
+    {
+      "file": "build/config/android/rules.gni",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/config/android/rules.gni?format=TEXT",
+      "bytes": 202140,
+      "sha256": "9e1757083910f1fb5033cc201c417c6bcccaf817b845436cdfa22bfcbdbc8e0e"
+    },
+    {
+      "file": "build/config/compiler/compiler.gni",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/build/config/compiler/compiler.gni?format=TEXT",
+      "bytes": 16118,
+      "sha256": "f0062ccf69bba7d36a90e0e37c51140c61de7a5e58e39c476d8298c69b069604"
+    },
+    {
+      "file": "chrome/VERSION",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/chrome/VERSION?format=TEXT",
+      "bytes": 37,
+      "sha256": "c06211663545693f6000504a4e5f4745b79d20ca755bc1ed60a84c68bd103760"
+    },
+    {
+      "file": "tools/mb/mb_config.pyl",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/tools/mb/mb_config.pyl?format=TEXT",
+      "bytes": 43723,
+      "sha256": "8e9a5f9fec19a94e8cc1f4d8de96504ab55cffd0b7e2bed342f590dd7f8f4fde"
+    },
+    {
+      "file": "tools/clang/scripts/update.py",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/tools/clang/scripts/update.py?format=TEXT",
+      "bytes": 13771,
+      "sha256": "58bed9b48c0e058fbd394b0beee3636df2ba04adcb07d7c07286df9ec2353e8a"
+    },
+    {
+      "file": "infra/config/generated/builders/gn_args_locations.json",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/infra/config/generated/builders/gn_args_locations.json?format=TEXT",
+      "bytes": 71388,
+      "sha256": "75ec19a11553f3ef888559ce15942b35b97cc2e2ae55269d789a83c7ee1e0cc1"
+    },
+    {
+      "file": "infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/infra/config/generated/builders/ci/android-cronet-x64-rel/gn-args.json?format=TEXT",
+      "bytes": 381,
+      "sha256": "9649261bade16799a2ac969dc81b5e7a341ff6d81673ae119fcb3905e09ccc7e"
+    },
+    {
+      "file": "tools/mb/mb.py",
+      "url": "https://chromium.googlesource.com/chromium/src/+/1f9b13829402b4f23081b627300dc00cc91c4d37/tools/mb/mb.py?format=TEXT",
+      "bytes": 91032,
+      "sha256": "c20984d90de77d70b48bc97bf760621d79a7a9a39875c65933f7efaa38121309"
+    }
+  ]
+}

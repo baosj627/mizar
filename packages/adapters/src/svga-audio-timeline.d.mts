@@ -1,0 +1,2 @@
+interface AudioOutput {pause():void;seek(seconds:number):void;volume(value:number):void;play():Promise<void>;dispose():Promise<void>}
+export function createSvgaAudioTimeline(tracks:Array<{key:string;output:AudioOutput}>,cues:Array<{key:string;startFrame:number;endFrame:number;startTimeMs:number}>,fps:number,onError:(error:Error & {code?:string})=>void):{start(frame:number,reverse?:boolean):Promise<void>;frame(frame:number):void;pause():void;configure(options:{muted?:boolean;volume?:number},frame:number):Promise<void>;dispose():Promise<void>};

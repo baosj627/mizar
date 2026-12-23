@@ -1,0 +1,22 @@
+{
+  "name": "Mizar",
+  "frontend": "src",
+  "packages": ["packages/core", "packages/adapters", "packages/vue", "packages/ui", "packages/plugin-sdk", "packages/ui-compat", "packages/pinia"],
+  "pluginRoot": "plugins",
+  "hosts": {
+    "android": "hosts/android",
+    "ios": "hosts/ios",
+    "harmony": "hosts/harmony"
+  },
+  "profiles": {
+    "app": {
+      "bundleId": {
+        "android": "org.mizar.app",
+        "ios": "org.mizar.app",
+        "harmony": "org.mizar.app"
+      },
+      "displayName": "Mizar"
+    },
+    "explorer": { "bundleId": "org.mizar.explorer", "displayName": "Mizar Explorer" }
+  }
+}

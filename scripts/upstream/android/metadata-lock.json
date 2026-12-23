@@ -1,0 +1,17 @@
+{
+  "com.tencent:mmkv-static:1.3.17":"13050ae11e8734652ce98fd84981d8c006324d6aad03f2486b6b91f26742189d",
+  "androidx.camera:camera-core:1.4.2":"ea820b7874afa1047d288c29d6dbb4c9795b70bf12d3e229235af4e7bd08c072",
+  "org.lynxsdk.lynx:primjsWasm:4.3.0":"f46b5a262e8c1986646c9f129e9e76cf95584ef7ce5f9d432f1cb1040968faed",
+  "com.facebook.fresco:animated-gif:3.10.0":"6b37309a7248dfe0c78f9aa9168d7712198a9fe4d5a0de2b42f13872fa1a42f0",
+  "com.facebook.fresco:imagepipeline-native:3.10.0":"158fbeb1511fa475ef8551369499b235efa97dc766cfdece0296d5217bcf22f2",
+  "com.facebook.fresco:nativeimagefilters:3.10.0":"ca1344a8089ca40dc93697333e4cdf6b23ef8dcd9546387285cfa34df527011a",
+  "com.facebook.fresco:nativeimagetranscoder:3.10.0":"360222761e6a4919749e465a81f6e838f3063e0b48339056275d7d36b3e104f8",
+  "com.facebook.fresco:webpsupport:3.10.0":"0139f4d054961b1c9dbb9cfdfd7f10ab62f55a4a3ab8354b93301eaf2fa70666",
+  "org.lynxsdk.lynx:lynx:4.3.0":"549d3498de42db6cc3590cea0f22289af36eb3514b5b6ad50adfef26c9f7246e",
+  "org.lynxsdk.lynx:lynx-base:4.3.0":"31f7492799c8199677f1710afcc0685c75524945b26059cfafafc956729a6543",
+  "org.lynxsdk.lynx:lynx-gfx:4.3.0":"4982132fef19bb20319fdd1f5e1ee965f1eeea4c15ec8748f0d372669acb0b1d",
+  "org.lynxsdk.lynx:lynx-trace:4.3.0":"226122c91ef13221478355ed3ca1c901777c1bd2d0437ff092c130e7a608db0c",
+  "org.lynxsdk.lynx:service-api:4.3.0":"0a3f0dc22c8320f94ae7ca795858948025feeece54cb3815f78bddca34e7e7d0",
+  "com.google.mediapipe:tasks-vision:0.10.32":"321a2671d35cb7daaca6f1909b0d2ce84aab18d2b2bb7d107a669bbadde908f1",
+  "org.chromium.net:cronet-embedded:143.7445.0":"5d72cd6c9a25dd320bae96eaf63aae57e9a7bef9dfb9658d0edf3152baa9695e"
+}
