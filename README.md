@@ -2,6 +2,16 @@
 
 使用 Vue 3 和 TypeScript 编写页面，支持 Android、iOS、Harmony、H5、微信小程序和支付宝小程序。框架、宿主和可运行的双页示例在同一个仓库里。
 
+## 在线体验
+
+**[打开 Mizar · 开阳 H5 体验版](https://baosj627.github.io/mizar/)** · [下载 Android 体验版和 DevTools 插件](https://github.com/baosj627/mizar/releases/latest)
+
+手机扫码即可体验，无需安装。点击「开始体验」查看组件示例，切到「功能」试用浏览器支持的能力。
+
+<a href="https://baosj627.github.io/mizar/"><img src=".github/h5-qr.png" width="164" height="164" alt="手机扫码打开 Mizar H5 体验版"></a>
+
+完整示例位于 [h5-demo 分支](https://github.com/baosj627/mizar/tree/h5-demo/src)。GitHub Actions 使用主分支的框架和示例分支的页面自动发布到 GitHub Pages。默认克隆或通过插件新建项目时，仍从精简的双页模板开始。
+
 ## 快速开始
 
 使用 Node.js 22.18 至 24.x、pnpm 11.21.0。
@@ -24,9 +34,9 @@ pnpm dev:h5
 
 App 可将 `android` 换为 `ios` 或 `harmony`。页面服务与原生安装包是两步；运行或打包原生应用需要对应平台的工具链。运行 `pnpm build:release:all` 可以本地生成三端资源到 `dist/release/mizar`，不会自动发布。
 
-## WebStorm
+## WebStorm 和 IntelliJ IDEA
 
-从 [Releases](https://github.com/baosj627/mizar/releases) 下载 Mizar DevTools 插件 ZIP，在 WebStorm 2026.3 的「设置 → 插件 → 从磁盘安装插件」中选择 ZIP。新建项目时可以单选或多选目标，之后可在 Mizar 面板中增加平台。
+从 [Releases](https://github.com/baosj627/mizar/releases) 下载 Mizar DevTools 插件 ZIP，在 IDE 的「设置 → 插件 → 从磁盘安装插件」中选择 ZIP。新建项目时可以单选或多选目标，之后可在 Mizar 面板中增加平台。
 
 ## 本地配置
 
