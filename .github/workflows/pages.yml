@@ -1,0 +1,77 @@
+name: Mizar H5 preview
+
+on:
+  push:
+    branches: [main, h5-demo]
+    paths-ignore:
+      - README.md
+      - .github/h5-qr.png
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mizar-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'baosj627/mizar' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/h5-demo')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MIZAR_DEMO_API: https://baosj627.github.io/mizar/mizar-modules.json
+    steps:
+      - name: Checkout the public framework
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Checkout the showcase pages only
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: h5-demo
+          path: .showcase
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /mizar.config.ts
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          package-manager-cache: false
+      - name: Build full demo in the temporary runner
+        run: |
+          npm install --global pnpm@11.21.0
+          pnpm install --frozen-lockfile
+          mv src "$RUNNER_TEMP/starter-src"
+          mv .showcase/src src
+          mv .showcase/mizar.config.ts mizar.config.ts
+          pnpm build:h5
+      - name: Stage static files and check for local configuration
+        run: |
+          rsync -a --exclude='*.map' --exclude='*.gz' --exclude='*.br' dist/h5/ _site/
+          cp src/assets/products/SOURCES.md src/components/demo/OWNED-FONT-NOTICE.txt _site/licenses/
+          test -s _site/index.html
+          test -s _site/runtime/web-startup.js
+          grep -aFq "$MIZAR_DEMO_API" _site/main.web.bundle
+          node .github/check-pages.mjs
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
