@@ -1,0 +1,11 @@
+@use '@mizar/ui/theme' as theme;
+.components-page--navbar-demo { background-color: #eaf5f1; background-image: linear-gradient(140deg, #d7ede4, #fbf2dd); }
+.components-page--navbar-demo .components-page__scroll { background-color: transparent; }
+.components-page__navbar-hero { display: flex; flex-direction: column; justify-content: flex-end; min-height: 360rpx; padding: 48rpx 40rpx 36rpx; box-sizing: border-box; }
+.components-page__navbar-eyebrow { color: #477b67; font-size: 24rpx; line-height: 36rpx; font-weight: 600; }
+.components-page__navbar-hero-title { color: #243d33; font-size: 38rpx; line-height: 56rpx; font-weight: 700; margin-top: 12rpx; }
+.components-page__navbar-hero-caption { color: #657a70; font-size: 24rpx; line-height: 40rpx; margin-top: 12rpx; }
+.components-page__navbar-controls { margin-bottom: 28rpx; }
+.components-page__navbar-modes { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx; }
+.components-page__navbar-description { color: theme.$color-text-secondary; font-size: 24rpx; line-height: 40rpx; margin-top: 20rpx; }
+.components-page__navbar-code { color: #477b67; font-size: 22rpx; line-height: 36rpx; margin-top: 12rpx; }

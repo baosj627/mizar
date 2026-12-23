@@ -1,0 +1,7 @@
+@use '@mizar/ui/theme' as theme;
+.navigation-controls { margin-top: 32rpx; }
+.navigation-controls__title { font-size: 32rpx; line-height: 48rpx; font-weight: 600; color: theme.$color-text; }
+.navigation-controls__hint { margin-top: 16rpx; font-size: 24rpx; line-height: 40rpx; color: theme.$color-text-secondary; }
+.navigation-controls .mz-button { min-height: 88rpx; padding: 16rpx 24rpx; font-size: 28rpx; }
+.navigation-controls .mz-button__label { font-size: 28rpx; line-height: 44rpx; }
+.navigation-controls__result { margin-top: 24rpx; font-size: 24rpx; line-height: 38rpx; color: theme.$color-text-secondary; }

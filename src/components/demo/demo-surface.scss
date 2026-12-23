@@ -1,0 +1,31 @@
+@use '@mizar/ui/theme' as theme;
+
+// One visual rhythm for the replaceable component showcase, not UI overrides.
+$canvas: #f5f6f8;
+$gutter: 32rpx;
+$section-gap: 28rpx;
+$radius: 24rpx;
+
+@mixin card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 32rpx;
+  border: 0;
+  border-radius: $radius;
+  background-color: theme.$color-surface;
+  box-sizing: border-box;
+}
+
+@mixin title {
+  color: theme.$color-text;
+  font-size: 30rpx;
+  line-height: 44rpx;
+  font-weight: 600;
+}
+
+@mixin hint {
+  color: theme.$color-text-secondary;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
