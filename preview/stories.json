@@ -1,0 +1,1262 @@
+[
+  {
+    "id": "adaptive-split",
+    "name": "MzAdaptiveSplit",
+    "component": "MzAdaptiveSplit",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "主栏始终保留，自动双栏需要宿主报告完全展开且空间充足。"
+  },
+  {
+    "id": "dock-content-plane",
+    "name": "MzDockContentPlane",
+    "component": "MzDockContentPlane",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "只延伸声明的装饰背景；未提供可用右栏或原生采样能力时，保留正文和静态底面。"
+  },
+  {
+    "id": "floating-window",
+    "name": "MzFloatingWindow",
+    "component": "MzFloatingWindow",
+    "title": "拖动小窗、贴边与还原",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "material-backdrop",
+    "name": "MzMaterialBackdrop",
+    "component": "MzMaterialBackdrop",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "绘制胶囊底面；原生玻璃依赖当前宿主能力，Android、H5 和小程序使用轻量底面。"
+  },
+  {
+    "id": "navbar-back",
+    "name": "MzNavbarBack",
+    "component": "MzNavbarBack",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "需要 MzNavbar 声明 showBack；右栏接管或采用原生返回时隐藏，统一监听父级 back。"
+  },
+  {
+    "id": "navbar-local",
+    "name": "MzNavbarLocal",
+    "component": "MzNavbarLocal",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "需在 MzNavbar 下与已登记的页面动作配对；右栏未接管时保留原位入口。"
+  },
+  {
+    "id": "pane-companion",
+    "name": "MzPaneCompanion",
+    "component": "MzPaneCompanion",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "需要宿主给出副栏矩形，显示空态背景与提示，不创建第二个路由。"
+  },
+  {
+    "id": "peek",
+    "name": "MzPeek",
+    "component": "MzPeek",
+    "title": "长按预览腕表，轻点选中",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "trailing-dock",
+    "name": "MzTrailingDock",
+    "component": "MzTrailingDock",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "需要可用侧栏布局；Android 与 Harmony 的集成模式采用上下分离，iOS 视连续安全区域决定是否相连。"
+  },
+  {
+    "id": "trailing-dock-toolbar",
+    "name": "MzTrailingDockToolbar",
+    "component": "MzTrailingDockToolbar",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "由宿主提供动作和可用空间；点击可用动作发出 select，不自动执行页面跳转。"
+  },
+  {
+    "id": "view",
+    "name": "MzView",
+    "component": "MzView",
+    "title": "统一容器与 tap 事件",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "text",
+    "name": "MzText",
+    "component": "MzText",
+    "title": "统一文字与 tap 事件",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "button",
+    "name": "MzButton",
+    "component": "MzButton",
+    "title": "基础样式 · 尺寸 · 状态 · 交互预览",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "input",
+    "name": "MzInput",
+    "component": "MzInput",
+    "title": "受控字符串输入",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "textarea",
+    "name": "MzTextarea",
+    "component": "MzTextarea",
+    "title": "多行文字输入",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "card",
+    "name": "MzCard",
+    "component": "MzCard",
+    "title": "卡片标题、正文和页脚",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "cell",
+    "name": "MzCell",
+    "component": "MzCell",
+    "title": "可点击列表行",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "cell-group",
+    "name": "MzCellGroup",
+    "component": "MzCellGroup",
+    "title": "分组列表 · 长内容 · 自定义控件",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "tag",
+    "name": "MzTag",
+    "component": "MzTag",
+    "title": "语义标签 · 长文字 · 可关闭",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "badge",
+    "name": "MzBadge",
+    "component": "MzBadge",
+    "title": "数字角标与圆点",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "empty",
+    "name": "MzEmpty",
+    "component": "MzEmpty",
+    "title": "空内容与操作插槽",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "divider",
+    "name": "MzDivider",
+    "component": "MzDivider",
+    "title": "带标题的分隔线",
+    "available": true,
+    "mode": "view",
+    "note": ""
+  },
+  {
+    "id": "loading-state",
+    "name": "MzLoadingState",
+    "component": "MzLoadingState",
+    "title": "加载中 · 空内容 · 加载失败与重试",
+    "available": true,
+    "mode": "interactive",
+    "note": "切换三种常见页面状态；失败状态中的重试按钮回到加载中。"
+  },
+  {
+    "id": "form",
+    "name": "MzForm",
+    "component": "MzForm",
+    "title": "资料校验 · 格式提示 · 示例填写与清除",
+    "available": true,
+    "mode": "interactive",
+    "note": "体验必填、昵称长度和邮箱格式提示；示例填写与清除只改变当前表单，不提交数据。"
+  },
+  {
+    "id": "form-item",
+    "name": "MzFormItem",
+    "component": "MzFormItem",
+    "title": "显式错误和字段插槽",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "radio",
+    "name": "MzRadio",
+    "component": "MzRadio",
+    "title": "共享受控值的单选项",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "radio-group",
+    "name": "MzRadioGroup",
+    "component": "MzRadioGroup",
+    "title": "选项列表单选组",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "checkbox",
+    "name": "MzCheckbox",
+    "component": "MzCheckbox",
+    "title": "布尔复选框",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "checkbox-group",
+    "name": "MzCheckboxGroup",
+    "component": "MzCheckboxGroup",
+    "title": "最多选择两项",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "switch",
+    "name": "MzSwitch",
+    "component": "MzSwitch",
+    "title": "受控布尔开关",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "number-box",
+    "name": "MzNumberBox",
+    "component": "MzNumberBox",
+    "title": "有边界的数量输入",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "search",
+    "name": "MzSearch",
+    "component": "MzSearch",
+    "title": "关键词搜索与清空结果",
+    "available": true,
+    "mode": "interactive",
+    "note": "输入关键词再点击搜索或确认键，清空后恢复全部结果。"
+  },
+  {
+    "id": "rate",
+    "name": "MzRate",
+    "component": "MzRate",
+    "title": "半星评分与再次点击清除",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "tabs",
+    "name": "MzTabs",
+    "component": "MzTabs",
+    "title": "内容切换 · 角标 · 禁用 · 两种外观",
+    "available": true,
+    "mode": "interactive",
+    "note": "点击页签切换正文；收藏有角标，未开放页签不可选。"
+  },
+  {
+    "id": "subsection",
+    "name": "MzSubsection",
+    "component": "MzSubsection",
+    "title": "分段选择",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "steps",
+    "name": "MzSteps",
+    "component": "MzSteps",
+    "title": "流程推进与完成状态",
+    "available": true,
+    "mode": "interactive",
+    "note": "推进流程能看到待完成、进行中、已完成三种状态。"
+  },
+  {
+    "id": "collapse",
+    "name": "MzCollapse",
+    "component": "MzCollapse",
+    "title": "手风琴与多面板展开",
+    "available": true,
+    "mode": "interactive",
+    "note": "默认只展开一个面板；切换后可同时展开多个面板。"
+  },
+  {
+    "id": "pagination",
+    "name": "MzPagination",
+    "component": "MzPagination",
+    "title": "翻页切换数据与首尾边界",
+    "available": true,
+    "mode": "interactive",
+    "note": "翻页同时切换列表；第一页不能再上一页，最后一页不能再下一页。"
+  },
+  {
+    "id": "progress",
+    "name": "MzProgress",
+    "component": "MzProgress",
+    "title": "进度变化与语义状态",
+    "available": true,
+    "mode": "interactive",
+    "note": "改变百分比，比较普通、完成与失败三种进度外观。"
+  },
+  {
+    "id": "circle-progress",
+    "name": "MzCircleProgress",
+    "component": "MzCircleProgress",
+    "title": "环形进度与完成状态",
+    "available": true,
+    "mode": "interactive",
+    "note": "环形随百分比变化，右侧展示已完成状态。"
+  },
+  {
+    "id": "skeleton",
+    "name": "MzSkeleton",
+    "component": "MzSkeleton",
+    "title": "骨架占位与内容切换",
+    "available": true,
+    "mode": "interactive",
+    "note": "默认展示带头像的呼吸骨架，点击后切换到正文。"
+  },
+  {
+    "id": "avatar",
+    "name": "MzAvatar",
+    "component": "MzAvatar",
+    "title": "文字头像与形状切换",
+    "available": true,
+    "mode": "interactive",
+    "note": "不使用远程图片，展示组件真实文字回退路径。"
+  },
+  {
+    "id": "grid",
+    "name": "MzGrid",
+    "component": "MzGrid",
+    "title": "图标宫格 · 列数切换 · 边框与禁用入口",
+    "available": true,
+    "mode": "interactive",
+    "note": "使用真实 MzIcon 插槽绘制常见入口，切换 2 / 3 / 4 列与边框；禁用入口不会触发选择。"
+  },
+  {
+    "id": "notice-bar",
+    "name": "MzNoticeBar",
+    "component": "MzNoticeBar",
+    "title": "横向跑马灯 · 纵向轮播 · 静态通知",
+    "available": true,
+    "mode": "interactive",
+    "note": "先看连续跑马灯，再试暂停、调速、关闭与恢复；下方每两秒轮播一条消息。"
+  },
+  {
+    "id": "read-more",
+    "name": "MzReadMore",
+    "component": "MzReadMore",
+    "title": "长内容裁切与展开收起",
+    "available": true,
+    "mode": "interactive",
+    "note": "超过折叠高度的正文会裁切；点击展开阅读全文，再收起回到摘要。"
+  },
+  {
+    "id": "timeline",
+    "name": "MzTimeline",
+    "component": "MzTimeline",
+    "title": "配送时间线与当前节点",
+    "available": true,
+    "mode": "interactive",
+    "note": "以配送进度展示已完成、当前与等待节点；操作只改变演示状态。"
+  },
+  {
+    "id": "load-more",
+    "name": "MzLoadMore",
+    "component": "MzLoadMore",
+    "title": "列表追加 · 加载中 · 失败重试 · 全部加载",
+    "available": true,
+    "mode": "interactive",
+    "note": "点击加载更多会追加清单内容。可主动体验失败重试和没有更多的终态。"
+  },
+  {
+    "id": "table",
+    "name": "MzTable",
+    "component": "MzTable",
+    "title": "本地排序与行点击",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "keyboard",
+    "name": "MzKeyboard",
+    "component": "MzKeyboard",
+    "title": "本地数字键盘",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "code-input",
+    "name": "MzCodeInput",
+    "component": "MzCodeInput",
+    "title": "六位数字受控输入",
+    "available": true,
+    "mode": "interactive",
+    "note": "仅演示输入和 complete 事件，不发送或校验验证码。"
+  },
+  {
+    "id": "alert",
+    "name": "MzAlert",
+    "component": "MzAlert",
+    "title": "信息 · 成功 · 警告 · 错误提示",
+    "available": true,
+    "mode": "interactive",
+    "note": "四种语义提示并列对比；错误提示支持关闭与恢复。"
+  },
+  {
+    "id": "section",
+    "name": "MzSection",
+    "component": "MzSection",
+    "title": "区块标题与操作事件",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "link",
+    "name": "MzLink",
+    "component": "MzLink",
+    "title": "只发激活事件的链接",
+    "available": true,
+    "mode": "interactive",
+    "note": "不调用 mz.openURL，不导航或打开浏览器标签。"
+  },
+  {
+    "id": "icon",
+    "name": "MzIcon",
+    "component": "MzIcon",
+    "title": "语义图标与点击事件",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "row",
+    "name": "MzRow",
+    "component": "MzRow",
+    "title": "十二列栅格布局",
+    "available": true,
+    "mode": "view",
+    "note": ""
+  },
+  {
+    "id": "col",
+    "name": "MzCol",
+    "component": "MzCol",
+    "title": "栅格跨度与偏移",
+    "available": true,
+    "mode": "view",
+    "note": ""
+  },
+  {
+    "id": "gap",
+    "name": "MzGap",
+    "component": "MzGap",
+    "title": "显式间距",
+    "available": true,
+    "mode": "view",
+    "note": ""
+  },
+  {
+    "id": "popup",
+    "name": "MzPopup",
+    "component": "MzPopup",
+    "title": "页面弹层",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "action-sheet",
+    "name": "MzActionSheet",
+    "component": "MzActionSheet",
+    "title": "安全本地操作列表",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "picker",
+    "name": "MzPicker",
+    "component": "MzPicker",
+    "title": "分类选择 · 确认应用 · 取消保留",
+    "available": true,
+    "mode": "interactive",
+    "note": "弹层内的选择是草稿，确认才改变分类与清单；取消保留之前的分类。"
+  },
+  {
+    "id": "date-picker",
+    "name": "MzDatePicker",
+    "component": "MzDatePicker",
+    "title": "年、月、日选择",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "cascader",
+    "name": "MzCascader",
+    "component": "MzCascader",
+    "title": "三级联动 · 完整路径 · 分类清单",
+    "available": true,
+    "mode": "interactive",
+    "note": "一级选择决定下一层的选项，完整路径确认后更新清单；顶部路径显示实际选中的名称。"
+  },
+  {
+    "id": "calendar",
+    "name": "MzCalendar",
+    "component": "MzCalendar",
+    "title": "日历范围选择与禁用日期",
+    "available": true,
+    "mode": "interactive",
+    "note": "日期和节日数据使用真实组件契约；仅本地选择，不创建日程。"
+  },
+  {
+    "id": "dropdown",
+    "name": "MzDropdown",
+    "component": "MzDropdown",
+    "title": "组合筛选 · 分类与价格 · 确认更新清单",
+    "available": true,
+    "mode": "interactive",
+    "note": "实际组合筛选本地清单，包含空结果；取消保留原条件，清除条件恢复全部内容。"
+  },
+  {
+    "id": "top-tips",
+    "name": "MzTopTips",
+    "component": "MzTopTips",
+    "title": "显式触发顶部提示",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "no-network",
+    "name": "MzNoNetwork",
+    "component": "MzNoNetwork",
+    "title": "断网提示事件",
+    "available": true,
+    "mode": "interactive",
+    "note": "显式传入离线外观；不读取或修改网络，不打开设备设置。"
+  },
+  {
+    "id": "transition",
+    "name": "MzTransition",
+    "component": "MzTransition",
+    "title": "本地进入和离开动画",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "config-provider",
+    "name": "MzConfigProvider",
+    "component": "MzConfigProvider",
+    "title": "真实主题配置继承",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "navbar",
+    "name": "MzNavbar",
+    "component": "MzNavbar",
+    "title": "背景沉浸 · 正文自动避让",
+    "available": true,
+    "mode": "interactive",
+    "note": "切换三种页头布局；返回与更多只显示反馈。"
+  },
+  {
+    "id": "navbar-back-icon",
+    "name": "MzNavbarBackIcon",
+    "component": "MzNavbarBackIcon",
+    "title": "外层按钮承接返回图案交互",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "safe-area",
+    "name": "MzSafeArea",
+    "component": "MzSafeArea",
+    "title": "真实安全区域上下文",
+    "available": true,
+    "mode": "view",
+    "note": ""
+  },
+  {
+    "id": "page",
+    "name": "MzPage",
+    "component": "MzPage",
+    "title": "页面根与显式安全区域",
+    "available": true,
+    "mode": "view",
+    "note": ""
+  },
+  {
+    "id": "app-shell",
+    "name": "MzAppShell",
+    "component": "MzAppShell",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "应用根组件，用于挂载导航、全局弹层、窗口和键盘上下文。请在项目启动入口接入。"
+  },
+  {
+    "id": "overlay-host",
+    "name": "MzOverlayHost",
+    "component": "MzOverlayHost",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "全局提示与确认弹窗宿主，配合 OverlayController 在应用根层使用。"
+  },
+  {
+    "id": "image",
+    "name": "MzImage",
+    "component": "MzImage",
+    "title": "同一张横图 · 完整、裁边与拉伸",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "scroll",
+    "name": "MzScroll",
+    "component": "MzScroll",
+    "title": "真实滚动、位置反馈与平滑跳转",
+    "available": true,
+    "mode": "interactive",
+    "note": "拖动长列表，或使用按钮平滑跳转；顶部显示实际滚动位置。"
+  },
+  {
+    "id": "back-top",
+    "name": "MzBackTop",
+    "component": "MzBackTop",
+    "title": "达到滚动阈值后出现，点击回到顶部",
+    "available": true,
+    "mode": "interactive",
+    "note": "回顶按钮由真实滚动值触发，并绑定同一个 MzScroll 的公开 handle。"
+  },
+  {
+    "id": "sticky",
+    "name": "MzSticky",
+    "component": "MzSticky",
+    "title": "滚过介绍后吸顶，对比普通布局",
+    "available": true,
+    "mode": "interactive",
+    "note": "在同一个长列表中对比吸顶与普通分类栏；分类栏内的按钮仍可操作。"
+  },
+  {
+    "id": "index-list",
+    "name": "MzIndexList",
+    "component": "MzIndexList",
+    "title": "点击分组索引跳转，滚动同步当前分组",
+    "available": true,
+    "mode": "interactive",
+    "note": "分组使用真实内容几何测量，不以固定行高计算跳转；索引会跟随实际滚动位置。"
+  },
+  {
+    "id": "lazy-load",
+    "name": "MzLazyLoad",
+    "component": "MzLazyLoad",
+    "title": "滚入可视区域后显示内容，再回顶重试",
+    "available": true,
+    "mode": "interactive",
+    "note": "观察占位区进入视野后的真实 load 事件；一次加载后的内容会保留，可回顶重置。"
+  },
+  {
+    "id": "slider",
+    "name": "MzSlider",
+    "component": "MzSlider",
+    "title": "连续拖动 · 步长 · 完成值",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "swiper",
+    "name": "MzSwiper",
+    "component": "MzSwiper",
+    "title": "自动轮播 · 循环 · 手动滑动",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "tabs-swiper",
+    "name": "MzTabsSwiper",
+    "component": "MzTabsSwiper",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "将页签与轮播组合使用，在项目中体验点击与滑动联动。"
+  },
+  {
+    "id": "swipe-action",
+    "name": "MzSwipeAction",
+    "component": "MzSwipeAction",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "设置 actions 后，在项目中体验侧滑菜单与 action 事件。"
+  },
+  {
+    "id": "fab",
+    "name": "MzFab",
+    "component": "MzFab",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "浮动菜单需可测量的页面边界；使用根层布局体验拖动和贴边。"
+  },
+  {
+    "id": "root-portal",
+    "name": "MzRootPortal",
+    "component": "MzRootPortal",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "将弹层放到页面或应用根层，避免被内容区域裁切。请在项目中接入。"
+  },
+  {
+    "id": "full-screen",
+    "name": "MzFullScreen",
+    "component": "MzFullScreen",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "配合根层布局使用，可设置关闭按钮与返回键关闭方式。"
+  },
+  {
+    "id": "tab-bar",
+    "name": "MzTabBar",
+    "component": "MzTabBar",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "配置 items、图标和当前值，配合 mz 导航方法使用。"
+  },
+  {
+    "id": "count-to",
+    "name": "MzCountTo",
+    "component": "MzCountTo",
+    "title": "数字动画 · 暂停与继续",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "countdown",
+    "name": "MzCountdown",
+    "component": "MzCountdown",
+    "title": "倒计时 · 毫秒格式与控制",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "verification-code",
+    "name": "MzVerificationCode",
+    "component": "MzVerificationCode",
+    "title": "验证码按钮 · 本地冷却演示",
+    "available": true,
+    "mode": "interactive",
+    "note": "仅演示组件的本地冷却计时，不发送短信，不请求网络。"
+  },
+  {
+    "id": "waterfall",
+    "name": "MzWaterfall",
+    "component": "MzWaterfall",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "为条目设置 key 和内容；可使用固定高度或自动测量高度，在项目中体验瀑布流排列。"
+  },
+  {
+    "id": "upload",
+    "name": "MzUpload",
+    "component": "MzUpload",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "在项目中选择媒体，并配置 upload 地址体验上传。"
+  },
+  {
+    "id": "avatar-cropper",
+    "name": "MzAvatarCropper",
+    "component": "MzAvatarCropper",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "传入当前运行实例的受管图片，体验裁剪与确认。"
+  },
+  {
+    "id": "image-cropper",
+    "name": "MzImageCropper",
+    "component": "MzImageCropper",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "在项目中选择受管图片后，可体验固定比例裁剪、拖动与缩放。常用流程直接使用 mz.chooseMedia({ crop: { aspectRatio: 1 }, width: 960 })。"
+  },
+  {
+    "id": "signature",
+    "name": "MzSignature",
+    "component": "MzSignature",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "在项目中体验手写、撤销、清空和图片导出。"
+  },
+  {
+    "id": "camera",
+    "name": "MzCamera",
+    "component": "MzCamera",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "需 cameraId、相机会话与用户授权，请在项目中体验拍摄。"
+  },
+  {
+    "id": "svga",
+    "name": "MzSvga",
+    "component": "MzSvga",
+    "title": "专用验证场景待补充",
+    "available": false,
+    "mode": "unavailable",
+    "note": "需 animationId、动画会话和素材，请在项目中体验播放。"
+  },
+  {
+    "id": "tab-host",
+    "name": "MzTabHost",
+    "component": "MzTabHost",
+    "title": "命名面板切换 · 角标 · 红点 · 动态菜单",
+    "available": true,
+    "mode": "interactive",
+    "note": "点击底栏或通过 mz 切换真实面板；收藏计数保持，角标与红点在实际底栏呈现。"
+  },
+  {
+    "id": "node",
+    "name": "MzNode",
+    "component": "MzNode",
+    "title": "实际尺寸 · 滚动可见比例 · 改变内容再测量",
+    "available": true,
+    "mode": "interactive",
+    "note": "测量返回实际矩形；展开正文改变高度，滚动卡片观察几何可见比例。"
+  },
+  {
+    "id": "gesture",
+    "name": "MzGesture",
+    "component": "MzGesture",
+    "title": "点击 · 长按 · 拖动与取消",
+    "available": true,
+    "mode": "interactive",
+    "note": "用鼠标或触摸体验真实手势；捏合和旋转需要设备提供双指输入。"
+  },
+  {
+    "id": "virtual-list",
+    "name": "MzVirtualList",
+    "component": "MzVirtualList",
+    "title": "固定行高 · 高度数组 · 自然内容测高",
+    "available": true,
+    "mode": "interactive",
+    "note": "滑动长列表查看实际呈现范围；自然模式只测量当前窗口，各行高度由不同长度的文字撑开。"
+  },
+  {
+    "id": "motion",
+    "name": "MzMotion",
+    "component": "MzMotion",
+    "title": "原生关键帧动画",
+    "available": false,
+    "mode": "unavailable",
+    "note": "此关键帧组件使用 Android、iOS、Harmony 的 Lynx 原生动画上下文，不支持网页预览。查看参数与接入示例；网页进入/离开效果可体验 MzTransition。"
+  },
+  {
+    "id": "loading",
+    "name": "MzLoading",
+    "component": "MzLoading",
+    "title": "圆环 · 旋转 · 呼吸圆点 · 颜色尺寸",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "toast",
+    "name": "MzToast",
+    "component": "MzToast",
+    "title": "文字 · 成功失败 · 加载 · 显示位置",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "dialog",
+    "name": "MzDialog",
+    "component": "MzDialog",
+    "title": "消息 · 确认取消 · 关闭前校验",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "space",
+    "name": "MzSpace",
+    "component": "MzSpace",
+    "title": "水平垂直 · 自定义间距 · 自动换行",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "field",
+    "name": "MzField",
+    "component": "MzField",
+    "title": "标签输入 · 清空 · 格式化 · 错误与字数",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "password-input",
+    "name": "MzPasswordInput",
+    "component": "MzPasswordInput",
+    "title": "密码掩码 · 明文验证码 · 数字键盘",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "picker-group",
+    "name": "MzPickerGroup",
+    "component": "MzPickerGroup",
+    "title": "多个选择 · 下一步 · 一次确认",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "time-picker",
+    "name": "MzTimePicker",
+    "component": "MzTimePicker",
+    "title": "独立滚轮 · 时间边界 · 分钟间隔",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "action-bar",
+    "name": "MzActionBar",
+    "component": "MzActionBar",
+    "title": "图标徽标 · 操作按钮 · 禁用状态",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "sidebar",
+    "name": "MzSidebar",
+    "component": "MzSidebar",
+    "title": "分类切换 · 徽标圆点 · 禁用选项",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "tree-select",
+    "name": "MzTreeSelect",
+    "component": "MzTreeSelect",
+    "title": "跨分类多选 · 独立滚动 · 已选汇总",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "product-card",
+    "name": "MzProductCard",
+    "component": "MzProductCard",
+    "title": "基础商品 · 营销信息 · 自定义页脚",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "address-list",
+    "name": "MzAddressList",
+    "component": "MzAddressList",
+    "title": "选择地址 · 不可配送 · 本地编辑",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "address-edit",
+    "name": "MzAddressEdit",
+    "component": "MzAddressEdit",
+    "title": "必填校验 · 地区弹层 · 默认地址",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "contact-card",
+    "name": "MzContactCard",
+    "component": "MzContactCard",
+    "title": "添加 · 编辑 · 不可编辑",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "contact-list",
+    "name": "MzContactList",
+    "component": "MzContactList",
+    "title": "默认联系人 · 选择 · 编辑保存",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "contact-edit",
+    "name": "MzContactEdit",
+    "component": "MzContactEdit",
+    "title": "姓名手机校验 · 默认联系人",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "coupon",
+    "name": "MzCoupon",
+    "component": "MzCoupon",
+    "title": "金额券 · 折扣券 · 不可用原因",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "coupon-list",
+    "name": "MzCouponList",
+    "component": "MzCouponList",
+    "title": "可用与不可用列表 · 本地码兑换 · 不使用优惠",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "submit-bar",
+    "name": "MzSubmitBar",
+    "component": "MzSubmitBar",
+    "title": "金额分展示 · 禁用 · 加载 · 插槽组合",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "area",
+    "name": "MzArea",
+    "component": "MzArea",
+    "title": "离线地区数据 · 三级联动 · 省市选择",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "barrage",
+    "name": "MzBarrage",
+    "component": "MzBarrage",
+    "title": "弹幕 · 发送 · 播放与暂停",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "floating-panel",
+    "name": "MzFloatingPanel",
+    "component": "MzFloatingPanel",
+    "title": "底部拖动面板 · 多锚点 · 内容独立滚动",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "floating-bubble",
+    "name": "MzFloatingBubble",
+    "component": "MzFloatingBubble",
+    "title": "拖拽气泡 · 自由拖拽与磁吸",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "overlay",
+    "name": "MzOverlay",
+    "component": "MzOverlay",
+    "title": "根遮罩 · 自定义交互内容",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "pull-refresh",
+    "name": "MzPullRefresh",
+    "component": "MzPullRefresh",
+    "title": "顶部下拉刷新 · 提示切换 · 本地示例数据",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "share-sheet",
+    "name": "MzShareSheet",
+    "component": "MzShareSheet",
+    "title": "多行渠道 · 描述 · 禁用选项 · 取消",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "highlight",
+    "name": "MzHighlight",
+    "component": "MzHighlight",
+    "title": "多个关键字 · 大小写匹配 · 保留原文",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "image-preview",
+    "name": "MzImagePreview",
+    "component": "MzImagePreview",
+    "title": "图片切换 · 双指缩放 · 相册保存",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "list",
+    "name": "MzList",
+    "component": "MzList",
+    "title": "边缘检测 · 本地分页 · 失败重试 · 加载完成",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "popover",
+    "name": "MzPopover",
+    "component": "MzPopover",
+    "title": "锚点气泡 · 明暗样式 · 禁用项",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "rolling-text",
+    "name": "MzRollingText",
+    "component": "MzRollingText",
+    "title": "数字方向 · 数位停止顺序 · 文字 · 重播",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "text-ellipsis",
+    "name": "MzTextEllipsis",
+    "component": "MzTextEllipsis",
+    "title": "省略 · 多行 · 展开收起 · 首尾位置",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "watermark",
+    "name": "MzWatermark",
+    "component": "MzWatermark",
+    "title": "文字 / 图片平铺 · 角度 · 全页范围",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "qrcode",
+    "name": "MzQRCode",
+    "component": "MzQRCode",
+    "title": "内容变化 · 尺寸 · 纠错 · 配色",
+    "available": true,
+    "mode": "interactive",
+    "note": "输入链接或文字，切换纠错等级、尺寸和配色；二维码在本地随参数变化。"
+  },
+  {
+    "id": "video",
+    "name": "MzVideo",
+    "component": "MzVideo",
+    "title": "统一控制栏 · 进度 · 倍速 · 全屏",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
+  },
+  {
+    "id": "virtual-list-item",
+    "name": "MzVirtualListItem",
+    "component": "MzVirtualListItem",
+    "title": "MzVirtualListItem",
+    "available": false,
+    "mode": "unavailable",
+    "note": "本批尚未提供经核对的安全 H5 故事；不以 DOM 仿制或假能力成功代替。"
+  }
+]
