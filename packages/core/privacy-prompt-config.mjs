@@ -53,8 +53,9 @@ export function normalizePrivacyPrompt(input, { appName = '本应用' } = {}) {
   const linked = new Set();
   const content = source.map(item => {
     record(item, 'content 片段', ['text', 'link']);
-    if (Object.hasOwn(item, 'text') === Object.hasOwn(item, 'link')) fail('每个 content 片段只能包含 text 或 link');
-    if (Object.hasOwn(item, 'text')) return { text: text(item.text, '正文', 12000, true) };
+    const hasText = Object.prototype.hasOwnProperty.call(item, 'text');
+    if (hasText === Object.prototype.hasOwnProperty.call(item, 'link')) fail('每个 content 片段只能包含 text 或 link');
+    if (hasText) return { text: text(item.text, '正文', 12000, true) };
     if (typeof item.link !== 'string' || !ids.has(item.link)) fail('content 引用了不存在的协议 id');
     linked.add(item.link); return { link: item.link };
   });

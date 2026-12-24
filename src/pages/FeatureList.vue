@@ -3,6 +3,15 @@ import CapabilityIcon from '../components/CapabilityIcon.vue';
 import { findCapability } from '../capability-catalog.ts';
 import { getExperienceSections } from '../experience-sections.ts';
 import { getExperienceIcon } from '../experience-icons.ts';
+// #ifdef MP-WEIXIN
+import featureAtlas from '../assets/icons/demo-atlas.png?features';
+// #endif
+function featureSource(name: string) {
+  // #ifdef MP-WEIXIN
+  if (name.startsWith('demo-') && name !== 'demo-video') return featureAtlas;
+  // #endif
+  return undefined;
+}
 const page = usePageContext();
 const capabilityId = ref('storage');
 const capability = computed(() => findCapability(capabilityId.value));
@@ -38,7 +47,7 @@ async function back() {
         <MzView class="feature-list__heading"><MzText class="feature-list__eyebrow">选择功能</MzText><MzText class="feature-list__count">{{ items.length }} 项</MzText></MzView>
         <MzView class="feature-list__card">
           <MzView v-for="(item, index) in items" :key="item.id" class="feature-list__row" :class="{ 'feature-list__row--last': index === items.length - 1 }" role="button" :aria-label="item.label" :aria-disabled="opening ? 'true' : undefined" :accessibility-element="true" accessibility-trait="button" :accessibility-label="item.label" @tap="openExperience(item.id)">
-            <MzView class="feature-list__icon" :class="'feature-list__icon--' + item.icon.tone"><CapabilityIcon :name="item.icon.name" :size="24" /></MzView>
+            <MzView class="feature-list__icon" :class="'feature-list__icon--' + item.icon.tone"><CapabilityIcon :name="item.icon.name" :atlas-source="featureSource(item.icon.name)" :size="24" /></MzView>
             <MzText class="feature-list__label">{{ item.label }}</MzText>
             <CapabilityIcon name="chevron" :size="16" />
           </MzView>

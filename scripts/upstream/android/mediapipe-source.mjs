@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +35,7 @@ async function content(file) {
   const stat = await fsp.lstat(file);
   return stat.isSymbolicLink() ? Buffer.from(`symlink:${await fsp.readlink(file)}`) : await fsp.readFile(file);
 }
-export async function prepareMediaPipe() {
+export async function prepareMediaPipe({ workspace = directory } = {}) {
   await fsp.mkdir(directory, { recursive: true });
   const archive = path.join(directory, `mediapipe-${pin.commit}.tar.gz`);
   if (!fs.existsSync(archive)) {
@@ -47,16 +48,27 @@ export async function prepareMediaPipe() {
   if (hash(await fsp.readFile(archive)) !== pin.archiveSha256) throw new Error('Cached MediaPipe archive differs');
   const entries = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }).trim().split('\n');
   if (entries.some(entry => entry.startsWith('/') || entry.split('/').includes('..'))) throw new Error('Unsafe source archive entry');
+  const source = path.join(workspace, 'source');
   if (!fs.existsSync(path.join(source, 'WORKSPACE'))) {
     await fsp.mkdir(source, { recursive: true });
+    if ((await fsp.readdir(source)).length) throw new Error('Incomplete MediaPipe source; move the existing source directory aside before retrying');
     execFileSync('tar', ['-xzf', archive, '-C', source, '--strip-components=1']);
   }
-  const pristine = path.join(directory, 'pristine');
-  if (!fs.existsSync(path.join(pristine, 'WORKSPACE'))) {
-    await fsp.mkdir(pristine, { recursive: true });
+  // Gradle、IDE 等会改写已解压的示例工程，只有通过校验的归档能作为比较基线。
+  const scratch = await fsp.mkdtemp(path.join(os.tmpdir(), 'mizar-mediapipe-check-'));
+  try {
+    const pristine = path.join(scratch, 'pristine');
+    await fsp.mkdir(pristine);
     execFileSync('tar', ['-xzf', archive, '-C', pristine, '--strip-components=1']);
+    const verified = await verifySource(source, pristine, path.join(scratch, 'expected-build'));
+    await fsp.writeFile(path.join(workspace, 'source-verification.json'), JSON.stringify(verified, null, 2) + '\n');
+    return verified;
+  } finally {
+    await fsp.rm(scratch, { recursive: true, force: true });
   }
-  const expected = await fsp.mkdtemp(path.join(directory, 'expected-build-'));
+}
+
+async function verifySource(source, pristine, expected) {
   for (const file of buildOnlyFiles) {
     await fsp.mkdir(path.dirname(path.join(expected, file)), { recursive: true });
     await fsp.copyFile(path.join(pristine, file), path.join(expected, file));
@@ -67,37 +79,32 @@ export async function prepareMediaPipe() {
     execFileSync('patch', ['--batch', '-p1', '-i', patch], { cwd: expected, stdio: 'pipe' });
     patchRecords.push({ name, sha256: hash(await fsp.readFile(patch)) });
   }
-  // Existing sources may already be patched. Never overwrite changed runtime
-  // code, and only apply the declared build-only diffs to pristine files.
-  for (const file of buildOnlyFiles) {
-    const actual = await fsp.readFile(path.join(source, file));
-    const baseline = await fsp.readFile(path.join(pristine, file));
-    const wanted = await fsp.readFile(path.join(expected, file));
-    if (!actual.equals(wanted) && !actual.equals(baseline)) throw new Error(`Unexpected upstream build edit: ${file}`);
-  }
-  for (const name of patchNames) {
-    const patch = path.join(root, 'scripts/upstream/android/patches', name);
-    try { execFileSync('patch', ['--batch', '--dry-run', '-R', '-p1', '-i', patch], { cwd: source, stdio: 'pipe' }); }
-    catch { execFileSync('patch', ['--batch', '-p1', '-i', patch], { cwd: source, stdio: 'pipe' }); }
-  }
+  // patch --batch -R 在未打补丁时可能自动正向试跑也返回成功。以字节比对为准，
+  // 全部源码校验通过后才更新四个声明文件，其他改动一律保留原现场并报错。
+  const recovery = '; move the existing MediaPipe source directory aside before retrying';
   const archiveFiles = await filesAt(pristine), checked = [], modified = [];
   const archiveSet = new Set(archiveFiles);
   const addedRuntimeFiles = (await filesAt(source, '', true)).filter(file => !archiveSet.has(file) && /\.(?:c|cc|cpp|cxx|h|hh|hpp|java|proto|bzl)$/.test(file));
-  if (addedRuntimeFiles.length) throw new Error(`Unexpected added upstream runtime files: ${addedRuntimeFiles.join(', ')}`);
+  if (addedRuntimeFiles.length) throw new Error(`Unexpected added upstream runtime files: ${addedRuntimeFiles.join(', ')}${recovery}`);
   for (const file of archiveFiles) {
     const original = await content(path.join(pristine, file));
     const actual = await content(path.join(source, file));
     if (buildOnlyFiles.includes(file)) {
-      if (!actual.equals(await content(path.join(expected, file)))) throw new Error(`Build patch verification failed: ${file}`);
-      modified.push({ file, originalSha256: hash(original), currentSha256: hash(actual) });
+      if (!actual.equals(original) && !actual.equals(await content(path.join(expected, file)))) throw new Error(`Unexpected upstream build edit: ${file}${recovery}`);
     } else {
-      if (!actual.equals(original)) throw new Error(`Pinned runtime/source differs: ${file}`);
+      if (!actual.equals(original)) throw new Error(`Pinned runtime/source differs: ${file}${recovery}`);
       checked.push({ file, sha256: hash(actual) });
     }
   }
-  const sourceVerification = { archiveSha256: pin.archiveSha256, allRuntimeSourcesUnchanged: true, addedRuntimeFiles, checkedFiles: checked.length,
+  for (const file of [...buildOnlyFiles].sort()) {
+    const target = path.join(source, file);
+    const original = await content(path.join(pristine, file)), wanted = await content(path.join(expected, file));
+    if ((await content(target)).equals(original)) await fsp.copyFile(path.join(expected, file), target);
+    const actual = await content(target);
+    if (wanted.equals(original) || !actual.equals(wanted)) throw new Error(`Build patch verification failed: ${file}${recovery}`);
+    modified.push({ file, originalSha256: hash(original), currentSha256: hash(actual) });
+  }
+  return { archiveSha256: pin.archiveSha256, allRuntimeSourcesUnchanged: true, addedRuntimeFiles, checkedFiles: checked.length,
     runtimeTreeSha256: hash(Buffer.from(JSON.stringify(checked))), buildOnlyFiles: modified, patches: patchRecords };
-  await fsp.writeFile(path.join(directory, 'source-verification.json'), JSON.stringify(sourceVerification, null, 2) + '\n');
-  return sourceVerification;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log(JSON.stringify(await prepareMediaPipe(), null, 2));

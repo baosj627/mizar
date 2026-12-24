@@ -5,6 +5,7 @@ import { MzView } from '@mizar/ui-platform';
 import MzGesture from './MzGesture.vue';
 import MzIcon from './MzIcon.vue';
 import { floatingPaneFrame, type PaneFrame } from './pane-layout.ts';
+import { paneResponsiveStyle } from './pane-units.ts';
 
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<{
@@ -21,6 +22,8 @@ const props = withDefaults(defineProps<{
 }>(), { restoreLabel: '还原窗口', closeLabel: '关闭小窗', layer: 40 });
 const emit = defineEmits<{ restore: []; close: []; dock: [frame: PaneFrame] }>();
 const offset = shallowRef<{ x: number; y: number }>();
+// 默认小窗宽度只有 118–162 逻辑像素；中心图标不能按整块折叠屏放大。
+const restoreUnits = paneResponsiveStyle(375);
 let origin: PaneFrame | undefined;
 const frame = computed(() => {
   const bounds = props.bounds;
@@ -75,7 +78,7 @@ const miniStyle = computed(() => {
     <template v-if="frame">
       <MzGesture class="mz-floating-window__drag" role="button" :aria-label="restoreLabel"
         :accessibility-label="restoreLabel" @gesture="gesture">
-        <MzView v-if="showRestoreIcon" class="mz-floating-window__expand" aria-hidden="true" :accessibility-element="false">
+        <MzView v-if="showRestoreIcon" class="mz-floating-window__expand" :style="restoreUnits" aria-hidden="true" :accessibility-element="false">
           <MzView class="mz-floating-window__corner mz-floating-window__corner--tl" />
           <MzView class="mz-floating-window__corner mz-floating-window__corner--tr" />
           <MzView class="mz-floating-window__corner mz-floating-window__corner--bl" />
@@ -91,13 +94,13 @@ const miniStyle = computed(() => {
 </template>
 <style lang="scss">
 .mz-floating-window__drag { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; display: flex; align-items: center; justify-content: center; }
-.mz-floating-window__expand { position: relative; width: 40px; height: 40px; border-radius: 20px; background-color: rgba(0,0,0,0.42); pointer-events: none; }
+.mz-floating-window__expand { position: relative; width: 80rpx; height: 80rpx; border-radius: 40rpx; background-color: rgba(0,0,0,0.42); pointer-events: none; }
 .mz-floating-window__corner {
-  position: absolute; width: 8px; height: 8px; border: 0 solid #ffffff; pointer-events: none;
-  &--tl { left: 10px; top: 10px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 2px; }
-  &--tr { right: 10px; top: 10px; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 2px; }
-  &--bl { left: 10px; bottom: 10px; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 2px; }
-  &--br { right: 10px; bottom: 10px; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 2px; }
+  position: absolute; width: 16rpx; height: 16rpx; border: 0 solid #ffffff; pointer-events: none;
+  &--tl { left: 20rpx; top: 20rpx; border-left-width: 4rpx; border-top-width: 4rpx; border-top-left-radius: 4rpx; }
+  &--tr { right: 20rpx; top: 20rpx; border-right-width: 4rpx; border-top-width: 4rpx; border-top-right-radius: 4rpx; }
+  &--bl { left: 20rpx; bottom: 20rpx; border-left-width: 4rpx; border-bottom-width: 4rpx; border-bottom-left-radius: 4rpx; }
+  &--br { right: 20rpx; bottom: 20rpx; border-right-width: 4rpx; border-bottom-width: 4rpx; border-bottom-right-radius: 4rpx; }
 }
 .mz-floating-window__close { position: absolute; top: 0; right: 0; width: 88rpx; height: 88rpx; z-index: 3; display: flex; align-items: center; justify-content: center; }
 .mz-floating-window__icon { width: 52rpx; height: 52rpx; border-radius: 26rpx; background-color: rgba(0,0,0,0.48); display: flex; align-items: center; justify-content: center; }

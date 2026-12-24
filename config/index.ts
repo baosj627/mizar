@@ -31,7 +31,7 @@ const miniCompilation = taroMiniCompilationOptions(process.env);
 const conditionalContext = conditionalBuildContext(target, application);
 const modules = frontendModuleConfiguration(root, { configurationFile: alipay ? process.env.MIZAR_ALIPAY_MODULES_FILE : process.env.MIZAR_WECHAT_MODULES_FILE });
 const includeWidth = rpxIncludeWidth(application.responsive?.rpxCalcIncludeWidth);
-const { resources, assetPackages, budgetOptions } = alipay ? normalizeAlipayPackaging(application) : normalizeWechatPackaging(application);
+const { pagePlan, resources, assetPackages, budgetOptions } = alipay ? normalizeAlipayPackaging(application) : normalizeWechatPackaging(application);
 export default defineConfig({
   projectName: 'mizar-app',
   date: '2026-10-04',
@@ -179,6 +179,15 @@ export default defineConfig({
       chain.resolve.set('extensionAlias', taroTypeScriptExtensionAliases(chain.resolve.get('extensionAlias')));
       const imageNaming = new WechatImageNamingPlugin(root, assetPackages, resolve(root, generatedRoot, 'src'));
       const imageRule = chain.module.rule('image');
+      if (!alipay) {
+        const owner = pagePlan.subPackages.find(pkg => pkg.pages.includes('pages/feature-list'));
+        const sheet = resolve(root, 'src/assets/icons/demo-atlas.png');
+        imageRule.exclude.add(sheet);
+        const atlas = chain.module.rule('mizar-demo-atlas').test(file => file === sheet).type('asset/resource');
+        atlas.set('generator', { publicPath: '/', filename: ({ module }) => module.resource.endsWith('?features')
+          ? (owner ? owner.root + '/' : '') + 'src/assets/icons/features.png' : 'src/assets/icons/demo-atlas.png' });
+        atlas.use('mizar-demo-atlas').loader(resolve(root, 'toolchains/taro/demo-atlas-loader.mjs'));
+      }
       imageRule.set('generator', { ...imageRule.get('generator'), filename: (data: { filename: string; module?: unknown }) => imageNaming.filename(data) });
       chain.plugin('mizar-image-naming').use(imageNaming);
       // Taro's default image filename is source-relative, even when only a
@@ -218,6 +227,12 @@ export default defineConfig({
         // Stable short IDs for incremental watch; no API/property renaming.
         chain.optimization.set('moduleIds', 'deterministic');
         chain.optimization.set('mangleExports', 'deterministic');
+      }
+      if (!alipay && modules.plan.enabled.lunar) {
+        chain.module.rule('mizar-wechat-lunar').test(/[/\\]lunar-lookup\.ts$/)
+          .include.add(resolve(root, 'packages/core/src')).end()
+          .enforce('pre').use('mizar-wechat-lunar')
+          .loader(resolve(root, 'toolchains/taro/lunar-snapshot-loader.mjs'));
       }
       // Lossless literal encoding, not region removal or an async API change.
       // App/H5 retain the original attributed source snapshot unchanged.

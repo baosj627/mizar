@@ -34,7 +34,7 @@ withDefaults(defineProps<{ tone?: 'dark' | 'light'; dock?: boolean; variant?: 'l
 .mz-material-live-rim { @include live.rim; }
 .mz-material-capsule-light { @include capsule.field; }
 .mz-material-surface { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-.mz-material-clipped { border-radius: 999px; overflow: hidden; }
+.mz-material-clipped { border-radius: 1998rpx; overflow: hidden; }
 .mz-material-fallback {
   /* #ifdef APP-ANDROID || APP-HARMONY */
   background-color: rgba(58, 64, 74, .75);

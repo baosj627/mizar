@@ -2,6 +2,7 @@
 import { computed } from '@mizar/vue';
 import { MzView, MzText } from '@mizar/ui-platform';
 import type { PaneFrame } from './pane-layout.ts';
+import { paneResponsiveStyle } from './pane-units.ts';
 
 const props = withDefaults(defineProps<{ frame: PaneFrame; trailingBleed?: number; part?: 'background' | 'foreground'; title?: string; hint?: string }>(), {
   title: '内容预览', hint: '在左侧选择内容，即可在这里查看'
@@ -14,7 +15,9 @@ const backgroundBounds = computed(() => ({
 }));
 const bounds = computed(() => ({
   ...backgroundBounds.value,
-  ...(bleed.value ? { paddingRight: `${20 + bleed.value}px` } : {})
+  // 预览插画只参考内容栏，不计入另一栏和 Dock；宽屏保持原设计上限。
+  ...paneResponsiveStyle(props.frame.width, 375),
+  paddingLeft: '20px', paddingRight: `${20 + bleed.value}px`,
 }));
 </script>
 
@@ -40,7 +43,7 @@ const bounds = computed(() => ({
 <style lang="scss">
 .mz-pane-companion {
   position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  box-sizing: border-box; padding: 0 20px; overflow: hidden; pointer-events: none;
+  box-sizing: border-box; overflow: hidden; pointer-events: none;
 }
 .mz-pane-companion__background {
   position: absolute; pointer-events: none;
@@ -52,22 +55,22 @@ const bounds = computed(() => ({
   background-color: #f7f6f5; background-image: linear-gradient(155deg, #f8f2ed 0%, #f8f7f6 51%, #f3f4f6 100%);
   /* #endif */
 }
-.mz-pane-companion__art { position: relative; width: 106px; height: 83px; margin-bottom: 15px; }
+.mz-pane-companion__art { position: relative; width: 212rpx; height: 166rpx; margin-bottom: 30rpx; }
 .mz-pane-companion__back {
-  position: absolute; left: 7px; top: 8px; width: 78px; height: 53px; transform: rotate(-10deg);
-  border-radius: 10px; background-color: #e9ded8; border: 1px solid #e1d4ce;
+  position: absolute; left: 14rpx; top: 16rpx; width: 156rpx; height: 106rpx; transform: rotate(-10deg);
+  border-radius: 20rpx; background-color: #e9ded8; border: 1px solid #e1d4ce;
 }
 .mz-pane-companion__sheet {
-  position: absolute; left: 20px; top: 22px; width: 78px; height: 54px; display: flex; flex-direction: row;
-  box-sizing: border-box; overflow: hidden; border-radius: 10px; border: 1px solid #d6cac3; background-color: #fffdfa;
+  position: absolute; left: 40rpx; top: 44rpx; width: 156rpx; height: 108rpx; display: flex; flex-direction: row;
+  box-sizing: border-box; overflow: hidden; border-radius: 20rpx; border: 1px solid #d6cac3; background-color: #fffdfa;
 }
 .mz-pane-companion__sidebar {
-  width: 24px; height: 100%; align-items: center; background-color: #f6efea; border-right: 1px solid #e7ddd6;
+  width: 48rpx; height: 100%; align-items: center; background-color: #f6efea; border-right: 1px solid #e7ddd6;
 }
-.mz-pane-companion__selection { width: 13px; height: 4px; margin-top: 13px; border-radius: 2px; background-color: #cfb3a5; }
-.mz-pane-companion__copy { display: flex; flex-direction: column; padding: 13px 0 0 8px; }
-.mz-pane-companion__line { width: 29px; height: 4px; border-radius: 2px; background-color: #dcd5cf; }
-.mz-pane-companion__line--short { width: 19px; margin-top: 6px; background-color: #ebe6e1; }
-.mz-pane-companion__title { text-align: center; font-size: 17px; line-height: 25px; font-weight: 600; color: #5d554f; }
-.mz-pane-companion__hint { margin-top: 6px; text-align: center; font-size: 13px; line-height: 20px; color: #716b67; }
+.mz-pane-companion__selection { width: 26rpx; height: 8rpx; margin-top: 26rpx; border-radius: 4rpx; background-color: #cfb3a5; }
+.mz-pane-companion__copy { display: flex; flex-direction: column; padding: 26rpx 0 0 16rpx; }
+.mz-pane-companion__line { width: 58rpx; height: 8rpx; border-radius: 4rpx; background-color: #dcd5cf; }
+.mz-pane-companion__line--short { width: 38rpx; margin-top: 12rpx; background-color: #ebe6e1; }
+.mz-pane-companion__title { text-align: center; font-size: 34rpx; line-height: 50rpx; font-weight: 600; color: #5d554f; }
+.mz-pane-companion__hint { margin-top: 12rpx; text-align: center; font-size: 26rpx; line-height: 40rpx; color: #716b67; }
 </style>

@@ -36,7 +36,7 @@ function scanlines(width, height, depth, color, interlace) {
   return { bytes: Number(bytes), rows };
 }
 
-function parse(input) {
+export function parsePng(input) {
   if (input.length > PNG_MAX_INPUT_BYTES) throw limited();
   if (input.length < 8 || !input.subarray(0, 8).equals(SIGNATURE)) throw invalid();
   const chunks = [];
@@ -81,7 +81,7 @@ function parse(input) {
   return { chunks, layout, idatBytes, idatEncodedBytes, animated };
 }
 
-function chunk(type, data) {
+export function pngChunk(type, data) {
   const bytes = Buffer.alloc(data.length + 12);
   bytes.writeUInt32BE(data.length, 0); bytes.write(type, 4, 'ascii'); data.copy(bytes, 8);
   bytes.writeUInt32BE(crc32(bytes.subarray(4, bytes.length - 4)), bytes.length - 4);
@@ -95,7 +95,7 @@ export async function recompressPngLosslessly(input) {
   if (!Buffer.isBuffer(input)) throw new TypeError('PNG input must be a Buffer');
   const unchanged = reason => ({ bytes: input, changed: false, reason, savedBytes: 0 });
   let png;
-  try { png = parse(input); }
+  try { png = parsePng(input); }
   catch (error) { return unchanged(error.reason || 'invalid-png'); }
   // Do not change animation framing, sequence numbers or its default image.
   if (png.animated) return unchanged('animated');
@@ -122,7 +122,7 @@ export async function recompressPngLosslessly(input) {
   let replaced = false;
   for (const item of png.chunks) {
     if (item.type !== 'IDAT') output.push(item.raw);
-    else if (!replaced) { output.push(chunk('IDAT', compressed)); replaced = true; }
+    else if (!replaced) { output.push(pngChunk('IDAT', compressed)); replaced = true; }
   }
   const bytes = Buffer.concat(output);
   if (bytes.length >= input.length) return unchanged('not-smaller');
