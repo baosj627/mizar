@@ -1,6 +1,6 @@
 // Only the freshly built public web site belongs in the Pages artifact.
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const root = '_site';
 const extensions = /\.(?:html|css|js|json|bundle|ttf|woff2?|svg|png|jpe?g|webp|md|txt|wasm|tflite|pdf)$/i;
@@ -18,6 +18,16 @@ for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) 
   if (!item.isFile() || !extensions.test(item.name) || /^(state|credentials|secrets|google-services|agconnect-services)\.json$/i.test(item.name)) {
     throw Error('Unexpected artifact file; review the site locally');
   }
-  const content = readFileSync(path, 'utf8');
+  const file = relative(root, path).replaceAll('\\', '/');
+  if (file.startsWith('docs/') && !/^docs\/(?:(?:[a-z0-9-]+\/)*index\.html|404\.html|search-index\.json|assets\/(?:client\.js|(?:styles|theme)\.css|mizar-mark\.png)|preview\/(?:[\w-]+\.(?:js|css)|favicon\.png|stories\.json|main\.web\.bundle|(?:assets|web-core|licenses)\/.+))$/.test(file)) {
+    throw Error('Unexpected file in the documentation build');
+  }
+  let content = readFileSync(path, 'utf8');
+  if (/^docs\/(?:guide\/[a-z0-9-]+\/index\.html|search-index\.json)$/.test(file)) {
+    // Literal examples in the setup guide; keep all other checks, including H5, unchanged.
+    content = content.replaceAll('/Users/你的用户名/Library/Android/sdk', '[mac-sdk]')
+      .replaceAll('C:/Users/你的用户名/AppData/Local/Android/Sdk', '[win-sdk]')
+      .replaceAll('http://127.0.0.1:4311/', '[dev-server]');
+  }
   if (privateData.some(rule => rule.test(content))) throw Error('Potential private data; review the site locally');
 }

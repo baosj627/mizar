@@ -4,7 +4,7 @@
 
 ## 在线体验
 
-**[打开 Mizar · 开阳 H5 体验版](https://baosj627.github.io/mizar/)** · [下载 Android 体验版和 DevTools 插件](https://github.com/baosj627/mizar/releases/latest)
+**[打开 Mizar · 开阳 H5 体验版](https://baosj627.github.io/mizar/)** · [开发教程与 API 文档](https://baosj627.github.io/mizar/docs/) · [下载 Android 体验版](https://github.com/baosj627/mizar/releases/latest) · [在插件市场安装 DevTools](https://plugins.jetbrains.com/plugin/37653-mizar-devtools)
 
 手机扫码即可体验，无需安装。点击「开始体验」查看组件示例，切到「功能」试用浏览器支持的能力。
 
@@ -47,7 +47,9 @@ App 可将 `android` 换为 `ios` 或 `harmony`。页面服务与原生安装包
 
 ## WebStorm 和 IntelliJ IDEA
 
-从 [Releases](https://github.com/baosj627/mizar/releases) 下载 Mizar DevTools 插件 ZIP，在 IDE 的「设置 → 插件 → 从磁盘安装插件」中选择 ZIP。新建项目时可以单选或多选目标，之后可在 Mizar 面板中增加平台。
+在 WebStorm 或 IntelliJ IDEA 的「设置 → 插件 → Marketplace（插件市场）」中搜索 **Mizar DevTools**，确认发布者为 **Mizar**，点击「安装」，按提示重启 IDE。也可直接查看 [JetBrains Marketplace 插件页](https://plugins.jetbrains.com/plugin/37653-mizar-devtools)。
+
+1.2.1 支持 2025.1–2026.3（251–263.*）。启用内置 Git 插件后，可从「新建项目 → Mizar」选择一个或多个平台，也可以在已有项目中增加平台。详见 [DevTools 使用教程](https://baosj627.github.io/mizar/docs/guide/devtools/)。
 
 ## 本地配置
 
