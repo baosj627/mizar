@@ -9,10 +9,22 @@ const enabled = ref(true), rating = ref(3);
 const windowInfo = useWindowInfo();
 const compact = computed(() => (windowInfo.value?.windowWidth || 390) <= 375);
 const recentItems = computed(() => props.recent.slice(0, 3).map(id => capabilities.find(item => item.id === id)!).filter(Boolean));
+async function openDocs(url: string) {
+  try {
+    await mz.openURL({ url });
+  } catch (error) {
+    if (error instanceof MizarError && error.code === 'CANCELLED') return;
+    await mz.showToast({ title: '无法打开教程，请允许浏览器打开新窗口' });
+  }
+}
 </script>
 <template>
   <MzView class="home-panel" :class="{ 'home-panel--compact': compact }">
-    <MzView class="home-nav"><MzImage :src="mark" alt="Mizar" class="home-brand__mark" /><MzText class="home-brand__name">Mizar 开阳</MzText></MzView>
+    <MzView class="home-nav">
+      <MzImage :src="mark" alt="Mizar" class="home-brand__mark" />
+      <MzText class="home-brand__name">Mizar 开阳</MzText>
+      <MzLink class="home-docs" href="https://baosj627.github.io/mizar/docs/" text="开发教程" :underline="false" @activate="openDocs" />
+    </MzView>
     <MzView class="home-hero">
       <MzView class="home-hero__lead"><MzView class="home-hero__copy"><MzText class="home-hero__title">把想法，</MzText><MzText class="home-hero__title home-hero__title--coral">做成应用。</MzText></MzView><MzImage :src="sculpture" alt="" mode="aspectFit" class="home-hero__art" /></MzView>
       <MzText class="home-hero__subtitle">从一个喜欢的组件开始</MzText>
@@ -51,7 +63,8 @@ const recentItems = computed(() => props.recent.slice(0, 3).map(id => capabiliti
 .home-panel{display:flex;flex-direction:column;width:100%;max-width:1120rpx;align-self:center;box-sizing:border-box;padding:0 40rpx 44rpx;}
 .home-nav{display:flex;flex-direction:row;align-items:center;min-height:104rpx;}
 .home-brand__mark{width:72rpx;height:46rpx;margin-right:16rpx;}
-.home-brand__name{font-size:34rpx;line-height:52rpx;font-weight:700;color:theme.$color-text;}
+.home-brand__name{flex:1;font-size:34rpx;line-height:52rpx;font-weight:700;color:theme.$color-text;}
+.home-docs.mz-link{font-size:26rpx;line-height:88rpx;font-weight:600;}
 .home-hero{display:flex;flex-direction:column;margin-top:12rpx;}
 .home-hero__lead{position:relative;display:flex;flex-direction:row;min-height:168rpx;}
 .home-hero__copy{display:flex;flex-direction:column;flex:1;padding-right:212rpx;padding-top:4rpx;}
