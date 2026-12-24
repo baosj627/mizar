@@ -9,9 +9,15 @@ import { archiveArtifact } from '../scripts/native-artifact.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const environment = { MIZAR_DEVECO_HOME: '/test/DevEco/Contents' };
 
-test('one native project per platform produces both products with distinct identities', async () => {
-  const { profiles } = JSON.parse(await readFile(resolve(root, 'mizar.workspace.json'), 'utf8'));
+test('one native project per platform produces both products with distinct identities', async t => {
+  const root = await mkdtemp(resolve(tmpdir(), 'mizar-workspace-plan-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const manifest = await readFile(new URL('../mizar.workspace.json', import.meta.url), 'utf8');
+  await writeFile(resolve(root, 'mizar.workspace.json'), manifest);
+  const { hosts, profiles } = JSON.parse(manifest);
   for (const platform of ['android', 'ios', 'harmony']) {
+    assert.equal(hosts[platform], `hosts/${platform}`);
+    await mkdir(resolve(root, hosts[platform]), { recursive: true });
     const app = createNativePlan({ root, platform, profile: 'app', environment });
     const explorer = createNativePlan({ root, platform, profile: 'explorer', environment });
     assert.equal(app.cwd, explorer.cwd);

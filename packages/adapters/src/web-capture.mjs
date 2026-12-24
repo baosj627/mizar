@@ -132,7 +132,8 @@ export function createWebCaptureRuntime(browser, hooks) {
     const maxDuration = recordingVideo ? input.maxDuration ?? 10 : undefined;
     if (maxDuration !== undefined && (!Number.isInteger(maxDuration) || maxDuration < 3 || maxDuration > 60) || input.maxDuration !== undefined && (!recordingVideo || typeof input.maxDuration !== 'number')) throw error('INVALID_ARGUMENT', 'maxDuration requires camera video and integer 3..60 seconds');
     if (sessions.has(browser) || hooks.busy()) throw error('RESOURCE_EXHAUSTED', 'A media picker or scanner is already open');
-    const videoBudget = input.maxVideoBytes ?? VIDEO_CAPTURE_BYTES;
+    // 仅扫码构建会裁掉 web-video，非录制流程不能读取它的默认限额。
+    const videoBudget = recordingVideo ? input.maxVideoBytes ?? VIDEO_CAPTURE_BYTES : undefined;
     if (input.maxVideoBytes !== undefined && (!recordingVideo || !Number.isSafeInteger(videoBudget) || videoBudget < 1 || videoBudget > 100 * 1024 * 1024)) throw error('INVALID_ARGUMENT','Invalid video byte budget');
     let reservation = recordingVideo ? hooks.reserve?.(videoBudget) : undefined;
     const token = {}; sessions.set(browser, token); hooks.setBusy(true);

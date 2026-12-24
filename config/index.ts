@@ -219,6 +219,12 @@ export default defineConfig({
         chain.optimization.set('moduleIds', 'deterministic');
         chain.optimization.set('mangleExports', 'deterministic');
       }
+      if (!alipay && modules.plan.enabled.lunar) {
+        chain.module.rule('mizar-wechat-lunar').test(/[/\\]lunar-lookup\.ts$/)
+          .include.add(resolve(root, 'packages/core/src')).end()
+          .enforce('pre').use('mizar-wechat-lunar')
+          .loader(resolve(root, 'toolchains/taro/lunar-snapshot-loader.mjs'));
+      }
       // Lossless literal encoding, not region removal or an async API change.
       // App/H5 retain the original attributed source snapshot unchanged.
       chain.module.rule('mizar-region-snapshot').test(/region-data\/(?:area|city)\.ts$/)

@@ -122,7 +122,7 @@ provideConsumedSafeArea(() => safeAreaConsumed.value);
 .mz-navbar__row--measured .mz-navbar__side { height: 100%; max-width: 30%; align-items: center; }
 .mz-navbar__row--measured .mz-navbar__center { height: 100%; padding: 0; justify-content: center; overflow: hidden; }
 .mz-navbar__row--measured .mz-navbar__title { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.mz-navbar__row--measured .mz-navbar__back, .mz-navbar__row--measured .mz-navbar__action { min-height: 44px; height: 100%; max-height: 100%; padding-top: 0; padding-bottom: 0; }
+.mz-navbar__row--measured .mz-navbar__back, .mz-navbar__row--measured .mz-navbar__action { min-height: 44px; /* mz-rpx: physical touch minimum */ height: 100%; max-height: 100%; padding-top: 0; padding-bottom: 0; }
 .mz-navbar__side { display: flex; flex-direction: row; width: 152rpx; flex-shrink: 0; }
 .mz-navbar__side--right { justify-content: flex-end; }
 .mz-navbar__center { display: flex; flex-direction: column; flex: 1; min-width: 0; align-items: center; padding: 12rpx 0; }

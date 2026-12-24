@@ -64,5 +64,5 @@ const emit = defineEmits<{ select: [action: TrailingDockAction] }>();
 .mz-dock { position: absolute; z-index: layers.$floating; display: flex; flex-direction: column; align-items: center; }
 .mz-dock__panel { @include capsule.panel; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 .mz-dock__space { flex: 1; min-height: 0; align-items: center; justify-content: center; }
-.mz-dock__rule { width: 30px; height: 1px; background-color: rgba(95, 64, 66, .14); pointer-events: none; }
+.mz-dock__rule { width: capsule.metric(30); height: 1px; /* mz-rpx: physical hairline */ background-color: rgba(95, 64, 66, .14); pointer-events: none; }
 </style>

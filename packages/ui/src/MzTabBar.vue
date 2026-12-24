@@ -109,26 +109,26 @@ function accessibilityLabel(item: MzTabBarItem) {
 <style lang="scss">
 @use './dock-capsule-light' as capsule;
 .mz-tab-bar--dock { @include capsule.elevation; position: relative; flex-direction: column; min-height: 0; align-items: center; background-color: transparent; }
-.mz-tab-bar--dock .mz-tab-bar__item { position: relative; flex: none; min-height: 0; border-radius: 23px; }
-.mz-tab-bar--dock .mz-tab-bar__dock-selection { position: absolute; left: 1px; right: 1px; height: 52px; border-radius: 24px; background-color: rgba(38, 42, 51, .10); }
-.mz-tab-bar--dock .mz-tab-bar__icon-wrap { width: 35px; height: 35px; }
-.mz-tab-bar--dock .mz-tab-bar__icon { width: 35px; height: 35px; }
-.mz-tab-bar--dock .mz-tab-bar__label { width: 100%; margin-top: 2px; font-size: 11.5px; line-height: 15px; text-align: center; text-overflow: ellipsis; color: #393c43; }
+.mz-tab-bar--dock .mz-tab-bar__item { position: relative; flex: none; min-height: 0; border-radius: capsule.metric(23); }
+.mz-tab-bar--dock .mz-tab-bar__dock-selection { position: absolute; left: capsule.metric(1); right: capsule.metric(1); height: capsule.metric(52); border-radius: capsule.metric(24); background-color: rgba(38, 42, 51, .10); }
+.mz-tab-bar--dock .mz-tab-bar__icon-wrap { width: capsule.metric(35); height: capsule.metric(35); }
+.mz-tab-bar--dock .mz-tab-bar__icon { width: capsule.metric(35); height: capsule.metric(35); }
+.mz-tab-bar--dock .mz-tab-bar__label { width: 100%; margin-top: capsule.metric(2); font-size: capsule.metric(11.5); line-height: capsule.metric(15); text-align: center; text-overflow: ellipsis; color: #393c43; }
 .mz-tab-bar--dock .mz-tab-bar__item--active .mz-tab-bar__icon-wrap { background-color: transparent; }
 .mz-tab-bar--dock .mz-tab-bar__item--active .mz-tab-bar__label { color: #15171c; font-weight: 600; }
-.mz-tab-bar--dock .mz-tab-bar__badge { top: 0; right: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; }
-.mz-tab-bar--dock .mz-tab-bar__badge-label { font-size: 10px; line-height: 15px; }
-.mz-tab-bar--dock .mz-tab-bar__badge--dot { right: 0; width: 7px; min-width: 7px; height: 7px; padding: 0; }
+.mz-tab-bar--dock .mz-tab-bar__badge { top: 0; right: capsule.metric(-5); min-width: capsule.metric(15); height: capsule.metric(15); padding: 0 capsule.metric(3); border-radius: capsule.metric(8); }
+.mz-tab-bar--dock .mz-tab-bar__badge-label { font-size: capsule.metric(10); line-height: capsule.metric(15); }
+.mz-tab-bar--dock .mz-tab-bar__badge--dot { right: 0; width: capsule.metric(7); min-width: capsule.metric(7); height: capsule.metric(7); padding: 0; }
 .mz-tab-bar--panel { @include capsule.panel; }
 .mz-tab-bar--joined { box-shadow: none; }
 .mz-tab-bar--panel, .mz-tab-bar--joined, .mz-tab-bar--split {
   .mz-tab-bar__dock-selection {
-    border-radius: 18px;
+    border-radius: capsule.metric(18);
     background-color: #ffebe8;
     background-image: linear-gradient(135deg, #ffe4e0 0%, #fff1ee 100%);
   }
-  .mz-tab-bar__icon-wrap, .mz-tab-bar__icon { width: 31px; height: 31px; }
-  .mz-tab-bar__label { margin-top: 1px; font-size: 12px; line-height: 16px; color: #64616a; }
+  .mz-tab-bar__icon-wrap, .mz-tab-bar__icon { width: capsule.metric(31); height: capsule.metric(31); }
+  .mz-tab-bar__label { margin-top: capsule.metric(1); font-size: capsule.metric(12); line-height: capsule.metric(16); color: #64616a; }
   .mz-tab-bar__item--active .mz-tab-bar__label { color: #cf3439; }
 }
 </style>

@@ -53,23 +53,23 @@ function select(action: TrailingDockAction) {
 <style lang="scss">
 @use './dock-capsule-light' as capsule;
 .mz-trailing-toolbar { @include capsule.elevation; position: relative; display: flex; flex-direction: column; align-items: stretch; flex-shrink: 0; box-sizing: border-box; }
-.mz-trailing-toolbar__action { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 999px; }
-.mz-trailing-toolbar__chevron { position: relative; width: 32px; height: 32px; }
-.mz-trailing-toolbar__symbol { width: 32px; height: 32px; flex-shrink: 0; }
-.mz-trailing-toolbar__stroke { position: absolute; left: 7px; width: 18px; height: 2.8px; border-radius: 1.4px; background-color: #202329; }
-.mz-trailing-toolbar__stroke--up { top: 9.2px; transform: rotate(-45deg); }
-.mz-trailing-toolbar__stroke--down { bottom: 9.2px; transform: rotate(45deg); }
+.mz-trailing-toolbar__action { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: capsule.metric(999); }
+.mz-trailing-toolbar__chevron { position: relative; width: capsule.metric(32); height: capsule.metric(32); }
+.mz-trailing-toolbar__symbol { width: capsule.metric(32); height: capsule.metric(32); flex-shrink: 0; }
+.mz-trailing-toolbar__stroke { position: absolute; left: capsule.metric(7); width: capsule.metric(18); height: capsule.metric(2.8); border-radius: capsule.metric(1.4); background-color: #202329; }
+.mz-trailing-toolbar__stroke--up { top: capsule.metric(9.2); transform: rotate(-45deg); }
+.mz-trailing-toolbar__stroke--down { bottom: capsule.metric(9.2); transform: rotate(45deg); }
 .mz-trailing-toolbar__action:active { background-color: rgba(31, 35, 44, .10); }
 .mz-trailing-toolbar--panel { @include capsule.panel; }
 .mz-trailing-toolbar--joined { box-shadow: none; }
 // 分离式工具图标为 28px，返回箭头的可见高度从约 26px 收到 20px，不缩小点击区。
 .mz-trailing-toolbar--split .mz-trailing-toolbar__chevron { transform: scale(.76); }
 .mz-trailing-toolbar--panel, .mz-trailing-toolbar--joined, .mz-trailing-toolbar--split {
-  .mz-trailing-toolbar__symbol { width: 28px; height: 28px; }
+  .mz-trailing-toolbar__symbol { width: capsule.metric(28); height: capsule.metric(28); }
   .mz-trailing-toolbar__stroke { background-color: #47434a; }
   .mz-trailing-toolbar__action:active { background-color: rgba(255, 85, 89, .10); }
 }
 .mz-trailing-toolbar__action--disabled { opacity: .42; }
-.mz-trailing-toolbar__badge { position: absolute; right: 2px; top: 3px; display: flex; align-items: center; justify-content: center; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background-color: #df3542; }
-.mz-trailing-toolbar__badge-text { font-size: 10px; line-height: 14px; color: #fff; }
+.mz-trailing-toolbar__badge { position: absolute; right: capsule.metric(2); top: capsule.metric(3); display: flex; align-items: center; justify-content: center; min-width: capsule.metric(15); height: capsule.metric(15); padding: 0 capsule.metric(3); box-sizing: border-box; border-radius: capsule.metric(8); background-color: #df3542; }
+.mz-trailing-toolbar__badge-text { font-size: capsule.metric(10); line-height: capsule.metric(14); color: #fff; }
 </style>

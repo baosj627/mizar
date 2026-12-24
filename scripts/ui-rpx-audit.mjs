@@ -28,6 +28,9 @@ export function remainingCssPixels(source) {
     const value = Number(match[1]), property = propertyAt(masked, match.index);
     const allowed = value === 0 || value === 1 && /^border(?:-(?:top|right|bottom|left|width))?$/.test(property)
       || value === 1 && /^(?:width|height)$/.test(property) && /^1px;\s*\/\* mz-rpx: physical hairline \*\//.test(source.slice(match.index))
+      || property === 'min-height' && /^44px;\s*\/\* mz-rpx: physical touch minimum \*\//.test(source.slice(match.index))
+      || property === '$dock-unit' && /^1px;\s*\/\* mz-rpx: logical dock unit \*\//.test(source.slice(match.index))
+      || /var\(--mz-rf?,\s*$/.test(masked.slice(0, match.index)) && /^0\.5px\)/.test(masked.slice(match.index))
       || property === 'max-width' && value >= 300 && /mz-rpx: physical maximum/.test(source.slice(match.index, match.index + 100));
     return { value, property, offset: match.index, allowed };
   });
@@ -38,7 +41,7 @@ export function migrateCssPixels(source) {
   for (const item of dimensions.reverse()) {
     const literal = source.slice(item.offset).match(/^-?(?:\d+(?:\.\d+)?|\.\d+)px/)?.[0];
     if (!literal) throw new Error('Unrecognized CSS dimension at ' + item.offset);
-    if (item.value === 0 || item.value === 1 && /^border(?:-(?:top|right|bottom|left|width))?$/.test(item.property)) continue;
+    if (item.allowed) continue;
     const replacement = item.property === 'max-width' && item.value >= 300
       ? literal + (source.slice(item.offset, item.offset + 100).includes('mz-rpx: physical maximum') ? '' : ' /* mz-rpx: physical maximum */')
       : Number((item.value * 2).toFixed(6)) + 'rpx';

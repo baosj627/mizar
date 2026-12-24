@@ -70,7 +70,15 @@ function prepare(record: RootLease) {
       const property = axis === 'top' ? 'scrollTop' : 'scrollLeft';
       const field = alias[property];
       if (typeof field !== 'string') continue;
-      const explicit = original.filter(payload => typeof payload.path === 'string' && [field, property, 'scroll-' + axis].some(key => canonical(payload.path) === path + '.' + key)).at(-1);
+      const paths = [field, property, 'scroll-' + axis].map(key => path + '.' + key);
+      let explicit: Payload | undefined;
+      for (let i = original.length - 1; i >= 0; i--) {
+        const payload = original[i];
+        if (typeof payload.path === 'string' && paths.includes(canonical(payload.path))) {
+          explicit = payload;
+          break;
+        }
+      }
       // 已有数值命令优先；只有显式清除才可用当前位置替换其原路径，不能新增滚动命令。
       const requested = explicit && nativeCommand(explicit.value);
       if (requested !== undefined) {
