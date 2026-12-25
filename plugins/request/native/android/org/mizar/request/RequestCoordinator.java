@@ -33,7 +33,7 @@ public final class RequestCoordinator implements AutoCloseable {
         public final Map<String, String> headers;
         public final long timeout;
         public final boolean replaySafe, stream;
-        public final boolean binaryResponse, managedCookies;
+        public final boolean binaryResponse, managedCookies, conservativeTransport;
         public final byte[] binaryBody;
         public final long cookieGeneration;
         public final int maximumBytes;
@@ -49,6 +49,9 @@ public final class RequestCoordinator implements AutoCloseable {
             this(requestId, url, method, headers, body, timeout, replaySafe, stream, maximumBytes, null, false, false, 0);
         }
         public Options(String requestId, String url, String method, Map<String, String> headers, String body, long timeout, boolean replaySafe, boolean stream, int maximumBytes, byte[] binaryBody, boolean binaryResponse, boolean managedCookies, long cookieGeneration) {
+            this(requestId, url, method, headers, body, timeout, replaySafe, stream, maximumBytes, binaryBody, binaryResponse, managedCookies, cookieGeneration, false);
+        }
+        public Options(String requestId, String url, String method, Map<String, String> headers, String body, long timeout, boolean replaySafe, boolean stream, int maximumBytes, byte[] binaryBody, boolean binaryResponse, boolean managedCookies, long cookieGeneration, boolean conservativeTransport) {
             if (requestId == null || requestId.isEmpty() || requestId.length() > 128 || timeout < 0 || timeout > Integer.MAX_VALUE) {
                 throw new IllegalArgumentException("Invalid request identity or timeout.");
             }
@@ -76,6 +79,8 @@ public final class RequestCoordinator implements AutoCloseable {
             this.timeout = timeout;
             if (maximumBytes < 1 || maximumBytes > MAX_RESPONSE_BYTES) throw new IllegalArgumentException("Invalid response byte limit.");
             this.replaySafe = replaySafe; this.stream = stream; this.maximumBytes = maximumBytes;
+            // 桥上传来的是建议，不是重放许可；在原生端再次收窄到普通 HTTPS 只读查询。
+            this.conservativeTransport = conservativeTransport && isPlainHttpsRead();
         }
 
         /** Never forward credentials to another origin or replay writes after a redirect. */
@@ -87,10 +92,13 @@ public final class RequestCoordinator implements AutoCloseable {
                         uri.getHost().equalsIgnoreCase(redirected.getHost()) && effectivePort(uri) == effectivePort(redirected);
             } catch (RuntimeException error) { return false; }
         }
-        // 仅显式只读、带短时限的普通请求使用短空闲池。历史 GET 也可能有写入副作用。
-        boolean isShortRead() {
+        boolean isPlainHttpsRead() {
             return replaySafe && !stream && !managedCookies && !binaryResponse && body == null && binaryBody == null
-                    && ("GET".equals(method) || "HEAD".equals(method)) && timeout > 0 && timeout <= 10_000;
+                    && "https".equalsIgnoreCase(uri.getScheme())
+                    && ("GET".equals(method) || "HEAD".equals(method));
+        }
+        boolean isShortRead() {
+            return !conservativeTransport && isPlainHttpsRead() && timeout > 0 && timeout <= 10_000;
         }
         private static int effectivePort(URI value) {
             return value.getPort() >= 0 ? value.getPort() : ("https".equalsIgnoreCase(value.getScheme()) ? 443 : 80);
@@ -232,7 +240,9 @@ public final class RequestCoordinator implements AutoCloseable {
         }
         private Map<String, Object> metadata() {
             Map<String, Object> data = new LinkedHashMap<>(); data.put("statusCode", status); data.put("headers", new LinkedHashMap<>(headers));
-            Map<String, Object> metadata = new LinkedHashMap<>(); metadata.put("backend", "cronet"); metadata.put("protocol", protocol); data.put("transport", metadata); return data;
+            Map<String, Object> metadata = new LinkedHashMap<>(); metadata.put("backend", "cronet"); metadata.put("protocol", protocol);
+            if (options.conservativeTransport) metadata.put("conservative", true);
+            data.put("transport", metadata); return data;
         }
         @Override public void failed(String code) {
             String normalized = code != null && code.matches("INVALID_ARGUMENT|NETWORK_ERROR|TIMEOUT|CANCELLED|RESOURCE_EXHAUSTED|UNSUPPORTED") ? code : "NETWORK_ERROR";

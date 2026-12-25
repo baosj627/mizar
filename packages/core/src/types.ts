@@ -210,7 +210,13 @@ export interface RequestResponse<T = unknown> {
   statusCode: number;
   headers: Record<string, string>;
   /** Native observation, not an HTTP/3 guarantee. Absent on browser/mini-program transports. */
-  transport?: { backend: 'cronet' | 'urlsession' | 'harmony-http'; protocol: string | null };
+  transport?: {
+    backend: 'cronet' | 'urlsession' | 'harmony-http'; protocol: string | null;
+    /** 原生实际采用的保守策略、显式切换及可用的建连计时；不推断 SDK 内部竞速。 */
+    conservative?: true; fallbackUsed?: true; connectMs?: number;
+    /** 非缓存的原生传输耗时；使用 createRequestClient 重试时含等待时间。 */
+    elapsedMs?: number; attempts?: number;
+  };
 }
 export interface SafeAreaInsets { top: number; right: number; bottom: number; left: number }
 /** Physical obstruction in logical window coordinates; right/bottom are absolute edges. */

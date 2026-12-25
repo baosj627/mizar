@@ -123,6 +123,16 @@ static BOOL MizarCookieKeys(NSDictionary *value, NSArray *allowed) { if (![value
 }
 @end
 
+// 仅在 stateQueue 上操作。旧会话退役时不取消仍在运行的其他任务。
+@interface MizarRequestPool : NSObject
+@property(nonatomic, strong) NSURLSession *session;
+@property(nonatomic, assign) NSUInteger active;
+@property(nonatomic, assign) uint64_t idleSince;
+@property(nonatomic, assign) BOOL failed;
+@end
+@implementation MizarRequestPool
+@end
+
 @interface MizarURLSessionPendingRequest : NSObject
 @property(nonatomic, copy) NSString *identifier;
 @property(nonatomic, strong) NSURL *originalURL;
@@ -133,10 +143,15 @@ static BOOL MizarCookieKeys(NSDictionary *value, NSArray *allowed) { if (![value
 @property(nonatomic, strong) dispatch_source_t deadline;
 @property(nonatomic, copy) void (^reply)(NSDictionary *result);
 @property(nonatomic, copy) NSString *protocolName;
+@property(nonatomic, strong) NSNumber *connectMs;
+@property(nonatomic, strong) MizarRequestPool *pool;
+@property(nonatomic, strong) NSURLSession *ownerSession;
 @property(nonatomic, assign) NSUInteger redirects;
 @property(nonatomic, assign) BOOL replaySafe;
 @property(nonatomic, assign) BOOL streaming;
-@property(nonatomic, assign) BOOL shortRead;
+@property(nonatomic, assign) BOOL conservative;
+@property(nonatomic, assign) BOOL ordinaryRead;
+@property(nonatomic, assign) BOOL deadlineExceeded;
 @property(nonatomic, assign) BOOL binary, managedCookies;
 @property(nonatomic, assign) NSUInteger cookieGeneration;
 @property(nonatomic, assign) NSUInteger maximum, received, sequence;
@@ -154,12 +169,9 @@ static BOOL MizarCookieKeys(NSDictionary *value, NSArray *allowed) { if (![value
 
 @interface MizarURLSessionRequestEngine ()
 @property(nonatomic, strong) dispatch_queue_t stateQueue;
-@property(nonatomic, strong) NSURLSession *session;
-@property(nonatomic, assign) uint64_t regularIdleSince;
-@property(nonatomic, strong) NSURLSession *shortSession;
-@property(nonatomic, assign) uint64_t shortIdleSince;
-@property(nonatomic, assign) NSUInteger shortActive;
-@property(nonatomic, assign) BOOL retireShortWhenIdle;
+@property(nonatomic, strong) NSURLSessionConfiguration *configuration;
+@property(nonatomic, strong) NSOperationQueue *delegateQueue;
+@property(nonatomic, strong) MizarRequestPool *regularPool, *shortPool, *conservativePool;
 @property(nonatomic, strong) MizarURLSessionRequestDelegate *delegate;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, MizarURLSessionPendingRequest *> *requests;
 @property(nonatomic, strong) NSMapTable<NSURLSessionTask *, MizarURLSessionPendingRequest *> *tasks;
@@ -234,59 +246,46 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     configuration.timeoutIntervalForRequest = 60.0;
     configuration.timeoutIntervalForResource = 120.0;
     configuration.HTTPMaximumConnectionsPerHost = 6;
-    _session = [NSURLSession sessionWithConfiguration:configuration delegate:_delegate delegateQueue:delegateQueue];
+    _configuration = configuration;
+    _delegateQueue = delegateQueue;
+    _regularPool = [MizarRequestPool new];
+    _shortPool = [MizarRequestPool new];
+    _conservativePool = [MizarRequestPool new];
+    _regularPool.session = [NSURLSession sessionWithConfiguration:configuration delegate:_delegate delegateQueue:delegateQueue];
   }
   return self;
 }
 
-// 在 stateQueue 上只轮换已空闲的普通会话，不中断流式任务，也不重放写操作。
-- (NSURLSession *)regularRequestSession {
-  if (self.regularIdleSince && self.requests.count == self.shortActive &&
-      clock_gettime_nsec_np(CLOCK_MONOTONIC) - self.regularIdleSince >= MizarRegularIdleLimit) {
-    NSURLSession *old = self.session;
-    self.session = [NSURLSession sessionWithConfiguration:old.configuration
-                                                delegate:self.delegate delegateQueue:old.delegateQueue];
-    [old finishTasksAndInvalidate];
-    self.regularIdleSince = 0;
+// 同一轮集中读取可复用；故障池即便尚有在途任务也不再接收新请求。
+- (NSURLSession *)sessionForPool:(MizarRequestPool *)pool {
+  uint64_t limit = pool == self.regularPool ? MizarRegularIdleLimit : MizarShortReadIdleLimit;
+  if (!pool.session || pool.failed || (!pool.active && pool.idleSince &&
+      clock_gettime_nsec_np(CLOCK_MONOTONIC) - pool.idleSince >= limit)) {
+    [pool.session finishTasksAndInvalidate];
+    pool.session = [NSURLSession sessionWithConfiguration:self.configuration delegate:self.delegate delegateQueue:self.delegateQueue];
+    pool.active = 0;
+    pool.failed = NO;
+    pool.idleSince = 0;
   }
-  return self.session;
-}
-
-// 仅在下一次短读开始时检查空闲时间，不常驻计时器、不补发任何请求。
-- (NSURLSession *)shortReadSession {
-  if (self.shortSession && !self.shortActive) {
-    uint64_t idle = clock_gettime_nsec_np(CLOCK_MONOTONIC) - self.shortIdleSince;
-    if (idle >= MizarShortReadIdleLimit) {
-      [self.shortSession finishTasksAndInvalidate];
-      self.shortSession = nil;
-    }
-  }
-  if (!self.shortSession) {
-    self.shortSession = [NSURLSession sessionWithConfiguration:self.session.configuration
-                                                      delegate:self.delegate delegateQueue:self.session.delegateQueue];
-  }
-  return self.shortSession;
+  return pool.session;
 }
 
 - (void)finish:(MizarURLSessionPendingRequest *)pending result:(NSDictionary *)result cancel:(BOOL)cancel {
   if (!pending || self.requests[pending.identifier] != pending) return;
   [self.requests removeObjectForKey:pending.identifier];
   [self.tasks removeObjectForKey:pending.task];
-  if (pending.shortRead) {
-    // 离页取消不代表连接出错。并发时保留先发生的故障，等同池在途任务结束后再换池。
+  MizarRequestPool *pool = pending.pool;
+  // 旧任务完成时不影响已经轮换的新会话；离页取消不代表网络故障。
+  if (pool.session == pending.ownerSession) {
     NSString *code = result[@"error"][@"code"];
-    if ([code isEqual:@"TIMEOUT"] || [code isEqual:@"NETWORK_ERROR"]) self.retireShortWhenIdle = YES;
-    if (--self.shortActive == 0) {
-      self.shortIdleSince = clock_gettime_nsec_np(CLOCK_MONOTONIC);
-      if (self.retireShortWhenIdle) {
-        [self.shortSession finishTasksAndInvalidate];
-        self.shortSession = nil;
-        self.retireShortWhenIdle = NO;
+    if (pending.ordinaryRead && (pending.deadlineExceeded || [code isEqual:@"TIMEOUT"] || [code isEqual:@"NETWORK_ERROR"])) pool.failed = YES;
+    if (--pool.active == 0) {
+      pool.idleSince = clock_gettime_nsec_np(CLOCK_MONOTONIC);
+      if (pool.failed) {
+        [pool.session finishTasksAndInvalidate];
+        pool.session = nil;
       }
     }
-  } else if (self.requests.count == self.shortActive) {
-    // 已移出当前任务，剩余全是另一个池的短读。
-    self.regularIdleSince = clock_gettime_nsec_np(CLOCK_MONOTONIC);
   }
   if (pending.deadline) { dispatch_source_cancel(pending.deadline); pending.deadline = nil; }
   if (cancel) [pending.task cancel];
@@ -311,9 +310,7 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     }
     if ([action isEqual:@"cancelRequest"]) {
       MizarURLSessionPendingRequest *pending = self.requests[identifier];
-      if (pending.shortRead && snapshot[@"deadlineExceeded"] == (__bridge id)kCFBooleanTrue) {
-        self.retireShortWhenIdle = YES;
-      }
+      pending.deadlineExceeded = snapshot[@"deadlineExceeded"] == (__bridge id)kCFBooleanTrue;
       [self fail:pending code:@"CANCELLED" message:@"Request cancelled."];
       MizarRequestDeliver(reply, @{@"data":NSNull.null}); return;
     }
@@ -331,6 +328,7 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     NSURL *url = MizarRequestURL(snapshot[@"url"]);
     id method = snapshot[@"method"], headers = snapshot[@"headers"], body = snapshot[@"body"], timeout = snapshot[@"timeout"];
     id replaySafeValue = snapshot[@"replaySafe"];
+    id conservative = snapshot[@"conservativeTransport"];
     NSNumber *maximum = streaming || binary ? snapshot[@"maxBytes"] : @(MizarRequestMaximumResponseBytes);
     if (![maximum isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)maximum) == CFBooleanGetTypeID() || !isfinite(maximum.doubleValue) || floor(maximum.doubleValue) != maximum.doubleValue || maximum.doubleValue < 1 || maximum.doubleValue > MizarRequestMaximumResponseBytes) { MizarRequestDeliver(reply, MizarRequestError(@"INVALID_ARGUMENT", @"Invalid stream byte quota.")); return; }
     BOOL replaySafe = [replaySafeValue isKindOfClass:NSNumber.class] &&
@@ -345,6 +343,7 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
         !isfinite([timeout doubleValue]) || [timeout doubleValue] < 0 || [timeout doubleValue] > INT_MAX ||
         floor([timeout doubleValue]) != [timeout doubleValue] ||
         (replaySafeValue && (![replaySafeValue isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)replaySafeValue) != CFBooleanGetTypeID())) ||
+        (conservative && conservative != (__bridge id)kCFBooleanTrue && conservative != (__bridge id)kCFBooleanFalse) ||
         (([method isEqual:@"GET"] || [method isEqual:@"HEAD"]) && body != NSNull.null)) {
       MizarRequestDeliver(reply, MizarRequestError(@"INVALID_ARGUMENT", @"Invalid HTTP request arguments.")); return;
     }
@@ -375,19 +374,22 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     pending.streaming = streaming; pending.maximum = maximum.unsignedIntegerValue; pending.streamEvent = streaming ? self.streamEvent : nil;
     pending.reply = reply; pending.bytes = [NSMutableData new];
     @try {
-      pending.shortRead = replaySafe && !streaming && !binary && !managedCookies &&
-                          ([method isEqual:@"GET"] || [method isEqual:@"HEAD"]) &&
-                          [timeout integerValue] > 0 && [timeout integerValue] <= 10000;
-      // Short reads have little room for a failed speculative QUIC handshake.
-      // Let URLSession negotiate (including advertised H3) without assuming H3.
+      pending.ordinaryRead = replaySafe && !streaming && !binary && !managedCookies &&
+                             ([method isEqual:@"GET"] || [method isEqual:@"HEAD"]);
+      BOOL shortRead = pending.ordinaryRead && [timeout integerValue] > 0 && [timeout integerValue] <= 10000;
+      BOOL secure = [url.scheme.lowercaseString isEqual:@"https"];
+      pending.conservative = pending.ordinaryRead && secure && [conservative boolValue];
+      pending.pool = pending.conservative ? self.conservativePool : (shortRead ? self.shortPool : self.regularPool);
+      // 正常 HTTPS 包括短读均允许系统竞速；保守期撤销 H3 假定，不禁止系统自行协商。
       if (@available(iOS 14.5, macOS 11.3, *)) {
-        if (!pending.shortRead) request.assumesHTTP3Capable = YES;
+        if (secure && !pending.conservative) request.assumesHTTP3Capable = YES;
+        else request.assumesHTTP3Capable = NO;
       }
-      NSURLSession *session = pending.shortRead ? [self shortReadSession] : [self regularRequestSession];
-      pending.task = [session dataTaskWithRequest:request];
+      pending.ownerSession = [self sessionForPool:pending.pool];
+      pending.task = [pending.ownerSession dataTaskWithRequest:request];
       if (!pending.task) { MizarRequestDeliver(reply, MizarRequestError(@"NETWORK_ERROR", @"Unable to create request task.")); return; }
-      if (pending.shortRead) self.shortActive++;
-      else self.regularIdleSince = 0;
+      pending.pool.active++;
+      pending.pool.idleSince = 0;
       self.requests[identifier] = pending; [self.tasks setObject:pending forKey:pending.task];
       if ([timeout doubleValue] > 0) {
         dispatch_source_t deadline = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, self.stateQueue);
@@ -449,7 +451,13 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
   dispatch_async(self.stateQueue, ^{
     MizarURLSessionPendingRequest *pending = [self.tasks objectForKey:task];
     for (NSURLSessionTaskTransactionMetrics *transaction in metrics.transactionMetrics.reverseObjectEnumerator) {
-      if (transaction.networkProtocolName.length) { pending.protocolName = transaction.networkProtocolName; break; }
+      if (!transaction.networkProtocolName.length) continue;
+      pending.protocolName = transaction.networkProtocolName;
+      if (!transaction.isReusedConnection && transaction.connectStartDate && transaction.connectEndDate) {
+        double ms = [transaction.connectEndDate timeIntervalSinceDate:transaction.connectStartDate] * 1000;
+        if (isfinite(ms) && ms >= 0 && ms <= INT_MAX) pending.connectMs = @(llround(ms));
+      }
+      break;
     }
   });
 }
@@ -491,7 +499,10 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     }];
     NSString *body = pending.binary ? [pending.bytes base64EncodedStringWithOptions:0] : [[NSString alloc] initWithData:pending.bytes encoding:NSUTF8StringEncoding];
     if (!body) body = [[NSString alloc] initWithData:pending.bytes encoding:NSISOLatin1StringEncoding];
-    NSMutableDictionary *data = [@{ @"statusCode":@(pending.response.statusCode), @"body":body ?: @"", @"headers":headers, @"transport":@{@"backend":@"urlsession", @"protocol":pending.protocolName ?: (id)NSNull.null} } mutableCopy];
+    NSMutableDictionary *transport = [@{@"backend":@"urlsession", @"protocol":pending.protocolName ?: (id)NSNull.null} mutableCopy];
+    if (pending.conservative) transport[@"conservative"] = @YES;
+    if (pending.connectMs) transport[@"connectMs"] = pending.connectMs;
+    NSMutableDictionary *data = [@{ @"statusCode":@(pending.response.statusCode), @"body":body ?: @"", @"headers":headers, @"transport":transport } mutableCopy];
     if (pending.binary) data[@"receivedBytes"] = @(pending.received); NSDictionary *result = @{@"data": data};
     [self finish:pending result:result cancel:NO];
   });
@@ -514,8 +525,10 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     for (MizarURLSessionPendingRequest *pending in self.requests.allValues) {
       [self fail:pending code:@"CANCELLED" message:@"Request runtime disposed."];
     }
-    [self.shortSession invalidateAndCancel]; self.shortSession = nil;
-    [self.session invalidateAndCancel]; self.session = nil; self.delegate.engine = nil;
+    for (MizarRequestPool *pool in @[self.regularPool, self.shortPool, self.conservativePool]) {
+      [pool.session invalidateAndCancel]; pool.session = nil;
+    }
+    self.delegate.engine = nil;
     [self.cookies.entries removeAllObjects]; [self.cookies.origins removeAllObjects]; [self.cookies.hosts removeAllObjects]; self.cookies.generation++;
   });
 }
@@ -523,7 +536,10 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
 - (void)dealloc {
   // Host disposal also settles owned callbacks. This last-resort invalidation
   // stops transport even when an embedding application omits runtime teardown.
-  [_shortSession invalidateAndCancel];
-  [_session invalidateAndCancel];
+  // Retired sessions can still own tasks and are no longer in the active pools.
+  for (MizarURLSessionPendingRequest *pending in _requests.allValues) [pending.task cancel];
+  [_regularPool.session invalidateAndCancel];
+  [_shortPool.session invalidateAndCancel];
+  [_conservativePool.session invalidateAndCancel];
 }
 @end

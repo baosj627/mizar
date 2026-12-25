@@ -16,7 +16,7 @@ export interface ClientRequestOptions extends RequestOptions {
   refreshProbability?: number;
   forceRefresh?: boolean;
   onCacheUpdate?: (response: RequestResponse, metadata: RequestCacheUpdateMeta) => void;
-  /** Additional transport attempts, limited to 3. HTTP error responses are not retried. */
+  /** Up to 3 additional reads sharing one timeout including backoff. HTTP responses are not retried. */
   retries?: number;
   retryDelay?: number;
 }
@@ -178,15 +178,25 @@ export function createRequestClient(api: Pick<Mizar, 'request'> & Partial<Pick<M
     const entry: Entry = { promise: undefined as unknown as Promise<RequestResponse>, calls: new Set(), stopped: false, pending: true, controller: createCancellationController(), sequence: ++requestSequence };
     entries.add(entry);
     entry.promise = Promise.resolve().then(async () => {
+      const started = Date.now(), timeout = request.timeout ?? 15000;
+      const elapsed = () => Math.max(0, Date.now() - started);
       for (let attempt = 0; ; attempt++) {
         if (entry.stopped || disposed) throw cancelled('Request has no active consumers');
-        try { return await api.request({ ...request, signal: entry.controller?.signal }); }
+        const remaining = attempt && timeout > 0 ? timeout - elapsed() : request.timeout;
+        if (attempt && timeout > 0 && remaining! <= 0) throw new MizarError('TIMEOUT', 'Request retry deadline exceeded');
+        try {
+          const result = await api.request({ ...request, timeout: remaining, signal: entry.controller?.signal });
+          if (!attempt || !result.transport) return result;
+          return { ...result, transport: { ...result.transport, attempts: attempt + 1, elapsedMs: elapsed() } };
+        }
         catch (error) {
           const code = error instanceof MizarError ? error.code : undefined;
           if (entry.stopped || disposed || attempt >= retries || (code !== 'NETWORK_ERROR' && code !== 'TIMEOUT')) throw error;
           if (api.getNetworkPolicy?.().snapshot().offline) throw error;
+          const delay = Math.min(1500, retryDelay * 2 ** attempt);
+          if (timeout > 0 && elapsed() + delay >= timeout) throw error;
           await new Promise<void>((resolve, reject) => {
-            const timer = setTimeout(() => { entry.stopRetry = undefined; resolve(); }, Math.min(1500, retryDelay * 2 ** attempt));
+            const timer = setTimeout(() => { entry.stopRetry = undefined; resolve(); }, delay);
             entry.stopRetry = () => { clearTimeout(timer); entry.stopRetry = undefined; reject(cancelled('Retry was cancelled')); };
           });
           if (api.getNetworkPolicy?.().snapshot().offline) throw error;

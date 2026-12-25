@@ -30,12 +30,18 @@ static void Pump(NSTimeInterval seconds) {
 @interface MizarFixtureProtocol : NSURLProtocol
 @end
 static NSUInteger StoppedTasks = 0;
+static NSUInteger LostRequests = 0;
 static __weak MizarFixtureProtocol *HeldResponse;
 @implementation MizarFixtureProtocol
 + (BOOL)canInitWithRequest:(NSURLRequest *)request { return [request.URL.host isEqual:@"fixture.invalid"]; }
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)request { return request; }
 - (void)startLoading {
   NSString *path = self.request.URL.path;
+  if ([path isEqual:@"/lost"]) {
+    @synchronized(MizarFixtureProtocol.class) { LostRequests++; }
+    [self.client URLProtocol:self didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorCannotConnectToHost userInfo:nil]];
+    return;
+  }
   if ([path isEqual:@"/stall"]) return;
   NSDictionary *headers = @{@"X-Fixture":@"actual-session", @"Content-Type":@"text/plain; charset=utf-8"};
   NSInteger status = [path isEqual:@"/status"] ? 503 : ([path isEqual:@"/empty"] ? 204 : 200);
@@ -110,10 +116,10 @@ static NSMutableDictionary *Read(NSString *identifier, NSString *path, NSString 
 static void TestIdleSessionRenewal(void) {
   MizarURLSessionRequestEngine *owner = Engine();
   dispatch_queue_t queue = [owner valueForKey:@"stateQueue"];
-  NSURLSession *first = [owner valueForKey:@"session"];
+  NSURLSession *first = [owner valueForKeyPath:@"regularPool.session"];
   Check(Call(owner, @"request", Args(@"open", @"/ok", @"GET", 10000))[@"data"] != nil, @"Initial ordinary read.");
   Check(Call(owner, @"request", Args(@"near", @"/ok", @"POST", 10000))[@"data"] != nil &&
-        [owner valueForKey:@"session"] == first, @"Consecutive requests reuse their session.");
+        [owner valueForKeyPath:@"regularPool.session"] == first, @"Consecutive requests reuse their session.");
   __block NSUInteger cancelled = 0;
   void (^checkCancel)(NSDictionary *) = ^(NSDictionary *result) {
     Check([result[@"error"][@"code"] isEqual:@"CANCELLED"], @"Pending task cancelled once by the owner.");
@@ -125,17 +131,17 @@ static void TestIdleSessionRenewal(void) {
   NSURLSessionTask *held = TaskFor(owner, @"regular"), *other = TaskFor(owner, @"short");
   void (^age)(void) = ^{
     dispatch_sync(queue, ^{
-      [owner setValue:@(clock_gettime_nsec_np(CLOCK_MONOTONIC) - 21 * NSEC_PER_SEC) forKey:@"regularIdleSince"];
+      [owner setValue:@(clock_gettime_nsec_np(CLOCK_MONOTONIC) - 21 * NSEC_PER_SEC) forKeyPath:@"regularPool.idleSince"];
     });
   };
   age();
   Check(Call(owner, @"request", Args(@"during", @"/ok", @"GET", 10000))[@"data"] != nil &&
-        [owner valueForKey:@"session"] == first && TaskFor(owner, @"regular") == held, @"Never retire a busy session.");
+        [owner valueForKeyPath:@"regularPool.session"] == first && TaskFor(owner, @"regular") == held, @"Never retire a busy session.");
   Call(owner, @"cancelRequest", @{@"requestId":@"regular"});
   WaitUntil(^BOOL { return cancelled == 1; });
   age();
   Check(Call(owner, @"request", Args(@"next", @"/ok", @"POST", 10000))[@"data"] != nil &&
-        [owner valueForKey:@"session"] != first, @"Retire an idle connection before dispatching the next operation.");
+        [owner valueForKeyPath:@"regularPool.session"] != first, @"Retire an idle connection before dispatching the next operation.");
   Check(TaskFor(owner, @"short") == other, @"Ordinary session renewal must leave short reads intact.");
   [owner dispose]; WaitUntil(^BOOL { return cancelled == 2; });
 }
@@ -145,7 +151,7 @@ static void TestReadSessions(void) {
   dispatch_queue_t queue = [owner valueForKey:@"stateQueue"];
   NSURLSession *(^pool)(void) = ^{
     __block NSURLSession *session;
-    dispatch_sync(queue, ^{ session = [owner valueForKey:@"shortSession"]; });
+    dispatch_sync(queue, ^{ session = [owner valueForKeyPath:@"shortPool.session"]; });
     return session;
   };
   __block NSUInteger cancelled = 0;
@@ -161,11 +167,11 @@ static void TestReadSessions(void) {
   [owner invoke:@"request" args:Read(@"short", @"/stall", @"GET", 6000) reply:checkCancel];
   WaitUntil(^BOOL { return ActiveCount(owner) == 2; });
   NSURLSession *first = pool();
-  Check(first && first != [owner valueForKey:@"session"], @"Explicit short reads must have their own session.");
+  Check(first && first != [owner valueForKeyPath:@"regularPool.session"], @"Explicit short reads must have their own session.");
   Check(TaskFor(owner, @"short") != normal, @"Tasks in distinct sessions must have independent identities.");
   if (@available(iOS 14.5, macOS 11.3, *)) {
-    Check(normal.originalRequest.assumesHTTP3Capable && !TaskFor(owner, @"short").originalRequest.assumesHTTP3Capable,
-          @"Only short reads leave protocol discovery entirely to URLSession.");
+    Check(normal.originalRequest.assumesHTTP3Capable && TaskFor(owner, @"short").originalRequest.assumesHTTP3Capable,
+          @"Healthy HTTPS reads also permit URLSession's QUIC race.");
   }
   Call(owner, @"cancelRequest", @{@"requestId":@"short"});
   WaitUntil(^BOOL { return cancelled == 1; });
@@ -173,7 +179,7 @@ static void TestReadSessions(void) {
   Check([Call(owner, @"request", Read(@"head", @"/head", @"HEAD", 10000))[@"data"][@"statusCode"] isEqual:@200] &&
         pool() == first, @"A fast HEAD can reuse a recent session.");
   dispatch_sync(queue, ^{
-    [owner setValue:@(clock_gettime_nsec_np(CLOCK_MONOTONIC) - 4 * NSEC_PER_SEC) forKey:@"shortIdleSince"];
+    [owner setValue:@(clock_gettime_nsec_np(CLOCK_MONOTONIC) - 4 * NSEC_PER_SEC) forKeyPath:@"shortPool.idleSince"];
   });
   for (NSDictionary *args in @[Read(@"long", @"/ok", @"GET", 10001), Read(@"zero", @"/ok", @"GET", 0), Read(@"post", @"/ok", @"POST", 6000)]) {
     Check(Call(owner, @"request", args)[@"data"] != nil && pool() == first, @"Non-short reads and writes must not touch the idle pool.");
@@ -209,8 +215,74 @@ static void TestReadSessions(void) {
   Check(ActiveCount(owner) == 0 && pool() == nil && completed == 1 && cancelled == 3, @"No late callbacks or pools after disposal.");
 }
 
+static void TestWeakNetworkRecovery(void) {
+  MizarURLSessionRequestEngine *owner = Engine();
+  dispatch_queue_t queue = [owner valueForKey:@"stateQueue"];
+  NSURLSession *(^pool)(NSString *) = ^(NSString *name) {
+    __block NSURLSession *session;
+    dispatch_sync(queue, ^{ session = [[owner valueForKey:name] valueForKey:@"session"]; });
+    return session;
+  };
+  NSURLSession *regular = pool(@"regularPool");
+  __block NSUInteger completed = 0;
+  [owner invoke:@"request" args:Read(@"peer", @"/stall", @"GET", 6000) reply:^(NSDictionary *result) {
+    Check([result[@"error"][@"code"] isEqual:@"CANCELLED"], @"The peer remains live until explicitly cancelled.");
+    completed++;
+  }];
+  WaitContext = @"weak network / healthy pool";
+  WaitUntil(^BOOL { return TaskFor(owner, @"peer") != nil; });
+  NSURLSession *previous = pool(@"shortPool");
+  Check([Call(owner, @"request", Read(@"lost", @"/lost", @"GET", 6000))[@"error"][@"code"] isEqual:@"NETWORK_ERROR"],
+        @"A connection failure does not trigger a second native request.");
+  NSMutableDictionary *safe = Read(@"fallback", @"/stall", @"GET", 6000);
+  safe[@"conservativeTransport"] = @YES;
+  [owner invoke:@"request" args:safe reply:^(NSDictionary *result) {
+    Check([result[@"error"][@"code"] isEqual:@"CANCELLED"], @"The conservative task has an independent lifetime.");
+    completed++;
+  }];
+  WaitContext = @"weak network / isolated session";
+  WaitUntil(^BOOL { return TaskFor(owner, @"fallback") != nil; });
+  NSURLSession *conservative = pool(@"conservativePool");
+  Check(conservative && conservative != regular && conservative != previous, @"Conservative reads never reuse an old session.");
+  if (@available(iOS 14.5, macOS 11.3, *)) {
+    Check(!TaskFor(owner, @"fallback").originalRequest.assumesHTTP3Capable &&
+          TaskFor(owner, @"peer").originalRequest.assumesHTTP3Capable, @"Only the fallback withdraws speculative H3.");
+  }
+  NSMutableDictionary *head = Read(@"head", @"/head", @"HEAD", 15000);
+  head[@"conservativeTransport"] = @YES;
+  NSDictionary *meta = Call(owner, @"request", head)[@"data"][@"transport"];
+  Check([meta[@"conservative"] isEqual:@YES] && pool(@"conservativePool") == conservative, @"HEAD and long reads share the fallback pool.");
+  Check(meta[@"connectMs"] == nil, @"In-process fixtures cannot invent connection metrics.");
+  NSMutableDictionary *expire = Read(@"expire", @"/slowbody", @"GET", 80);
+  expire[@"conservativeTransport"] = @YES;
+  Check([Call(owner, @"request", expire)[@"error"][@"code"] isEqual:@"TIMEOUT"], @"A partial body cannot escape its deadline.");
+  Check(Call(owner, @"request", head)[@"data"] && pool(@"conservativePool") != conservative, @"Do not reuse a failed conservative session.");
+  Check(Call(owner, @"request", Read(@"probe", @"/ok", @"GET", 6000))[@"data"][@"transport"][@"conservative"] == nil &&
+        pool(@"shortPool") && pool(@"shortPool") != previous, @"Recovery uses a fresh normal pool even while its old peer remains live.");
+  Check(ActiveCount(owner) == 2 && completed == 0, @"Pool renewal must not cancel concurrent requests.");
+  NSURLSession *recovered = pool(@"shortPool");
+  Call(owner, @"cancelRequest", @{@"requestId":@"peer"});
+  Call(owner, @"cancelRequest", @{@"requestId":@"fallback"});
+  WaitUntil(^BOOL { return completed == 2; });
+  Check(pool(@"shortPool") == recovered && pool(@"regularPool") == regular, @"Retired tasks cannot disturb new pools.");
+  for (NSString *method in @[@"GET", @"POST"]) {
+    NSMutableDictionary *write = [Args(@"write", @"/lost", method, 500) mutableCopy];
+    write[@"conservativeTransport"] = @YES;
+    if ([method isEqual:@"POST"]) write[@"replaySafe"] = @YES;
+    Check([Call(owner, @"request", write)[@"error"][@"code"] isEqual:@"NETWORK_ERROR"], @"Writes surface failure without retrying.");
+    write[@"url"] = @"https://fixture.invalid/ok";
+    Check(Call(owner, @"request", write)[@"data"][@"transport"][@"conservative"] == nil, @"A hint cannot opt an unsafe request into fallback.");
+  }
+  @synchronized(MizarFixtureProtocol.class) { Check(LostRequests == 3, @"Each failing request was dispatched exactly once."); }
+  head[@"conservativeTransport"] = @1;
+  Check([Call(owner, @"request", head)[@"error"][@"code"] isEqual:@"INVALID_ARGUMENT"], @"Only a boolean selects the conservative transport.");
+  [owner dispose];
+  WaitUntil(^BOOL { return pool(@"conservativePool") == nil && pool(@"regularPool") == nil && pool(@"shortPool") == nil; });
+}
+
 int main(void) {
   @autoreleasepool {
+    TestWeakNetworkRecovery();
     TestReadSessions();
     TestIdleSessionRenewal();
     MizarURLSessionRequestEngine *engine = Engine();
@@ -228,13 +300,13 @@ int main(void) {
     NSMutableDictionary *cookie = [Args(@"cookie", @"/cookie", @"GET", 500) mutableCopy]; cookie[@"cookies"] = @"include";
     Check(Call(engine, @"request", cookie)[@"data"][@"headers"][@"set-cookie"] == nil, @"Private Set-Cookie must not expose protected session values to JS.");
     NSArray *visible = Call(engine, @"getRequestCookies", @{@"url":@"https://fixture.invalid/"})[@"data"]; Check(visible.count == 1 && [visible[0][@"name"] isEqual:@"public"], @"HttpOnly server cookie must remain invisible.");
-    NSURLSession *oldCookieSession = [engine valueForKey:@"session"];
+    NSURLSession *oldCookieSession = [engine valueForKeyPath:@"regularPool.session"];
     dispatch_sync((dispatch_queue_t)[engine valueForKey:@"stateQueue"], ^{
-      [engine setValue:@(clock_gettime_nsec_np(CLOCK_MONOTONIC) - 16 * NSEC_PER_SEC) forKey:@"regularIdleSince"];
+      [engine setValue:@(clock_gettime_nsec_np(CLOCK_MONOTONIC) - 16 * NSEC_PER_SEC) forKeyPath:@"regularPool.idleSince"];
     });
     cookie[@"requestId"] = @"echo-cookie"; cookie[@"url"] = @"https://fixture.invalid/echo-cookie"; NSString *sent = Call(engine, @"request", cookie)[@"data"][@"body"]; Check([sent containsString:@"public=a"] && [sent containsString:@"secret=hidden"], @"Actual URLSession request must carry scoped HttpOnly cookies without JS extraction.");
     Check([Call(engine, @"setRequestCookie", @{@"url":@"https://fixture.invalid/", @"name":@"escape", @"value":@"x", @"domain":@"invalid"})[@"error"][@"code"] isEqual:@"INVALID_ARGUMENT"], @"Cookie cannot enlarge application domain authority.");
-    Check([engine valueForKey:@"session"] != oldCookieSession, @"Private cookies survive actual idle-session renewal.");
+    Check([engine valueForKeyPath:@"regularPool.session"] != oldCookieSession, @"Private cookies survive actual idle-session renewal.");
     Check(Call(engine, @"removeRequestCookies", @{@"url":@"https://fixture.invalid/"})[@"data"] == NSNull.null, @"Cookie removal must acknowledge actual jar mutation."); Check([Call(engine, @"getRequestCookies", @{@"url":@"https://fixture.invalid/"})[@"data"] count] == 0, @"Cleared private jar remains empty.");
     Check([Call(engine, @"request", Args(@"status", @"/status", @"GET", 500))[@"data"][@"statusCode"] isEqual:@503], @"Non-2xx remains a response.");
     Check([Call(engine, @"request", Args(@"empty", @"/empty", @"GET", 500))[@"data"][@"body"] isEqual:@""], @"Empty body remains empty.");

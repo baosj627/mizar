@@ -9,9 +9,12 @@ import { rcp } from '@kit.RemoteCommunicationKit';
 interface RequestArgs {
   requestId: string; url: string; method: string; headers: Record<string, string>;
   body: string | null; timeout: number; replaySafe?: boolean; stream?: boolean; maxBytes?: number;
+  conservativeTransport?: boolean;
   binary?: boolean; bodyEncoding?: string; cookies?: string; cookieGeneration?: number;
 }
-interface RequestTransport { backend: string; protocol: string | null }
+interface RequestTransport {
+  backend: string; protocol: string | null; fallbackUsed?: boolean; conservative?: boolean; connectMs?: number;
+}
 interface RequestResult {
   statusCode: number; body: string; headers: Record<string, string>; transport: RequestTransport;
   receivedBytes?: number;
@@ -81,9 +84,15 @@ export function shouldRetryWithSystemStack(method: string, preferHttp3: boolean)
   return preferHttp3 && supportsHttp3Fallback(method);
 }
 
+// 仅普通 HTTPS 只读查询参与弱网调度；不能由传输提示反向授予重放权限。
+function adaptiveRead(args: RequestArgs): boolean {
+  return args.replaySafe === true && !args.stream && !args.binary && args.cookies !== 'include' &&
+    (args.method === 'GET' || args.method === 'HEAD') && args.url.toLowerCase().startsWith('https://');
+}
+
 class RequestSession {
   args: RequestArgs; terminal: boolean = false; timer: number = -1; deadline: number;
-  closing: boolean = false;
+  closing: boolean = false; adaptive: boolean; conservative: boolean;
   attempt: number = 0; received: number = 0; chunks: ArrayBuffer[] = [];
   currentUrl: string; originalOrigin: string; redirects: number = 0; fallbackUsed: boolean = false;
   rcpSession: rcp.Session | null = null; rcpRequest: rcp.Request | null = null;
@@ -92,6 +101,8 @@ class RequestSession {
   constructor(args: RequestArgs, deadline: number, resolve: (result: Object | null) => void,
     reject: (error: MizarRequestError) => void) {
     this.args = args; this.deadline = deadline; this.resolve = resolve; this.reject = reject;
+    this.adaptive = adaptiveRead(args);
+    this.conservative = args.conservativeTransport === true && this.adaptive;
     this.currentUrl = args.url; this.originalOrigin = url.URL.parseURL(args.url).origin;
   }
 }
@@ -161,7 +172,7 @@ export class MizarRequest {
         if (args.timeout > 0) session.timer = setTimeout((): void => {
           this.fail(session, 'TIMEOUT', 'Request timed out.');
         }, args.timeout);
-        this.start(session, args.replaySafe === true && args.url.toLowerCase().startsWith('https://') && supportsHttp3Fallback(args.method));
+        this.start(session, !session.conservative && args.replaySafe === true && args.url.toLowerCase().startsWith('https://') && supportsHttp3Fallback(args.method));
       });
     } catch (error) {
       return Promise.reject(error instanceof MizarRequestError ? error :
@@ -185,6 +196,7 @@ export class MizarRequest {
       throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid request timeout.');
     }
     if (args.replaySafe !== undefined && typeof args.replaySafe !== 'boolean') throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid request replay policy.');
+    if (args.conservativeTransport !== undefined && typeof args.conservativeTransport !== 'boolean') throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid transport policy.');
     if ((args.stream || args.binary) && (!Number.isSafeInteger(args.maxBytes) || args.maxBytes! < 1 || args.maxBytes! > MizarRequest.maximumBytes)) throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid response byte quota.');
     if (args.cookies !== undefined && !['include', 'omit'].includes(args.cookies) || args.binary && args.bodyEncoding !== 'base64' || !args.binary && args.bodyEncoding !== undefined) throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid request byte/Cookie mode.');
     if (args.binary && args.body !== null) { if (typeof args.body !== 'string' || args.body.length > 2796204 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(args.body)) throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid binary body.'); const bytes = new util.Base64Helper().decodeSync(args.body); if (bytes.byteLength > 2 * 1024 * 1024 || new util.Base64Helper().encodeToStringSync(bytes) !== args.body) throw new MizarRequestError('INVALID_ARGUMENT', 'Invalid binary body.'); }
@@ -218,6 +230,11 @@ export class MizarRequest {
 
   private startRcp(session: RequestSession, timeout: number, preferHttp3: boolean): void {
     const attempt = session.attempt;
+    // 仅限制首次 H3 偏好建连，避免黑洞耗尽整个请求期限；传输、重定向和回退共用原截止时间。
+    const probe = preferHttp3 && session.adaptive && session.deadline > 0 && timeout >= 2000;
+    const connectMs = probe ? Math.min(1500, Math.floor(timeout / 3)) : timeout;
+    let responseStarted = false;
+    let connectTimedOut = false;
     try {
       const nativeSession = rcp.createSession();
       session.rcpSession = nativeSession;
@@ -226,13 +243,25 @@ export class MizarRequest {
       if (session.args.body !== null) request.content = session.args.binary ? new util.Base64Helper().decodeSync(session.args.body).buffer as ArrayBuffer : session.args.body;
       request.configuration = {
         transfer: { autoRedirect: false, assumesHTTP3Capable: preferHttp3,
-          timeout: { connectMs: timeout, transferMs: timeout } },
+          timeout: { connectMs: connectMs, transferMs: timeout } },
         processing: { validateResponse: (_response: rcp.Response): boolean => true },
-        tracing: { httpEventsHandler: {
-          onStatusCodeReceive: (status: number): void => { if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamStatus = status; this.publishHeaders(session); } },
-          onHeaderReceive: (input: rcp.ResponseHeaders): void => { if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamHeaders = this.headers(input, session.args.cookies === 'include'); this.publishHeaders(session); } },
+        tracing: { collectTimeInfo: session.adaptive, httpEventsHandler: {
+          onTimeInfo: (info: rcp.TimeInfo): void => {
+            // RCP 建连和传输超时同为 1007900028。缺少阶段证据或已进入传输，不能按建连超时补发。
+            connectTimedOut = probe && info.totalTimeMs >= connectMs - 1 && info.tlsHandshakeTimeMs === 0 &&
+              info.preTransferTimeMs === 0 && info.startTransferTimeMs === 0;
+          },
+          onStatusCodeReceive: (status: number): void => {
+            if (status > 0) responseStarted = true;
+            if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamStatus = status; this.publishHeaders(session); }
+          },
+          onHeaderReceive: (input: rcp.ResponseHeaders): void => {
+            responseStarted = true;
+            if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamHeaders = this.headers(input, session.args.cookies === 'include'); this.publishHeaders(session); }
+          },
           onDataReceive: (chunk: ArrayBuffer): number => {
           if (!this.active(session) || session.attempt !== attempt) return 0;
+          if (chunk.byteLength > 0) responseStarted = true;
           if (chunk.byteLength > (session.args.stream || session.args.binary ? session.args.maxBytes! : MizarRequest.maximumBytes) - session.received) {
             this.fail(session, 'RESOURCE_EXHAUSTED', 'Request response exceeds 16 MiB.'); return 0;
           }
@@ -270,22 +299,24 @@ export class MizarRequest {
           }
           if (this.redirect(session, response.statusCode, headers, preferHttp3)) return;
           const protocol = this.rcpProtocol(response.httpVersion);
-          this.succeed(session, response.statusCode, body, headers, protocol);
+          this.succeed(session, response.statusCode, body, headers, protocol, response.timeInfo);
         } catch (failure) {
           this.fail(session, failure instanceof MizarRequestError ? failure.code : 'NETWORK_ERROR', 'Unable to read request response.');
         }
       }, (error: Error): void => {
         if (this.active(session) && session.attempt === attempt) {
-          this.failedAttempt(session, preferHttp3, (error as BusinessError).code === 1007900028 ? 'TIMEOUT' : 'NETWORK_ERROR');
+          const code = (error as BusinessError).code === 1007900028 ? 'TIMEOUT' : 'NETWORK_ERROR';
+          this.failedAttempt(session, preferHttp3, code, connectTimedOut && !responseStarted);
         } else this.lateSettlement(session, attempt, nativeSession);
       });
     } catch (_) { if (this.active(session) && session.attempt === attempt) this.failedAttempt(session, preferHttp3, 'NETWORK_ERROR'); }
   }
 
-  private failedAttempt(session: RequestSession, preferHttp3: boolean, code: string): void {
+  private failedAttempt(session: RequestSession, preferHttp3: boolean, code: string, connectTimedOut: boolean = false): void {
     if (!this.active(session)) return;
     if (!this.closeAttempt(session)) { this.fail(session, 'NETWORK_ERROR', 'Request transport resources could not be released.', false); return; }
-    if (code === 'NETWORK_ERROR' && !session.args.stream && session.args.replaySafe === true && !session.fallbackUsed && shouldRetryWithSystemStack(session.args.method, preferHttp3)) {
+    if ((code === 'NETWORK_ERROR' || (code === 'TIMEOUT' && connectTimedOut)) && !session.args.stream &&
+      session.args.replaySafe === true && !session.fallbackUsed && shouldRetryWithSystemStack(session.args.method, preferHttp3)) {
       session.fallbackUsed = true;
       this.start(session, false);
     } else this.fail(session, code, code === 'TIMEOUT' ? 'Request timed out.' :
@@ -338,11 +369,18 @@ export class MizarRequest {
     session.headerPublished = true;
     this.publish({ requestId: session.args.requestId, kind: 'headers', statusCode: session.streamStatus, headers: session.streamHeaders, transport: { backend: 'harmony-http', protocol: null } });
   }
-  private succeed(session: RequestSession, status: number, body: string, headers: Record<string, string>, protocol: string | null): void {
+  private succeed(session: RequestSession, status: number, body: string, headers: Record<string, string>, protocol: string | null, timing?: rcp.TimeInfo): void {
     if (!this.active(session)) return;
     if (this.remaining(session) <= 0) { this.fail(session, 'TIMEOUT', 'Request timed out.'); return; }
     if (!Number.isInteger(status) || status < 100 || status > 599) { this.fail(session, 'NETWORK_ERROR', 'Invalid response status.'); return; }
     const result: RequestResult = { statusCode: status, body: body, headers: headers, transport: { backend: 'harmony-http', protocol: protocol } };
+    if (session.adaptive && session.fallbackUsed) result.transport.fallbackUsed = true;
+    if (session.conservative) result.transport.conservative = true;
+    // RCP 各阶段均为从发起到该阶段的累计时间。只报告末次实际连接，不用预算推算。
+    if (session.adaptive && timing && Number.isFinite(timing.nameLookupTimeMs) && timing.nameLookupTimeMs >= 0 &&
+      Number.isFinite(timing.connectTimeMs) && timing.connectTimeMs > timing.nameLookupTimeMs) {
+      result.transport.connectMs = Math.round(timing.connectTimeMs - timing.nameLookupTimeMs);
+    }
     if (session.args.binary) result.receivedBytes = session.received;
     if (this.remove(session)) session.resolve(result);
     else session.reject(new MizarRequestError('NETWORK_ERROR', 'Request transport resources could not be released.'));
