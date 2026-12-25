@@ -1,5 +1,6 @@
 // Only the freshly built public web site belongs in the Pages artifact.
 import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 
 const root = '_site';
@@ -30,4 +31,22 @@ for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) 
       .replaceAll('http://127.0.0.1:4311/', '[dev-server]');
   }
   if (privateData.some(rule => rule.test(content))) throw Error('Potential private data; review the site locally');
+}
+
+// The demo and documentation are built on separate branches. Check the actual
+// Pages artifact, including the independently pinned video permission.
+const read = path => readFileSync(join(root, path), 'utf8');
+for (const [entry, asset, url] of [
+  ['index.html', 'runtime/web-startup.js', './runtime/web-startup.js'],
+  ['runtime/web-startup.js', 'main.web.bundle', './main.web.bundle'],
+  ['docs/preview/host.js', 'docs/preview/main.web.bundle', './main.web.bundle'],
+]) {
+  const revision = createHash('sha256').update(readFileSync(join(root, asset))).digest('hex').slice(0, 16);
+  if (!read(entry).includes(url + '?v=' + revision)) throw Error('Stale preview reference in ' + entry);
+}
+const movie = 'https://mizar.sdjifeng.cn/media/mizar-intro-v1.mp4';
+for (const file of ['main.web.bundle', 'docs/preview/main.web.bundle', 'docs/preview/host.js',
+  'docs/components/widgets/video/index.html', 'docs/api/video/index.html']) {
+  const content = read(file);
+  if (!content.includes(movie) || /media\.w3\.org\/2010\/05\/sintel/i.test(content)) throw Error('Inconsistent sample video in ' + file);
 }

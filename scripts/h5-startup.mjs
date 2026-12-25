@@ -1,9 +1,11 @@
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { lstat, readFile, readdir, realpath, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const filename = 'runtime/web-startup.js';
 const ordinary = info => info.isFile() && info.nlink === 1;
+const version = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 16);
 
 // 仅清理本次入口确实合并的直属文件；Worker、其余独立入口和按需加载的模块
 // 仍从原地址加载。对保留文件递归追踪相对引用（含再导出、URL 和动态导入）。
@@ -66,9 +68,17 @@ export async function bundleH5Startup(output) {
   const entry = join(output, 'index.html'), html = await readFile(entry, 'utf8');
   const starts = [...html.matchAll(/<!-- MIZAR_H5_STARTUP -->\s*<script type="module">([\s\S]*?)<\/script>/g)];
   if (starts.length !== 1) throw new Error('Expected exactly one H5 startup entry');
+  // 先更新程序包引用，再对最终启动脚本取版本；只刷新 HTML 就能逐层避开旧缓存。
+  const bundle = join(output, 'main.web.bundle');
+  const reference = "new URL('./main.web.bundle', document.baseURI)";
+  if (starts[0][1].split(reference).length !== 2 || !ordinary(await lstat(bundle))) {
+    throw new Error('Expected exactly one local H5 bundle entry');
+  }
+  const bundleVersion = version(await readFile(bundle));
+  const contents = starts[0][1].replace(reference, `new URL('./main.web.bundle?v=${bundleVersion}', document.baseURI)`);
   const result = await build({
     absWorkingDir: output, metafile: true,
-    stdin: { contents: starts[0][1], resolveDir: output, sourcefile: 'web-startup-entry.js' },
+    stdin: { contents, resolveDir: output, sourcefile: 'web-startup-entry.js' },
     outfile: join(output, filename), bundle: true, platform: 'browser', target: 'es2022',
     format: 'esm', minify: true, legalComments: 'inline', write: false,
     plugins: [{ name: 'keep-lazy-web-imports', setup(builder) {
@@ -82,7 +92,8 @@ export async function bundleH5Startup(output) {
       });
     } }],
   });
-  await writeFile(join(output, filename), result.outputFiles[0].contents);
-  await writeFile(entry, html.replace(starts[0][0], () => '<script type="module" src="./' + filename + '"></script>'));
+  const startup = result.outputFiles[0].contents;
+  await writeFile(join(output, filename), startup);
+  await writeFile(entry, html.replace(starts[0][0], () => `<script type="module" src="./${filename}?v=${version(startup)}"></script>`));
   await pruneStartupCopies(output, result.metafile);
 }
