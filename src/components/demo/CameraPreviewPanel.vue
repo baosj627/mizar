@@ -37,7 +37,16 @@ function perform(work: (signal: AbortSignal, version: number) => Promise<void>) 
     if (pending === operation) { pending = undefined; task = undefined; workBusy.value = false; }
   }); pending = operation; return operation;
 }
-async function readControls(signal: AbortSignal, version: number) { const value = await camera().getCapabilities({ signal }); if (current(version)) { controls.value = value; faceAvailable.value = mz.getCapabilities().operations.detectFaces; } return value; }
+async function readControls(signal: AbortSignal, version: number) {
+  const value = await camera().getCapabilities({ signal });
+  if (current(version)) {
+    controls.value = value;
+    // #ifdef APP
+    faceAvailable.value = mz.getCapabilities().operations.detectFaces;
+    // #endif
+  }
+  return value;
+}
 function queryControls() { return perform(async (signal, version) => { report({ operation: 'getCameraCapabilities', data: await readControls(signal, version) }, version); }); }
 function start() { if (state.value === 'previewing' || recordPending.value) return; return perform(async (signal, version) => { await camera().start({ devicePosition: position.value, signal }); await readControls(signal, version); }); }
 async function prepareOutput(version: number) { await release(); if (!current(version)) return false; if (owned.size) { message.value = '先释放上次影像，再生成新文件'; return false; } return true; }
@@ -55,7 +64,9 @@ function flash(mode: CameraFlashMode) { if (!previewIdle.value || !controls.valu
 function focus() { if (!previewIdle.value || !controls.value?.focus) return; return perform(async (signal, version) => { await camera().focus({ x: .5, y: .5, signal }); report({ applied: true, point: { x: .5, y: .5 } }, version); }); }
 function startRecord() { if (!previewIdle.value || !controls.value?.recording) return; return perform(async (signal, version) => { if (!await prepareOutput(version)) return; await camera().startRecord({ maxDuration: 10, signal }); if (current(version)) recordPending.value = true; }); }
 function stopRecord() { if (!recordPending.value) return; return perform(async (signal, version) => { const file = await camera().stopRecord({ signal }); if (current(version)) recordPending.value = false; await accept(file, version); }); }
+// #ifdef APP
 function detectPhoto() { if (!photo.value || busy.value || !faceAvailable.value || recordPending.value) return; const fileId = photo.value.id; return perform(async (signal, version) => { const result = await mz.detectFaces({ fileId, maxFaces: 8, timeout: 15000, signal }); if (current(version)) faces.value = result; report({ operation: 'detectFaces', data: result }, version); }); }
+// #endif
 function stop() {
   if (closing) return closing; revision++; task?.cancel();
   closing = (async () => { try { await context?.stop(); recordPending.value = false; controls.value = null; } catch (error) { failed(error); } await pending; await release(); })().finally(() => { closing = undefined; }); return closing;
@@ -81,11 +92,14 @@ onHide(() => { void stop(); }); onUnload(dispose); onUnmounted(dispose);
   <MzImage v-if="photo" :src="photo.path" mode="aspectFit" class="camera-preview-panel__photo" />
   <MzText v-if="photo" class="camera-preview-panel__note">真实影像 {{ photo.width }} × {{ photo.height }} · {{ photo.mimeType }} · {{ photo.size }} 字节</MzText>
   <MzText v-if="video" class="camera-preview-panel__video">已领取录像 · {{ video.duration === undefined ? '后端未报告时长' : video.duration.toFixed(2) + ' 秒' }} · {{ video.size }} 字节</MzText>
+  <!-- #ifdef APP -->
   <MzButton v-if="faceAvailable" class="camera-preview-panel__detect" variant="outline" :disabled="!photo || busy || recordPending" @tap="detectPhoto">检测当前照片的人脸几何</MzButton>
   <MzText v-if="faces" class="camera-preview-panel__faces">{{ faceJSON }}</MzText>
+  <MzText v-if="faceAvailable" class="camera-preview-panel__note">人脸结果仅为本地位置几何，不做人脸识别。</MzText>
+  <!-- #endif -->
   <MzButton class="camera-preview-panel__release" variant="text" :disabled="!cleanupPending || busy || recordPending" @tap="clearFiles">释放示例影像{{ cleanupPending ? `（${cleanupPending}）` : '' }}</MzButton>
   <MzText v-if="message" class="camera-preview-panel__note" role="alert">{{ message }}</MzText>
-  <MzText class="camera-preview-panel__note">五端走同一门面，控件随真实能力显示。微信嵌入相机显式授权后才挂载；H5 需安全环境及浏览器媒体 API。对焦回执不保证光学效果，人脸结果仅为本地位置几何，不做人脸识别。</MzText>
+  <MzText class="camera-preview-panel__note">控件随真实能力显示。微信嵌入相机显式授权后才挂载；H5 需安全环境及浏览器媒体 API。对焦回执不保证光学效果。</MzText>
 </MzView></template>
 <style lang="scss">@use '@mizar/ui/theme' as theme;
 .camera-preview-panel { display: flex; flex-direction: column; gap: 20rpx; width: 100%; min-width: 0; margin-top: 24rpx; padding-top: 32rpx; border-top: 2rpx solid theme.$color-border; }

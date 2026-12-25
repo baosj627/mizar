@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ManagedMedia, PermissionName, RequestLoadingState, NetworkInfo, LocationInfo, TaskHandle } from '@mizar/core';
 import CapabilityIcon from '../components/CapabilityIcon.vue';
+import { runCalculationDemo } from '../calculation-demo.js';
 import FileTransferPanel from '../components/demo/FileTransferPanel.vue';
 import DocumentPickerPanel from '../components/demo/DocumentPickerPanel.vue';
 import ImageProcessingPanel from '../components/demo/ImageProcessingPanel.vue';
@@ -363,7 +364,10 @@ async function toggleFavorite() {
         <PerformanceContextPanel v-if="example.id === 'performance' && showsDemo('performance')" />
         <MzView v-if="example.id === 'accessibility'" class="detail-operation-group"><AccessibilityPanel @result="showPanelResult('accessibility', $event)" @failure="showPanelResult('accessibility', describeDetailError($event), true)" /><DemoResult v-if="panelResults.accessibility" :value="panelResults.accessibility.value" /></MzView>
         <MzView v-if="example.id === 'tools' && showsDemo('crypto')" class="detail-operation-group"><CryptoPanel @result="showPanelResult('crypto', $event)" @failure="showPanelResult('crypto', describeDetailError($event), true)" /><DemoResult v-if="panelResults.crypto" :value="panelResults.crypto.value" /></MzView>
-        <MzView v-if="example.id === 'tools' && showsDemo('queue')" class="detail-tools"><MzText class="detail-tools__label">同时算三个数字的平方。只使用本地示例数据，不联网。</MzText><MzButton variant="outline" :disabled="busy" @tap="runOperation(runQueue)">计算示例数据</MzButton><MzButton variant="text" :disabled="busy" @tap="runOperation(async () => tasks.getStats())">查看任务状态</MzButton></MzView>
+        <MzView v-if="example.id === 'tools' && showsDemo('queue')" class="detail-tools"><MzText class="detail-tools__label">同时算三个数字的平方。只使用本地示例数据，不联网。</MzText><MzButton variant="outline" :disabled="busy" @tap="runOperation(runQueue)">计算示例数据</MzButton><MzButton variant="text" :disabled="busy" @tap="runOperation(async () => tasks.getStats())">查看任务状态</MzButton>
+          <MzText class="detail-tools__label">用 128 笔金额和 512 个模拟轨迹点核对计算结果，分别显示 Rust 或 JS。不读取定位。</MzText>
+          <MzButton variant="outline" :disabled="busy" @tap="runOperation(() => runCalculationDemo(mz))">校验批量计算</MzButton>
+        </MzView>
         <MzView v-if="example.id === 'animation'" class="detail-operation-group"><SvgaPanel @result="showPanelResult('animation', $event)" @failure="showPanelResult('animation', describeDetailError($event), true)" /><DemoResult v-if="panelResults.animation" :value="panelResults.animation.value" /></MzView>
         <MzView v-if="example.id === 'updates'" class="detail-operation-group"><UpdatePanel @result="showPanelResult('updates', $event)" @failure="showPanelResult('updates', describeDetailError($event), true)" /><DemoResult v-if="panelResults.updates" :value="panelResults.updates.value" /></MzView>
         <MzView v-if="example.id === 'location' && showsDemo('map')" class="detail-operation-group"><MapPanel @result="showPanelResult('map', $event)" @failure="showPanelResult('map', describeDetailError($event), true)" /><DemoResult v-if="panelResults.map" :value="panelResults.map.value" /></MzView>

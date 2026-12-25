@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { MizarError } from '@mizar/core';
 import type { ManagedFile, TaskHandle, TransferProgress, ResumableUploadContext, ResumableUploadCapabilities, SystemBackgroundDownloadCapabilities } from '@mizar/core';
 declare const __MIZAR_DEMO_API__: string;
 const emit = defineEmits<{ result: [value: unknown]; failure: [error: unknown] }>();
@@ -6,11 +7,19 @@ const fixtureBase = __MIZAR_DEMO_API__.replace(/\/api\/capability(?:\?.*)?$/, '/
 const enabled = mz.getCapabilities().environment === 'development' && fixtureBase !== __MIZAR_DEMO_API__;
 const file = ref<ManagedFile | null>(null);
 const busy = ref(false);
+const verificationNote = ref('');
+let verifying = false, releaseAfterVerification = false;
+function supportsVerification() {
+  const { fileProcessing, operations } = mz.getCapabilities();
+  return fileProcessing?.hashManagedFile === true && fileProcessing.transformManagedFile === true && operations.releaseFiles === true;
+}
+const canVerify = computed(() => !!file.value && supportsVerification());
 const detailsOpen = ref(false);
 const progress = ref<TransferProgress | null>(null);
 const progressText = computed(() => progress.value ? `${progress.value.loaded} / ${progress.value.total ?? '?'} 字节` : '尚无传输进度');
 const queue = mz.createTaskQueue({ concurrency: 1, maxPending: 0 });
 const owned = new Set<string>();
+let releasing: Promise<void> | undefined;
 let active: TaskHandle<unknown> | undefined;
 let revision = 0; let retired = false;
 let uploadContext: ResumableUploadContext | undefined, pausedOnce = false;
@@ -33,19 +42,79 @@ const systemBackgroundNote = computed(() => {
   const redirects = capabilities.redirects === 'os-follow' ? 'OS 自动跟随重定向' : '禁止重定向';
   return `${source}：${capabilities.start ? '支持主动开始下载' : '目前无法开始下载'}，系统会保存下载请求。完成后的文件上限 ${uploadLimit(capabilities.maxBytes)}，最多同时 ${capabilities.maxTasks} 个任务；${redirects}。离开页面后可查询，但应用进程被结束后不保证能取回文件。`;
 });
+async function releaseOwned(ids: string[]) {
+  if (!ids.length || (verifying && queue.getStats().disposed)) return;
+  while (releasing) await releasing;
+  const pending = ids.filter(id => owned.has(id));
+  if (!pending.length) return;
+  releasing = mz.releaseFiles({ ids: pending });
+  try { await releasing; }
+  finally { releasing = undefined; }
+  for (const id of pending) owned.delete(id);
+  if (file.value && pending.includes(file.value.id)) { file.value = null; verificationNote.value = ''; }
+}
 async function release() {
   uploadContext?.close(); uploadContext = undefined; uploadPaused.value = false;
-  const ids = [...owned];
-  if (!ids.length) return;
-  await mz.releaseFiles({ ids });
-  for (const id of ids) owned.delete(id);
-  if (file.value && ids.includes(file.value.id)) file.value = null;
+  await releaseOwned([...owned]);
 }
-function cancel() { revision++; active?.cancel(); active = undefined; uploadContext?.close(); uploadContext = undefined; uploadPaused.value = false; busy.value = false; }
-function cleanup() { cancel(); void release().catch(() => { /* Adapter retains failed releases for a later cleanup attempt. */ }); }
+function cancel() {
+  revision++;
+  if (verifying) { verificationNote.value = '已取消校验，正在清理临时文件…'; return; }
+  active?.cancel(); active = undefined; uploadContext?.close(); uploadContext = undefined; uploadPaused.value = false; busy.value = false;
+}
+function cleanup() {
+  cancel();
+  if (verifying) { releaseAfterVerification = true; return; }
+  void release().catch(() => { /* Adapter retains failed releases for a later cleanup attempt. */ });
+  if (retired) queue.dispose();
+}
 onHide(cleanup);
-onUnload(() => { retired = true; cleanup(); queue.dispose(); });
-onUnmounted(() => { retired = true; cleanup(); queue.dispose(); });
+function retire() { retired = true; cleanup(); }
+onUnload(retire);
+onUnmounted(retire);
+async function verifyDownload() {
+  const source = file.value;
+  if (retired || busy.value || releasing || !enabled || !source || !supportsVerification()) return;
+  const version = ++revision;
+  const current = () => !retired && version === revision && !queue.getStats().disposed;
+  // Native file jobs have no abort signal. Hold the borrowed source and busy lock
+  // until the last in-flight call returns, even after cancellation or navigation.
+  verifying = true; busy.value = true; verificationNote.value = '正在压缩、解压并校验…';
+  const temporary: string[] = [];
+  try {
+    const original = await mz.hashManagedFile({ fileId: source.id });
+    if (!current()) return;
+    let compressedBytes: number;
+    try {
+      const compressed = await mz.transformManagedFile({ operation: 'gzip', fileIds: [source.id], maxBytes: 131072 });
+      owned.add(compressed.id); temporary.push(compressed.id);
+      if (!current()) return;
+      compressedBytes = compressed.size;
+      const restored = await mz.transformManagedFile({ operation: 'gunzip', fileIds: [compressed.id], maxBytes: 65536 });
+      owned.add(restored.id); temporary.push(restored.id);
+      if (!current()) return;
+      const checked = await mz.hashManagedFile({ fileId: restored.id });
+      if (!current()) return;
+      if (source.size !== original.size || restored.size !== original.size || checked.size !== original.size ||
+          original.sha256 !== checked.sha256 || original.crc32 !== checked.crc32) {
+        throw new MizarError('MEDIA_ERROR', '解压后文件与原文件不一致', { operation: 'verifyDownload' });
+      }
+    } finally {
+      await releaseOwned(temporary);
+    }
+    if (!current()) return;
+    verificationNote.value = `校验通过：${source.size} 字节，压缩后 ${compressedBytes} 字节，解压后大小、SHA-256 和 CRC32 均一致。`;
+    emit('result', { operation: 'verifyDownload', ...original, compressedBytes, verified: true });
+  } catch (error) {
+    if (current()) { verificationNote.value = '校验未完成，原文件已保留。'; emit('failure', error); }
+  } finally {
+    if (!current()) verificationNote.value = '';
+    if (releaseAfterVerification) await release().catch(() => { /* Failed releases stay owned for the next cleanup. */ });
+    releaseAfterVerification = false;
+    verifying = false; busy.value = false;
+    if (retired) queue.dispose();
+  }
+}
 async function run(upload: boolean) {
   if (retired || busy.value || !enabled || (upload && !file.value)) return;
   const version = ++revision; busy.value = true; progress.value = null;
@@ -66,7 +135,13 @@ async function run(upload: boolean) {
   } catch (error) { if (!retired && version === revision) emit('failure', error); }
   finally { if (version === revision) { busy.value = false; active = undefined; } }
 }
-async function releaseFromButton() { try { await release(); emit('result', { released: true }); } catch (error) { emit('failure', error); } }
+async function releaseFromButton() {
+  if (retired || busy.value || !file.value) return;
+  const version = ++revision; busy.value = true;
+  try { await release(); if (!retired && version === revision) emit('result', { released: true }); }
+  catch (error) { if (!retired && version === revision) emit('failure', error); }
+  finally { if (version === revision) busy.value = false; }
+}
 async function readCheckpoints() {
   if (retired || busy.value) return;
   const version = ++revision; busy.value = true;
@@ -130,6 +205,12 @@ async function runResumable(resume: boolean) {
     <MzProgress v-if="progress?.progress != null" :percentage="progress.progress" />
     <MzText class="file-transfer-panel__note" role="status">{{ progressText }}</MzText>
     <MzText v-if="file" class="file-transfer-panel__note">已下载示例文件：{{ file.size }} 字节</MzText>
+    <MzView v-if="file">
+      <MzView class="file-transfer-panel__actions">
+        <MzButton variant="outline" :disabled="busy || !canVerify" @tap="verifyDownload">压缩并校验示例文件</MzButton>
+      </MzView>
+      <MzText class="file-transfer-panel__note" role="status">{{ verificationNote || (canVerify ? '在本机压缩、解压并比对摘要，保留原文件，不上传。' : '当前环境不支持校验，请使用已启用文件处理的 App 基座。') }}</MzText>
+    </MzView>
     <MzText class="file-transfer-panel__section">暂停后继续</MzText>
     <MzText class="file-transfer-panel__note">分块上传会在第一个 16 字节传完后暂停。继续时会向服务确认进度，不会自动重试上传。</MzText>
     <MzView class="file-transfer-panel__actions file-transfer-panel__tools">
