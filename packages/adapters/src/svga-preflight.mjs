@@ -14,20 +14,33 @@ export { SVGA_LIMITS };
 const known = (field, allowed) => { if (!allowed.includes(field)) fail('UNSUPPORTED', 'SVGA contains an unsupported schema field'); };
 function parse(bytes) {
   const budget = { messages: 0, layerFrames: 0, assets: 0, shapes: 0, paths: 0, pixels: 0 };
+  // All nested readers are subarrays of this one validated protobuf.
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   class Reader {
     constructor(bytes) { this.bytes = bytes; this.offset = 0; if (++budget.messages > SVGA_LIMITS.messages) fail('RESOURCE_EXHAUSTED', 'SVGA message budget exceeded'); }
     varint() { let value = 0, shift = 0; for (let index = 0; index < 5; index++) { if (this.offset >= this.bytes.length) fail('MEDIA_ERROR', 'Truncated SVGA protobuf'); const byte = this.bytes[this.offset++]; value += (byte & 127) * 2 ** shift; if (!(byte & 128)) { if (value > 0x7fffffff) fail('MEDIA_ERROR', 'Invalid SVGA protobuf integer'); return value; } shift += 7; } fail('MEDIA_ERROR', 'Oversized SVGA protobuf integer'); }
     part() { const size = this.varint(); if (size > this.bytes.length - this.offset) fail('MEDIA_ERROR', 'Truncated SVGA field'); const data = this.bytes.subarray(this.offset, this.offset + size); this.offset += size; return data; }
-    float() { if (this.offset + 4 > this.bytes.length) fail('MEDIA_ERROR', 'Truncated SVGA float'); const value = new DataView(this.bytes.buffer, this.bytes.byteOffset + this.offset, 4).getFloat32(0, true); this.offset += 4; if (!Number.isFinite(value)) fail('MEDIA_ERROR', 'SVGA contains a nonfinite number'); return value; }
+    float() { if (this.offset + 4 > this.bytes.length) fail('MEDIA_ERROR', 'Truncated SVGA float'); const value = view.getFloat32(this.bytes.byteOffset - bytes.byteOffset + this.offset, true); this.offset += 4; if (!Number.isFinite(value)) fail('MEDIA_ERROR', 'SVGA contains a nonfinite number'); return value; }
     string() { const bytes = this.part(); let text = ''; if (bytes.length > 16384) fail('RESOURCE_EXHAUSTED', 'SVGA string budget exceeded'); for (const byte of bytes) { if (byte < 32 || byte > 126) fail('UNSUPPORTED', 'SVGA structural strings must be printable ASCII'); text += String.fromCharCode(byte); } return text; }
-    fields(callback) { const singular = new Set(); while (this.offset < this.bytes.length) { const tag = this.varint(), field = tag >>> 3, wire = tag & 7; if (!field) fail('MEDIA_ERROR', 'Invalid SVGA protobuf tag'); callback(field, wire, singular); } }
+    fields(callback) { this.mask = 0; while (this.offset < this.bytes.length) { const tag = this.varint(), field = tag >>> 3, wire = tag & 7; if (!field) fail('MEDIA_ERROR', 'Invalid SVGA protobuf tag'); callback(field, wire, this); } }
   }
   const scalar = (reader, wire, kind) => { if (wire !== (kind === 'float' ? 5 : kind === 'int' ? 0 : 2)) fail('MEDIA_ERROR', 'SVGA protobuf wire type mismatch'); return kind === 'float' ? reader.float() : kind === 'int' ? reader.varint() : kind === 'string' ? reader.string() : reader.part(); };
-  const once = (seen, field) => { if (seen.has(field)) fail('MEDIA_ERROR', 'Duplicate singular SVGA protobuf field'); seen.add(field); };
+  // Only schema-checked fields (1..11) reach this mask.
+  const once = (reader, field) => {
+    const bit = 1 << field;
+    if (reader.mask & bit) fail('MEDIA_ERROR', 'Duplicate singular SVGA protobuf field');
+    reader.mask |= bit;
+  };
   const bound = (value, maximum = 8192) => { if (Math.abs(value) > maximum) fail('RESOURCE_EXHAUSTED', 'SVGA numeric geometry budget exceeded'); return value; };
   function numbers(data, names, enums = [], defaults = {}) {
-    const reader = new Reader(data), result = Object.fromEntries(names.map(name => [name, defaults[name] ?? 0]));
-    reader.fields((field, wire, seen) => { known(field, names.map((_, index) => index + 1)); once(seen, field); result[names[field - 1]] = bound(scalar(reader, wire, enums.includes(field) ? 'int' : 'float')); }); return result;
+    const reader = new Reader(data), result = {};
+    for (const name of names) result[name] = defaults[name] ?? 0;
+    reader.fields((field, wire, seen) => {
+      if (field > names.length) fail('UNSUPPORTED', 'SVGA contains an unsupported schema field');
+      once(seen, field);
+      result[names[field - 1]] = bound(scalar(reader, wire, enums.includes(field) ? 'int' : 'float'));
+    });
+    return result;
   }
   const transform = data => numbers(data, ['a', 'b', 'c', 'd', 'tx', 'ty'], [], { a: 1, d: 1 });
   // 导出器常把同一裁剪路径写进每帧。只复用不可变字符串，单独限制解析量和交给宿主的展开量。

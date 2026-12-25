@@ -13,7 +13,10 @@ export interface SvgaAudioFilePort {
   remove(path: string): Promise<void>;
   pin(): () => void;
 }
-export interface SvgaViewPort { command(payload: Record<string, unknown>): Promise<unknown>; dispose(): void; setAudioFiles?(files: SvgaAudioFilePort): void }
+/** Private one-load scratch, never forwarded as a native command parameter. */
+interface SvgaVisual { inflatedBase64: string; info: SvgaInfo }
+export interface SvgaPreparation { visual?: SvgaVisual }
+export interface SvgaViewPort { command(payload: Record<string, unknown>, preparation?: SvgaPreparation): Promise<unknown>; dispose(): void; setAudioFiles?(files: SvgaAudioFilePort): void }
 export interface SvgaSnapshot { state: string; info?: SvgaInfo; frame?: number; error?: MizarError }
 export interface SvgaBinding { viewId: string; attach(port: SvgaViewPort): void; observe(value: unknown): void; stop(): Promise<void>; unbind(): void }
 export interface SvgaFilePort { readManagedFile(options: { fileId: string; maxBytes: number; purpose?: 'svga' }): Promise<unknown>; createSvgaAudioFiles?(): SvgaAudioFilePort }
@@ -22,6 +25,9 @@ const id = (value: unknown) => { if (typeof value !== 'string' || !/^[A-Za-z0-9_
 const validInfo = (value: unknown): SvgaInfo => { const info = value as SvgaInfo; if (!info || !Number.isFinite(info.width) || !Number.isFinite(info.height) || info.width < 1 || info.width > 2048 || info.height < 1 || info.height > 2048 || !Number.isInteger(info.frames) || info.frames < 1 || info.frames > 1200 || !Number.isInteger(info.fps) || info.fps < 1 || info.fps > 60 || !Number.isInteger(info.sprites) || info.sprites < 1 || info.sprites > 640 || !Number.isInteger(info.images) || info.images < 0 || info.images > 512 || info.audios !== undefined && (!Number.isInteger(info.audios) || info.audios < 1 || info.audios > 4)) throw new MizarError('MEDIA_ERROR', 'SVGA backend returned invalid metadata'); return { width: info.width, height: info.height, frames: info.frames, fps: info.fps, sprites: info.sprites, images: info.images,...(info.audios ? {audios:info.audios} : {}) }; };
 const audioOptions = (options:Record<string,unknown>) => { if (options.muted !== undefined && typeof options.muted !== 'boolean' || options.volume !== undefined && (typeof options.volume !== 'number' || !Number.isFinite(options.volume) || options.volume < 0 || options.volume > 1)) throw new MizarError('INVALID_ARGUMENT','SVGA audio needs boolean muted and volume 0..1'); };
 export function createSvgaAPI(adapter?: Partial<SvgaFilePort>, sources?: SvgaSourceLoader) {
+  // One accepted silent visual per runtime. Match actual bytes, never a file id
+  // or URL; input access, host admission and playback options run on every load.
+  let recent: { source: string; visual: SvgaVisual } | undefined;
   let disposed = false; const views = new Map<string, { context: SvgaContext; binding: SvgaBinding }>();
   function bind(name: string, listener: (value: SvgaSnapshot) => void, defaults: { cache?: () => boolean } = {}): SvgaBinding {
     if (disposed) throw new MizarError('CANCELLED', 'SVGA runtime disposed'); id(name); if (views.has(name)) throw new MizarError('INVALID_ARGUMENT', 'animationId is already mounted'); if (views.size >= 4) throw new MizarError('RESOURCE_EXHAUSTED', 'At most four SVGA view owners may be mounted in one runtime');
@@ -30,7 +36,7 @@ export function createSvgaAPI(adapter?: Partial<SvgaFilePort>, sources?: SvgaSou
     const cancels = new Set<(error: MizarError) => void>();
     const update = (next: string, error?: MizarError, frame?: number) => { state = next; if (bound) listener({ state, ...(info ? { info } : {}), ...(error ? { error } : {}), ...(frame === undefined ? {} : { frame }) }); };
     const active = () => { if (!bound || disposed) throw new MizarError('CANCELLED', 'SVGA view is no longer active'); if (!port) throw new MizarError('UNSUPPORTED', 'SVGA view renderer is unavailable'); };
-    const send = (action: string, payload = {}, revision = generation) => { active(); return port!.command({ action, generation: revision, ...payload }); };
+    const send = (action: string, payload = {}, revision = generation, preparation?: SvgaPreparation) => { active(); return port!.command({ action, generation: revision, ...payload }, preparation); };
     async function stop(clear = true) {
       const revision = ++generation; for (const cancel of [...cancels]) cancel(new MizarError('CANCELLED', 'SVGA load was stopped'));
       if (!port) return;
@@ -77,7 +83,25 @@ export function createSvgaAPI(adapter?: Partial<SvgaFilePort>, sources?: SvgaSou
                 base64 = value.base64;
               }
               if (!current()) return;
-              const decode = async (bytes: string) => validInfo(await send('load', { base64: bytes, autoPlay: options.autoPlay !== false, loops: options.loops ?? 0, muted: options.muted === true, volume: options.volume ?? 1 }, revision));
+              const decode = async (bytes: string) => {
+                const match = sourceOptions.cache && recent?.source === bytes ? recent : undefined;
+                const scratch: SvgaPreparation | undefined = sourceOptions.cache && bytes.length <= 524288
+                  ? { visual: match?.visual } : undefined;
+                try {
+                  const loaded = validInfo(await send('load', {
+                    base64: bytes, autoPlay: options.autoPlay !== false, loops: options.loops ?? 0,
+                    muted: options.muted === true, volume: options.volume ?? 1,
+                  }, revision, scratch));
+                  const visual = scratch?.visual;
+                  if (current() && visual && bytes.length + visual.inflatedBase64.length <= 524288) {
+                    recent = { source: bytes, visual };
+                  }
+                  return loaded;
+                } catch (error) {
+                  if (match && recent === match) recent = undefined;
+                  throw error;
+                }
+              };
               let loaded: SvgaInfo;
               try { loaded = await decode(base64!); }
               catch (error) {
@@ -119,5 +143,5 @@ export function createSvgaAPI(adapter?: Partial<SvgaFilePort>, sources?: SvgaSou
     function activeWithoutPort() { if (!bound || disposed) throw new MizarError('CANCELLED', 'SVGA view is no longer active'); }
     views.set(name, { context, binding }); return binding;
   }
-  return { bind, createContext(input: { animationId: string }) { if (disposed) throw new MizarError('CANCELLED', 'SVGA runtime disposed'); const options = sandboxFields(input, ['animationId']), view = views.get(id(options.animationId)); if (!view) throw new MizarError('INVALID_ARGUMENT', 'Mount MzSvga before creating its context'); return view.context; }, dispose() { if (disposed) return; disposed = true; for (const view of [...views.values()]) view.binding.unbind(); views.clear(); } };
+  return { bind, createContext(input: { animationId: string }) { if (disposed) throw new MizarError('CANCELLED', 'SVGA runtime disposed'); const options = sandboxFields(input, ['animationId']), view = views.get(id(options.animationId)); if (!view) throw new MizarError('INVALID_ARGUMENT', 'Mount MzSvga before creating its context'); return view.context; }, dispose() { if (disposed) return; disposed = true; recent = undefined; for (const view of [...views.values()]) view.binding.unbind(); views.clear(); } };
 }

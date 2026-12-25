@@ -2,6 +2,9 @@
 import { computed, defineComponent, h, onBeforeUpdate, shallowRef, triggerRef, type PropType, type VNode } from '@mizar/vue';
 import { MizarError } from '@mizar/core';
 import MzVirtualListItem from './MzVirtualListItem.vue';
+// #ifdef APP
+import NativeDataItem from './virtual-list/native-data-row.ts';
+// #endif
 import VirtualListSurface from './virtual-list/VirtualListSurface.vue';
 // #ifndef APP
 import MzVirtualListWindow from './MzVirtualListWindow.vue';
@@ -26,6 +29,10 @@ export default defineComponent({
     footerRecyclable: { type: Boolean, default: true },
   },
   setup(props, { attrs, slots, expose }) {
+    let DataItem: import('@mizar/vue').Component = MzVirtualListItem;
+    // #ifdef APP
+    DataItem = NativeDataItem;
+    // #endif
     const surface = shallowRef<any>();
     const dataRenderer = shallowRef(slots.default);
     onBeforeUpdate(() => {
@@ -59,10 +66,12 @@ export default defineComponent({
         // 原生 item-key 只接受字符串；显式区分数字/字符串并隔离保留头尾键。
         const nativeKey = 'mz:data:' + (typeof key === 'number' ? 'n:' : 's:') + key;
         const dataRow = sameRow ? oldRow : { item, index, key, height, measuring: false as const };
-        const node = h(MzVirtualListItem, { key: nativeKey, 'item-key': nativeKey,
+        const node = h(DataItem, { key: nativeKey, 'item-key': nativeKey,
           dataRow, dataRenderer,
           'estimated-main-axis-size-px': estimate,
+          // #ifndef APP
           style: height === undefined ? undefined : `${axis}:${height}px`,
+          // #endif
         });
         // #ifdef APP
         (node as VNode & { memo: unknown[] }).memo = rowMemo;

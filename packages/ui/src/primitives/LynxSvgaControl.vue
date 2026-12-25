@@ -5,7 +5,7 @@ const { attrs: __mizarRpxAttrs } = __mizarUseRpxRenderer();
 import { onMounted, onUnmounted } from '@mizar/vue';
 import { MizarError } from '@mizar/core';
 import { invokeSvgaAfterMount } from './lynx-svga-invoke.ts';
-import type { SvgaViewPort } from '../../../core/src/svga.ts';
+import type { SvgaPreparation, SvgaViewPort } from '../../../core/src/svga.ts';
 import { preflightSvga } from '../../../adapters/src/svga-preflight.mjs';
 import { svgaBytes, svgaBase64 } from '../../../adapters/src/svga-codec.mjs';
 import { createBridgeCaller, getRuntimeBridge } from '../../../adapters/src/shared.ts';
@@ -17,22 +17,30 @@ declare const lynx: { createSelectorQuery?(): Query } | undefined;
 let disposed = false;
 let currentGeneration: unknown;
 const webCaller = __MIZAR_TARGET__ === 'web' && getRuntimeBridge() ? createBridgeCaller(getRuntimeBridge()!, 600000) : undefined;
-function command(payload: Record<string, unknown>): Promise<unknown> {
+function command(payload: Record<string, unknown>, scratch?: SvgaPreparation): Promise<unknown> {
   if (disposed && payload.action !== 'dispose') return Promise.reject(new MizarError('CANCELLED', 'SVGA element was disposed'));
   currentGeneration = payload.generation;
   let info: unknown;
   if (payload.action === 'load') {
     try {
       const { base64, ...options } = payload;
-      const prepared = preflightSvga(svgaBytes(base64), __MIZAR_TARGET__ === 'web' ? 'compressed' : 'inflated');
-      info = prepared.info;
-      const visual = __MIZAR_TARGET__ === 'web'
-        ? { base64: svgaBase64(prepared.compressed), matte: prepared.movie.sprites.some(sprite => sprite.matteKey)
-            ? prepared.movie.sprites.map(({ imageKey, matteKey }) => ({ imageKey, matteKey })) : undefined }
-        : { inflatedBase64: svgaBase64(prepared.inflated) };
-      payload = { ...options, ...visual, info, audio: { assets: prepared.audio.assets.map(asset => ({
-        key: asset.key, mimeType: asset.mimeType, durationMs: asset.durationMs, base64: svgaBase64(asset.bytes)
-      })), cues: prepared.audio.cues } };
+      if (__MIZAR_TARGET__ !== 'web' && scratch?.visual) {
+        info = scratch.visual.info;
+        payload = { ...options, ...scratch.visual, audio: { assets: [], cues: [] } };
+      } else {
+        const prepared = preflightSvga(svgaBytes(base64), __MIZAR_TARGET__ === 'web' ? 'compressed' : 'inflated');
+        info = prepared.info;
+        const visual = __MIZAR_TARGET__ === 'web'
+          ? { base64: svgaBase64(prepared.compressed), matte: prepared.movie.sprites.some(sprite => sprite.matteKey)
+              ? prepared.movie.sprites.map(({ imageKey, matteKey }) => ({ imageKey, matteKey })) : undefined }
+          : { inflatedBase64: svgaBase64(prepared.inflated) };
+        payload = { ...options, ...visual, info, audio: { assets: prepared.audio.assets.map(asset => ({
+          key: asset.key, mimeType: asset.mimeType, durationMs: asset.durationMs, base64: svgaBase64(asset.bytes)
+        })), cues: prepared.audio.cues } };
+        if (__MIZAR_TARGET__ !== 'web' && scratch && !prepared.audio.assets.length && !prepared.audio.cues.length) {
+          scratch.visual = { inflatedBase64: payload.inflatedBase64 as string, info: prepared.info };
+        }
+      }
     } catch (error) { return Promise.reject(error); }
   }
   if (__MIZAR_TARGET__ === 'web') {
