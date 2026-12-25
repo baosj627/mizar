@@ -49,6 +49,13 @@ export function pluginH5Development(target: 'web' | 'lynx', environment: NodeJS.
     apply: (_config, { action }) => development(target, environment) && action === 'dev',
     setup(api) {
       if (!development(target, environment)) return;
+      api.modifyRspackConfig(config => {
+        // Rsbuild 默认 0ms，同一毫秒内重挂监听时，Watchpack 可能再次上报刚处理的保存。
+        // 只在编译前合并文件事件，不合并成功编译后的刷新通知。
+        const watch = config.watchOptions ??= {};
+        watch.aggregateTimeout = Math.max(watch.aggregateTimeout ?? 0, 10);
+        return config;
+      });
       api.modifyRsbuildConfig(config => {
         config.dev = { ...config.dev, hmr: false, liveReload: false };
         config.server = {
