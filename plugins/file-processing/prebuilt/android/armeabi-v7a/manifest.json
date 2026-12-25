@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "file-processing",
+  "platform": "android",
+  "key": "armeabi-v7a",
+  "binary": "libmizar_file.so",
+  "rustVersion": "1.101.0",
+  "input": "53d2777784d544f483374096ae0583c1bfdb97ecd1c81ca1d7cbfaaa8ab9123e",
+  "size": 11448,
+  "sha256": "822dc0244d185622c18153acf61c9b32e780d778f5111c5bdca7a512eb4bb82b",
+  "gzipSha256": "740b6cfc4b86a0a699ebc90d249e20a60c61e829ebe3472543e5056be28f8217"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "image-processing",
+  "platform": "android",
+  "key": "armeabi-v7a",
+  "binary": "libmizar_image.so",
+  "rustVersion": "1.101.0",
+  "input": "65edf879c93bcd63f18d07a5cef540ca18ee43bd1f7f1430d17abefdfdaf68a6",
+  "size": 9780,
+  "sha256": "3483ade8e4daa96caacbff1ff31934459ba84915c6b1bde588f7ea85d6061790",
+  "gzipSha256": "d5dee062d5ae4331bda1088793760ea60b860f46cdb898744cb3a5e149bdb16a"
+}

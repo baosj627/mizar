@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "runtime-policy",
+  "platform": "android",
+  "key": "x86_64",
+  "binary": "libmizar_policy.so",
+  "rustVersion": "1.101.0",
+  "input": "ed23dc9f1a20e1c820ffea36e97d1880add5b9f80cd581071639dfdb7a99d918",
+  "size": 14520,
+  "sha256": "21cd79babf1a592bf1d4e989ff01761e84026f1b513cd395057d1be489d405ba",
+  "gzipSha256": "98e3af0472f33a235a58c363b33647da5a67a6f41c22f856125bf9fcbc588d97"
+}

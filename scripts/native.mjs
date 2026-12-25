@@ -15,6 +15,7 @@ import { prepareNativeIdentities } from './prepare-native-identities.mjs';
 import { verifyAndroidIdentity, verifyAndroidSigners } from './verify-android-identity.mjs';
 import { verifyHarmonyIdentity } from './verify-harmony-identity.mjs';
 import { prepareModules } from './prepare-modules.mjs';
+import { buildRustPlugins, enabledRustPlugins, rustIOSFlags } from './rust-plugins.mjs';
 import { readModulePlan } from '../toolchains/modules/config.mjs';
 import { needsHarmonyDependencyInstall, markHarmonyDependenciesInstalled } from './prepare-harmony-modules.mjs';
 import { verifyIOSModules } from './verify-ios-modules.mjs';
@@ -145,7 +146,13 @@ async function build(plan, custom) {
   try {
     console.log(`[Mizar] native ${plan.platform}/${plan.profile}/${plan.configuration}; shared frontend + shared host`);
     await run(process.execPath, [resolve(root, 'scripts/check-workspace.mjs')], root);
+    const rustPlugins = enabledRustPlugins(root, undefined, plan.platform);
     await prepareModules(root, { platform: plan.platform });
+    if (rustPlugins.length) console.log('[Mizar] Rust: ' + rustPlugins.join(', '));
+    if (plan.platform === 'ios' && rustPlugins.length) {
+      buildRustPlugins(root, 'ios', { sdk: plan.physical ? 'iphoneos' : 'iphonesimulator' });
+      plan.args.splice(plan.archivePath ? -3 : -1, 0, ...rustIOSFlags(rustPlugins, undefined, root));
+    }
     if (plan.platform === 'ios') {
       await prepareNativeIdentities(root);
       if (!custom?.ios) await prepareIOSLocalSigning(root);
@@ -195,6 +202,9 @@ async function build(plan, custom) {
       if (!localHarmonySignature.signed || !localHarmonySignature.verified) throw new Error('Harmony direct signature was not verified; previous archived package is preserved.');
     }
     if (readModulePlan(root).fingerprint !== modulePlan.fingerprint) throw new Error('Modules changed during native compilation; the old verified archive is preserved');
+    if (JSON.stringify(rustPlugins) !== JSON.stringify(enabledRustPlugins(root, undefined, plan.platform))) {
+      throw new Error('Rust 插件配置在编译期间改变，请重新构建；未覆盖上次的归档。');
+    }
     if (plan.platform === 'ios') {
       if (existsSync(resolve(plan.source, 'Resources'))) throw new Error('iOS flat application cannot contain a top-level Resources directory');
       await run('swift', ['-e', 'import Foundation; import Darwin; guard CommandLine.arguments.count == 3, let bundle = Bundle(path: CommandLine.arguments[1]), bundle.bundleIdentifier == CommandLine.arguments[2], bundle.infoDictionary?["CFBundleExecutable"] is String else { fputs("Invalid iOS application bundle metadata\\n", stderr); exit(1) }; print("[Mizar] Foundation confirms installable bundle metadata")', plan.source, plan.bundleId], plan.cwd, plan.environment);
@@ -203,7 +213,7 @@ async function build(plan, custom) {
     }
     if (!existsSync(plan.source)) throw new Error(`Build returned success but artifact is missing: ${plan.source}`);
     if (plan.splitArm) {
-      const artifacts = await archiveAndroidArmApks(plan, { modulePlan, index: androidUpstreamIndex, signal: nativeAbort.signal });
+      const artifacts = await archiveAndroidArmApks(plan, { modulePlan, rustPlugins, index: androidUpstreamIndex, signal: nativeAbort.signal });
       for (const item of artifacts) {
         console.log(`[Mizar] ${item.abi} (${(item.apkBytes / 1048576).toFixed(1)} MiB, ${plan.signing}): ${resolve(plan.output, item.artifact)}`);
         if (item.remaining?.length) console.warn('[Mizar] 16 KiB check:', item.remaining.join(', '));
@@ -224,7 +234,7 @@ async function build(plan, custom) {
       console.log(`[Mizar] actual APK strict 16 KiB: ${nativeAudit.strict16KiB}; remaining: ${nativeAudit.remaining.join(', ') || 'none'}`);
     }
     if (plan.platform === 'harmony') {
-      moduleAudit = verifyHarmonyModules(plan.source, modulePlan);
+      moduleAudit = verifyHarmonyModules(plan.source, modulePlan, rustPlugins);
       packageIdentity = verifyHarmonyIdentity(plan.source, plan.bundleId, plan.profile);
       if (localHarmonySignature?.verified) packageIdentity = { ...packageIdentity, signatureVerified: true, signatureSource: 'official-sdk-verify-app' };
       fontGlueAudit = verifyHarmonyFontGlue(plan.source, { root, nativeSDK: resolve(plan.environment.DEVECO_SDK_HOME, 'default/openharmony/native') });
@@ -242,7 +252,7 @@ async function build(plan, custom) {
     const bundle = await readFile(resolve(root, 'dist/app/main.lynx.bundle'));
     if (nativeInterrupted) throw new Error('Native build interrupted.');
     await writeFile(resolve(plan.output, 'build-info.json'), JSON.stringify({ platform: plan.platform, profile: plan.profile,
-      configuration: plan.configuration, bundleId: plan.bundleId, artifact: basename(artifact), signing: plan.signing,
+      configuration: plan.configuration, bundleId: plan.bundleId, artifact: basename(artifact), signing: plan.signing, rustPlugins,
       sourceBundleSha256: createHash('sha256').update(bundle).digest('hex'), modules: modulePlan, moduleAudit: moduleAudit ?? null, iosDevelopmentIPA: iosDevelopmentIPA ?? null, strict16KiB: nativeAudit?.strict16KiB ?? null, upstreamSourceBuildComplete: nativeAudit?.sourceRepositoryComplete ?? null, additionalFontGlueAudit: fontGlueAudit ?? null, packageIdentity: packageIdentity ?? null, deviceAcceptance: false }, null, 2) + '\n');
     console.log(`[Mizar] artifact: ${artifact}\n[Mizar] Packaging only; no device installation or publishing.`);
   } finally {

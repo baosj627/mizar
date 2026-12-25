@@ -74,11 +74,12 @@ export function createTaroOwnedFiles(taro: TaroRuntime, owner: string, quota: Qu
     catch (error) { await remove(path).catch(() => {}); throw normalize(error); }
     finally { entry.writing = undefined; }
   }
-  async function copy(source: string, size: number, token?: object, guard?: () => void, documentSuffix?: 'pdf') {
+  async function copy(source: string, size: number, token?: object, guard?: () => void, suffix?: 'pdf' | 'jpg' | 'png') {
     check(guard); ready(); await retryCleanup(); check(guard);
     const sourceSize = await sizeOf(source); check(guard);
     if (sourceSize !== size) throw new MizarError('MEDIA_ERROR', 'Source file size changed before ownership copy');
-    const extension = documentSuffix === 'pdf' ? 'pdf' : /\.([a-z0-9]{1,8})$/i.exec(source)?.[1]?.toLowerCase() ?? 'bin';
+    const extension = suffix === 'pdf' || suffix === 'jpg' || suffix === 'png'
+      ? suffix : /\.([a-z0-9]{1,8})$/i.exec(source)?.[1]?.toLowerCase() ?? 'bin';
     const path = await allocate(size, extension, token);
     return write(path, async () => {
       check(guard);

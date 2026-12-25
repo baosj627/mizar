@@ -34,7 +34,7 @@ async function inspectDebugApk(apk, abi) {
   return { apkSha256: hash.digest('hex'), sourceBundleSha256: createHash('sha256').update(zip.read('assets/main.lynx.bundle')).digest('hex') };
 }
 
-export async function archiveAndroidArmApks(plan, { modulePlan, index, signal }) {
+export async function archiveAndroidArmApks(plan, { modulePlan, rustPlugins = [], index, signal }) {
   const { platform, profile, configuration, bundleId, signing, environment } = plan;
   const release = configuration === 'release';
   if (platform !== 'android' || basename(plan.output) !== 'arm' || (release && !index)) throw new Error('Invalid ARM APK archive plan or missing Release index');
@@ -64,7 +64,7 @@ export async function archiveAndroidArmApks(plan, { modulePlan, index, signal })
         nativeAudit, strict16KiB: audit.strict16KiB ?? null, remaining: audit.remaining });
     }
     await writeFile(resolve(stage, 'build-info.json'), JSON.stringify({ platform, profile, configuration, bundleId, signing,
-      sourceBundleSha256, modules: modulePlan, artifacts, deviceAcceptance: false }, null, 2) + '\n');
+      sourceBundleSha256, modules: modulePlan, rustPlugins, artifacts, deviceAcceptance: false }, null, 2) + '\n');
     signal?.throwIfAborted();
     // Only replace a previously verified pair after BOTH packages pass.
     await archiveArtifact(stage, parent, true);

@@ -377,6 +377,24 @@ export function createLynxAdapter(options: LynxAdapterOptions = {}): MizarAdapte
       const result = await caller.call('invoke', ['readManagedFile', JSON.stringify(input)], input.purpose === 'svga' ? Math.max(30000, deadline) : deadline); active(); return result;
     },
     writeManagedFile: input => managedFileWriter.writeManagedFile(input),
+    transformManagedFile: input => managedFileWriter.transformManagedFile(input),
+    async calculationBatch(operation, input) {
+      active(); await ready; active();
+      if (!caller || (operation !== 'decimalBatch' && operation !== 'geoBatch')
+        || !operations.has(operation) || input.length > 131072) return undefined;
+      const value = await caller.call('invoke', [operation, JSON.stringify({ input })], 5000);
+      active();
+      return typeof value === 'string' && value.length <= 32768 ? value : undefined;
+    },
+    async hashManagedFile({ fileId }) {
+      active(); await ready; active();
+      if (!caller || !operations.has('hashManagedFile')) throw new MizarError('UNSUPPORTED', 'Managed-file hashing is not registered');
+      if (!ownedMedia.has(fileId)) throw new MizarError('INVALID_ARGUMENT', 'Foreign or released file');
+      const result = await caller.call('invoke', ['hashManagedFile', JSON.stringify({ fileId })], 120000);
+      active();
+      if (!ownedMedia.has(fileId)) throw new MizarError('CANCELLED', 'Managed file was released');
+      return result;
+    },
     chooseFileAccess: input => fileAccess.chooseFileAccess!(input),
     listFileAccess: input => fileAccess.listFileAccess!(input),
     importFileAccess: input => fileAccess.importFileAccess!(input),
@@ -408,6 +426,7 @@ export function createLynxAdapter(options: LynxAdapterOptions = {}): MizarAdapte
     getImagePixelCapabilities:imagePixels.getImagePixelCapabilities,
     readImagePixels:imagePixels.readImagePixels,
     writeImagePixels:imagePixels.writeImagePixels,
+    filterImagePixels:imagePixels.filterImagePixels,
     textMeasurement,
     vibrationPattern,
     getMemoryWarningCapabilities:memoryWarning.getMemoryWarningCapabilities,
@@ -550,6 +569,10 @@ export function createLynxAdapter(options: LynxAdapterOptions = {}): MizarAdapte
         login: commerce.loginCapabilities(),
         payment: commerce.paymentCapabilities(),
         fileConversion: { saveManagedFile: operations.has('readManagedFile') && operations.has('writeFile'), loadSandboxFile: managedFileWriter.available() },
+        fileProcessing: {
+          hashManagedFile: !disposed && !!caller && operations.has('hashManagedFile'),
+          transformManagedFile: !disposed && !!caller && operations.has('transformManagedFile') && operations.has('releaseFiles'),
+        },
         fileAccess: fileAccess.capabilities(),
         documentShare: documentShare.capabilities(),
         audioRouting: { read: audioRouting.available?.() === true, inputs: audioRouting.getCapabilitiesSnapshot().inputQuery, selection: audioRouting.getCapabilitiesSnapshot().inputSelection, events: audioRouting.getCapabilitiesSnapshot().routeEvents || audioRouting.getCapabilitiesSnapshot().interruptionEnd },

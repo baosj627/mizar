@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "svga-processing",
+  "platform": "android",
+  "key": "x86_64",
+  "binary": "libmizar_svga.so",
+  "rustVersion": "1.101.0",
+  "input": "8427ec32b7c8a6f855c42555d245f99e86cc03c6f1286e210bb4187553209b05",
+  "size": 9648,
+  "sha256": "77682311db2d29f29c135a69cd59904b7e00a0d64966bf270546a782b1ffc5a7",
+  "gzipSha256": "c60eeb63e7e57fbfbb7c2e3129c9f40c8dda8cb3b73b1a892e3f4447c15cbca3"
+}

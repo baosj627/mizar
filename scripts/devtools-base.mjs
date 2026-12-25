@@ -13,6 +13,7 @@ import { getNativeProduct } from './native-identity.mjs';
 import { loadNativeWorkspace } from './native-local.mjs';
 import { parseDeviceControlResult } from './run-ios.mjs';
 import { toolEnvironment } from './tool-paths.mjs';
+import { enabledRustPlugins } from './rust-plugins.mjs';
 
 const execute = promisify(execFile);
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -26,6 +27,16 @@ export function nativeFingerprint(root, platform) {
   const digest = createHash('sha256');
   const add = value => digest.update(JSON.stringify(value) + '\n');
   add([1, platform, process.env.MIZAR_ENABLE_APK_INSTALL]);
+  const rust = enabledRustPlugins(root, undefined, platform);
+  if (rust.length) {
+    add(['rust', rust]);
+    for (const file of ['Cargo.toml', 'Cargo.lock', 'src']) scan('plugins/rust-core/rust/' + file);
+    for (const name of ['plugins', 'prebuilt', 'toolchain', 'paths']) scan('scripts/rust-' + name + '.mjs');
+    for (const id of rust) {
+      scan('plugins/' + id + '/prebuilt/' + platform);
+      for (const file of ['Cargo.toml', 'Cargo.lock', 'src', 'include']) scan('plugins/' + id + '/rust/' + file);
+    }
+  }
   function scan(path) {
     const file = resolve(root, path);
     const entry = lstatSync(file, { throwIfNoEntry: false });
@@ -42,6 +53,7 @@ export function nativeFingerprint(root, platform) {
     }
   }
   for (const name of readdirSync(root).sort()) {
+    if (name === 'mizar.rust.json') continue; // The effective selection for this platform was hashed above.
     if (/^(?:mizar\..*|\.mizar\..*\.local\.json|package\.json|pnpm-lock\.yaml)$/.test(name)) scan(name);
   }
   for (const path of ['hosts/' + platform, 'scripts/native.mjs', 'scripts/native-plan.mjs', 'scripts/stage-hosts.mjs',

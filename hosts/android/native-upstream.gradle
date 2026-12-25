@@ -72,6 +72,7 @@ gradle.taskGraph.whenReady { graph ->
 def armAbis = ['armeabi-v7a', 'arm64-v8a']
 def splitArm = providers.gradleProperty('mizarSplitArm').map { it.toBoolean() }.getOrElse(
     gradle.startParameter.taskNames.any { it.tokenize(':').last() in ['assembleAppRelease', 'assembleExplorerRelease', 'assembleRelease'] })
+ext.mizarPackagedAbis = (splitArm ? armAbis : armAbis + ['x86_64', 'x86']).asImmutable()
 if (splitArm) {
     android.splits.abi {
         enable true

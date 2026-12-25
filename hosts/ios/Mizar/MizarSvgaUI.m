@@ -11,6 +11,9 @@
 #import <Lynx/LynxEvent.h>
 #import <ImageIO/ImageIO.h>
 #import <AVFoundation/AVFoundation.h>
+#if MIZAR_RUST_SVGA
+#import "../../../plugins/svga-processing/native/ios/MizarRustSvga.h"
+#endif
 
 static const NSUInteger MizarSvgaSceneBytes = 8 * 1024 * 1024;
 static NSInteger MizarSvgaSlots = 0;
@@ -106,7 +109,11 @@ LYNX_UI_METHOD(mizarSvga) {
   BOOL autoPlay = [params[@"autoPlay"] boolValue]; NSInteger loops = [params[@"loops"] integerValue];
   MizarSvgaAudio *sounds=[MizarSvgaAudio new];player.pendingAudio=sounds;__weak MizarSvgaPlayer *weakPlayer=player;sounds.failure=^(NSString *message){dispatch_async(dispatch_get_main_queue(),^{[weakPlayer audioFailed:message];});};
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-    NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+    NSData *data = nil;
+#if MIZAR_RUST_SVGA
+    data = MizarRustSvgaScene(encoded, MizarSvgaSceneBytes);
+#endif
+    if (!data) data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
     NSError *error = nil; SVGAProtoMovieEntity *proto = data.length && data.length <= MizarSvgaSceneBytes ? [SVGAProtoMovieEntity parseFromData:data error:&error] : nil; __block BOOL valid = proto && !error && proto.params.viewBoxWidth >= 1 && proto.params.viewBoxWidth <= 2048 && proto.params.viewBoxHeight >= 1 && proto.params.viewBoxHeight <= 2048 && proto.params.frames >= 1 && proto.params.frames <= 1200 && proto.params.fps>=1 && proto.params.fps<=60 && proto.spritesArray.count <= 640 && proto.spritesArray.count * proto.params.frames <= 100000 && proto.images.count <= 512 && !proto.audiosArray.count;
     NSUInteger layerFrames = 0;
     for (SVGAProtoSpriteEntity *sprite in proto.spritesArray) {

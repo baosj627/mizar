@@ -206,6 +206,76 @@ final class MizarImageProcessor {
             return "image/jpeg";
         }
     }
+    interface Resizer {
+        boolean resize(Bitmap source, Bitmap output);
+        int blit(Bitmap source, Bitmap output, double x, double y, double width, double height,
+                 double opacity, double[] transform, boolean crop, boolean opaque);
+    }
+
+    // Resolve only for the first eligible image on the worker, never on app launch.
+    // Gradle omits both this implementation and its library in ordinary builds.
+    private static final class OptionalResize {
+        static final Resizer BACKEND = load();
+        private static Resizer load() {
+            try {
+                return Class.forName("org.mizar.playground.MizarRustImage")
+                        .asSubclass(Resizer.class).getDeclaredConstructor().newInstance();
+            } catch (ReflectiveOperationException | LinkageError | SecurityException unavailable) {
+                return null;
+            }
+        }
+    }
+
+    private static boolean plainJpeg(Task task, String mime, int orientation, Bitmap source) {
+        if (!"compressImage".equals(task.action) || task.rect != null || !"image/jpeg".equals(mime) ||
+                !"jpeg".equals(task.format) || orientation != ExifInterface.ORIENTATION_NORMAL ||
+                source.hasAlpha() || source.getConfig() != Bitmap.Config.ARGB_8888) return false;
+        // Keep Canvas responsible for color conversion and HDR tone mapping.
+        if (Build.VERSION.SDK_INT >= 34 && source.hasGainmap()) return false;
+        return Build.VERSION.SDK_INT < 26 || (source.getColorSpace() != null && source.getColorSpace().isSrgb());
+    }
+
+    private static boolean directEncode(Task task, String mime, int orientation, Bitmap source,
+                                        int width, int height, int outWidth, int outHeight) {
+        // The JPEG decoder can already reach the requested size via inSampleSize.
+        return source.getWidth() == outWidth && source.getHeight() == outHeight &&
+                (long)width * outHeight == (long)height * outWidth && plainJpeg(task, mime, orientation, source);
+    }
+
+    private static boolean tryResize(Task task, String mime, int orientation, Bitmap source, Bitmap output) {
+        if (!android.os.Process.is64Bit() || Build.SUPPORTED_64_BIT_ABIS.length == 0 ||
+                !"arm64-v8a".equals(Build.SUPPORTED_64_BIT_ABIS[0])) return false;
+        if (output.getWidth() > source.getWidth() || output.getHeight() > source.getHeight() ||
+                (output.getWidth() == source.getWidth() && output.getHeight() == source.getHeight()) ||
+                !plainJpeg(task, mime, orientation, source)) return false;
+        Resizer backend = OptionalResize.BACKEND;
+        if (backend == null) return false;
+        try { return backend.resize(source, output); }
+        catch (LinkageError | RuntimeException unavailable) { return false; }
+    }
+
+    private static boolean tryBlit(Bitmap source, Bitmap output, int orientation, int[] crop,
+                                   ComposeLayer layer, String format) throws Failure {
+        if (orientation != 1 || source.getConfig() != Bitmap.Config.ARGB_8888 ||
+                (source.hasAlpha() && (!source.isPremultiplied() || (crop != null && "jpeg".equals(format)))) ||
+                (Build.VERSION.SDK_INT >= 34 && source.hasGainmap()) ||
+                (Build.VERSION.SDK_INT >= 26 && (source.getColorSpace() == null || !source.getColorSpace().isSrgb()))) return false;
+        if (crop != null && (crop[2] != output.getWidth() || crop[3] != output.getHeight())) return false;
+        if (layer != null && (layer.width != source.getWidth() || layer.height != source.getHeight())) return false;
+        Resizer backend = OptionalResize.BACKEND;
+        if (backend == null) return false;
+        int status;
+        try {
+            status = crop != null
+                    ? backend.blit(source, output, crop[0], crop[1], crop[2], crop[3], 1, null, true, !source.hasAlpha())
+                    : backend.blit(source, output, layer.x, layer.y, layer.width, layer.height, layer.opacity,
+                            layer.transform, false, !source.hasAlpha());
+        } catch (LinkageError unavailable) { return false; }
+        // Never replay a partially committed transparent layer on an unlock failure.
+        if (status < 0) throw new Failure("MEDIA_ERROR", "Image bitmap unlock was not acknowledged.");
+        return status == 0;
+    }
+
     private Map<String, Object> process(Task task) throws Exception {
         if (task.measurement != null) return measureText(task);
         if (task.composition != null) return compose(task);
@@ -239,14 +309,21 @@ final class MizarImageProcessor {
             if (decoded == null) throw new Failure("MEDIA_ERROR", "Image could not decode.");
             dimensions(decoded.getWidth(), decoded.getHeight());
             if ((long)decoded.getAllocationByteCount() + 4L * outWidth * outHeight + 8L * 1024 * 1024 > Math.min(200L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 2)) throw new Failure("RESOURCE_EXHAUSTED", "Decoded image exceeds the working memory budget.");
-            task.check(); output = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(output); canvas.drawColor("jpeg".equals(task.format) ? Color.WHITE : Color.TRANSPARENT);
-            float[] values = orientationMatrix(orientation, encodedWidth, encodedHeight);
-            float sx = (float)outWidth / rect[2], sy = (float)outHeight / rect[3];
-            float rawX = (float)encodedWidth / decoded.getWidth(), rawY = (float)encodedHeight / decoded.getHeight();
-            values[0] *= rawX * sx; values[1] *= rawY * sx; values[2] = (values[2] - rect[0]) * sx;
-            values[3] *= rawX * sy; values[4] *= rawY * sy; values[5] = (values[5] - rect[1]) * sy;
-            Matrix matrix = new Matrix(); matrix.setValues(values); canvas.drawBitmap(decoded, matrix, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+            task.check();
+            if (directEncode(task, mime, orientation, decoded, width, height, outWidth, outHeight))
+                return encode(task, decoded, outWidth, outHeight);
+            output = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888);
+            if (!(task.rect != null && tryBlit(decoded, output, orientation, task.rect, null, task.format))
+                    && !tryResize(task, mime, orientation, decoded, output)) {
+                task.check();
+                Canvas canvas = new Canvas(output); canvas.drawColor("jpeg".equals(task.format) ? Color.WHITE : Color.TRANSPARENT);
+                float[] values = orientationMatrix(orientation, encodedWidth, encodedHeight);
+                float sx = (float)outWidth / rect[2], sy = (float)outHeight / rect[3];
+                float rawX = (float)encodedWidth / decoded.getWidth(), rawY = (float)encodedHeight / decoded.getHeight();
+                values[0] *= rawX * sx; values[1] *= rawY * sx; values[2] = (values[2] - rect[0]) * sx;
+                values[3] *= rawX * sy; values[4] *= rawY * sy; values[5] = (values[5] - rect[1]) * sy;
+                Matrix matrix = new Matrix(); matrix.setValues(values); canvas.drawBitmap(decoded, matrix, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+            }
             decoded.recycle(); decoded = null; task.check();
             if ("scanImage".equals(task.action)) {
                 int[] colors = new int[outWidth * outHeight]; output.getPixels(colors, 0, outWidth, 0, 0, outWidth, outHeight);
@@ -473,7 +550,7 @@ final class MizarImageProcessor {
                 canvas.save();
                 try {
                 if (layer.transform != null) { double[] m = layer.transform; Matrix affine = new Matrix(); affine.setValues(new float[]{(float)m[0], (float)m[2], (float)m[4], (float)m[1], (float)m[3], (float)m[5], 0, 0, 1}); canvas.concat(affine); }
-                if ("image".equals(layer.type)) { composeImageLayer(task, canvas, layer, budget); continue; }
+                if ("image".equals(layer.type)) { composeImageLayer(task, canvas, output, layer, budget); continue; }
                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG); paint.setColor(layer.color); paint.setAlpha((int)Math.round(Color.alpha(layer.color) * layer.opacity));
                 if ("rect".equals(layer.type)) canvas.drawRect((float)layer.x, (float)layer.y, (float)(layer.x + layer.width), (float)(layer.y + layer.height), paint);
                 else if ("text".equals(layer.type)) {
@@ -506,7 +583,7 @@ final class MizarImageProcessor {
             return encode(task, output, spec.width, spec.height);
         } finally { output.recycle(); }
     }
-    private void composeImageLayer(Task task, Canvas canvas, ComposeLayer layer, long budget) throws Exception {
+    private void composeImageLayer(Task task, Canvas canvas, Bitmap output, ComposeLayer layer, long budget) throws Exception {
         File source = task.sources.get(layer.fileId); String mime = container(task, source);
         BitmapFactory.Options options = new BitmapFactory.Options(); options.inJustDecodeBounds = true; options.inScaled = false; BitmapFactory.decodeFile(source.getAbsolutePath(), options);
         int ew = options.outWidth, eh = options.outHeight; dimensions(ew, eh);
@@ -523,6 +600,7 @@ final class MizarImageProcessor {
         try {
             task.check(); if (decoded.getWidth() != ew || decoded.getHeight() != eh) throw new Failure("MEDIA_ERROR", "Decoder returned unexpected image dimensions.");
             if (base + decoded.getAllocationByteCount() > budget) throw new Failure("RESOURCE_EXHAUSTED", "Decoded image exceeds the working memory budget.");
+            if (tryBlit(decoded, output, orientation, null, layer, task.format)) { task.check(); return; }
             double scale = "cover".equals(layer.fit) ? Math.max(layer.width / sw, layer.height / sh) : Math.min(layer.width / sw, layer.height / sh);
             double dw = "stretch".equals(layer.fit) ? layer.width : sw * scale, dh = "stretch".equals(layer.fit) ? layer.height : sh * scale;
             double dx = layer.x + (layer.width - dw) / 2, dy = layer.y + (layer.height - dh) / 2;

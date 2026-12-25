@@ -16,7 +16,11 @@ function orientation(bytes, start, end) {
     const at = offset + 2 + i * 12;
     if (view.getUint16(at, little) !== 0x112) continue;
     if (view.getUint16(at + 2, little) !== 3 || view.getUint32(at + 4, little) !== 1) bad('Invalid EXIF orientation');
-    const value = view.getUint16(at + 8, little); if (value < 1 || value > 8) bad('Invalid EXIF orientation'); return value;
+    const value = view.getUint16(at + 8, little);
+    // 部分相册写入 0 表示方向未指定，和 Android ORIENTATION_UNDEFINED 一样按原方向处理。
+    if (value === 0) return 1;
+    if (value > 8) bad('Invalid EXIF orientation');
+    return value;
   }
   return 1;
 }

@@ -41,7 +41,7 @@ const conditionalContext = conditionalBuildContext(target, application, env);
 // A mini-program-only build profile never changes the shared App/Explorer
 // selection. Explicit files retain the same bounded-file and fingerprint gate.
 const moduleConfigurationFile = target === 'mp-weixin' ? process.env.MIZAR_WECHAT_MODULES_FILE : target === 'mp-alipay' ? process.env.MIZAR_ALIPAY_MODULES_FILE : undefined;
-const modulePlan = readModulePlan(root, moduleConfigurationFile);
+const modulePlan = readModulePlan(root, moduleConfigurationFile, target);
 const environment = process.env.MIZAR_ENVIRONMENT || (mode === 'dev' ? 'development' : 'production');
 if (!/^[a-z][a-z0-9-]*$/.test(environment)) throw new Error('Invalid MIZAR_ENVIRONMENT');
 let outputLock;
@@ -164,7 +164,7 @@ else if (!stopping) {
     process.exitCode = stopping ? process.exitCode || 1 : code ?? (signal ? 1 : 0);
     try {
       if (mode === 'build' && code === 0 && !stopping) {
-        if (readModulePlan(root, moduleConfigurationFile).fingerprint !== modulePlan.fingerprint) throw new Error('Module configuration changed during compilation; rebuild before staging.');
+        if (readModulePlan(root, moduleConfigurationFile, target).fingerprint !== modulePlan.fingerprint) throw new Error('Module configuration changed during compilation; rebuild before staging.');
         const output = !miniProgram && process.env.MIZAR_DIST_ROOT
           ? resolve(root, process.env.MIZAR_DIST_ROOT) : resolve(root, 'dist', target);
         await mkdir(output, { recursive: true });

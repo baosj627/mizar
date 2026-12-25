@@ -1,6 +1,15 @@
 // Framework-owned project-level settings. CocoaPods target configs stay separate.
 #include "MizarIdentity.xcconfig"
+// native.mjs supplies YES only after preparing the selected SDK's archive.
+// No header lookup or library search on an ordinary build, even with a warm cache.
+MIZAR_RUST_IMAGE = NO
+MIZAR_RUST_IMAGE_CPP_YES = MIZAR_RUST_IMAGE=1
+MIZAR_RUST_IMAGE_LIB_YES = "$(SRCROOT)/../../.cache/mizar-rust/ios/$(PLATFORM_NAME)/libmizar_image.a"
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) $(MIZAR_RUST_IMAGE_CPP_$(MIZAR_RUST_IMAGE)) $(MIZAR_RUST_EXTRA_CPP)
+OTHER_LDFLAGS = $(inherited) $(MIZAR_RUST_IMAGE_LIB_$(MIZAR_RUST_IMAGE)) $(MIZAR_RUST_EXTRA_LIBS)
 #include "MizarModules.xcconfig"
+// Replacement plugins remove only their native implementation; keep module exclusions.
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) $(MIZAR_RUST_EXCLUDED)
 // Let optional device-only local signing override the inherited default.
 CODE_SIGN_STYLE = Automatic
 #include? "LocalSigning.xcconfig"

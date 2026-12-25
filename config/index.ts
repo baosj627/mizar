@@ -29,7 +29,7 @@ const generatedRoot = alipay ? '.generated/taro-alipay' : '.generated/taro';
 const outputRoot = `dist/${target}`;
 const miniCompilation = taroMiniCompilationOptions(process.env);
 const conditionalContext = conditionalBuildContext(target, application);
-const modules = frontendModuleConfiguration(root, { configurationFile: alipay ? process.env.MIZAR_ALIPAY_MODULES_FILE : process.env.MIZAR_WECHAT_MODULES_FILE });
+const modules = frontendModuleConfiguration(root, { target, configurationFile: alipay ? process.env.MIZAR_ALIPAY_MODULES_FILE : process.env.MIZAR_WECHAT_MODULES_FILE });
 const includeWidth = rpxIncludeWidth(application.responsive?.rpxCalcIncludeWidth);
 const { resources, assetPackages, budgetOptions } = alipay ? normalizeAlipayPackaging(application) : normalizeWechatPackaging(application);
 export default defineConfig({

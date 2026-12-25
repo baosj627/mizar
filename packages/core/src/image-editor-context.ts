@@ -55,6 +55,7 @@ export interface ImageEditorPorts {
   getImagePixelCapabilities?(): Promise<unknown>;
   readImagePixels?(input: ReadImagePixelsOptions): Promise<ImagePixelData>;
   writeImagePixels?(input: WriteImagePixelsOptions): Promise<ManagedImage>;
+  filterImagePixels?(input: { fileId: string; width: number; height: number; filter: ImageEditorFilterName; amount?: number; timeout: number }): Promise<ManagedImage>;
   /** Exact original adapter/runtime cleanup, usable after public owner retirement. */
   releaseFiles(input: { ids: string[] }): Promise<void>;
 }
@@ -293,6 +294,23 @@ export function createOwnedImageEditorFactory(ports: ImageEditorPorts, available
             jobGuard(job); const receipt = await ports.getImagePixelCapabilities(); jobGuard(job);
             const caps = validateImagePixelCapabilities(receipt); if (!caps.read || !caps.write) fail('UNSUPPORTED', 'This pixel backend cannot perform a real raster round trip');
             filterSupported = true;
+            if (ports.filterImagePixels) {
+              const { id: fileId, width, height } = source;
+              const args = { fileId, width, height, filter: spec.name,
+                ...(spec.amount === undefined ? {} : { amount: spec.amount }),
+                timeout: Math.max(1, Math.min(120000, job.deadline - Date.now())) };
+              let image: ManagedImage | undefined;
+              try {
+                image = await produced(job, () => ports.filterImagePixels!(args),
+                  new Set([fileId]), { width, height, mimeType: 'image/png' });
+              } catch (error) {
+                // An old host may have no single-pass filter. Never replay work
+                // after timeout, cancellation or an uncertain output/cleanup.
+                if (privateCode(error) !== 'UNSUPPORTED') throw error;
+                jobGuard(job);
+              }
+              if (image) { await commit(image); return state(); }
+            }
             const pixels = await original(() => ports.readImagePixels!({ fileId: source.id, timeout: Math.max(1, Math.min(120000, job.deadline - Date.now())) }));
             jobGuard(job);
             const data = filterOwnedImagePixels(pixels, spec, source.width, source.height, () => jobGuard(job));

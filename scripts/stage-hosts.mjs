@@ -11,6 +11,7 @@ import { prepareNativeIdentities } from './prepare-native-identities.mjs';
 import { readModulePlan } from '../toolchains/modules/config.mjs';
 import { prepareModules } from './prepare-modules.mjs';
 import { stageModuleResource } from './module-resources.mjs';
+import { leafletStageSources } from '../toolchains/modules/leaflet-assets.mjs';
 import { readEmbeddedBundleForStage } from './embedded-bundle-stage.mjs';
 import { inlineSegments } from './inline-delta.mjs';
 import { readIOSDevBaseIdentity } from './ios-dev-base-identity.mjs';
@@ -95,8 +96,7 @@ for (const destination of [
   await prepareWebViewResources({ sourceDir:resolve(root,'toolchains/webview'),outputDir:resolve(dirname(target),'mizar-webview'),configuration:withEditorWebViewConfiguration(config.native.webView),compiledEditor:true });
   const mapDirectory = resolve(dirname(target), 'local-map');
   await stageModuleResource({ root, destination:mapDirectory, enabled:modulePlan.enabled.map, sources:[
-    {path:resolve(root,'toolchains/map')}, {path:resolve(root,'node_modules/leaflet/dist'),prefix:'leaflet'},
-    {path:resolve(root,'node_modules/leaflet/LICENSE'),file:'leaflet-LICENSE.txt'},
+    { path: resolve(root, 'toolchains/map') }, ...leafletStageSources(root),
   ] });
   for (const license of ['LICENSE-SVGA-Apache-2.0.txt', 'LICENSE-SVGA-Harmony.txt']) await copyFile(resolve(root, 'hosts', license), resolve(dirname(target), license));
   // All native products distribute the complete vendor notice, including its

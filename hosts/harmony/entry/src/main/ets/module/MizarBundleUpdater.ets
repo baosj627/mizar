@@ -2,6 +2,7 @@
 // Copyright 2026 Mizar. All rights reserved.
 
 import { bundleManager, common } from '@kit.AbilityKit';
+import { MizarPolicy } from './MizarPolicy';
 import { systemDateTime, zlib } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
@@ -104,14 +105,20 @@ function validSha(value: string | undefined): string {
 function verifiedSegments(input: MizarInlineSegment[] | undefined, limit: number): MizarInlineSegment[] {
   if (!Array.isArray(input) || input.length > MAX_INLINE_SEGMENTS) return [];
   const segments: MizarInlineSegment[] = [];
+  const ranges = MizarPolicy.available && input.length > 0 && limit <= 2147483647 ? new Int32Array(input.length * 2) : undefined;
   let end = 0;
   for (const item of input) {
     if (!item || !isSha256(item.sha256) || !Number.isSafeInteger(item.offset) ||
-      !Number.isSafeInteger(item.size) || item.offset < end || item.size < 16384 ||
-      item.offset > limit - item.size) return [];
+      !Number.isSafeInteger(item.size)) return [];
+    if (ranges) {
+      if (item.offset < 0 || item.size < 0 || item.offset > limit || item.size > limit) return [];
+      ranges[segments.length * 2] = item.offset;
+      ranges[segments.length * 2 + 1] = item.size;
+    } else if (item.offset < end || item.size < 16384 || item.offset > limit - item.size) return [];
     end = item.offset + item.size;
     segments.push({ offset: item.offset, size: item.size, sha256: item.sha256 });
   }
+  if (ranges && MizarPolicy.segments(ranges, limit) < 0) return [];
   return segments;
 }
 
@@ -156,6 +163,8 @@ async function sha256HexAsync(bytes: Uint8Array): Promise<string> {
 
 export function compareMizarVersions(left: string, right: string): number {
   if (!validHostVersion(left) || !validHostVersion(right)) throw new Error('Invalid numeric host version');
+  const order = MizarPolicy.compare(left, right);
+  if (order >= -1 && order <= 1) return order;
   const a = left.split('.');
   const b = right.split('.');
   const count = Math.max(a.length, b.length);

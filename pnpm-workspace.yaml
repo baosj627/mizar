@@ -18,9 +18,9 @@ overrides:
   '@vue/reactivity': 3.5.48
   '@vue/shared': 3.5.48
   # Preserve the actually validated Babel helper/runtime set across installers.
-  '@babel/helpers': 7.29.7
-  '@babel/runtime': 7.29.7
-  '@babel/runtime-corejs3': 7.29.7
+  '@babel/helpers': 7.29.20
+  '@babel/runtime': 7.29.20
+  '@babel/runtime-corejs3': 7.29.20
   # Preserve the minimizer's own PostCSS context instead of upgrading the app.
   'css-minimizer-webpack-plugin@7.0.2>postcss': 8.5.28
   # 限定受影响的父包或版本线；小程序使用原生 swiper，保留 Taro 的模块导出契约。
@@ -56,7 +56,17 @@ overrides:
   'postcss-selector-parser@6': 6.1.6
   'postcss-selector-parser@7': 7.2.1
   'miniprogram-simulate>postcss': 8.5.35
-  'jsdom@24>parse5': 8.1.1
+  # Taro 4.3.3 仅迁移实际调用方，保留旧小程序构建接口。
+  '@tarojs/plugin-doctor@0.0.13>eslint': '10.17.0'
+  '@tarojs/webpack5-runner@4.3.3>jsdom': '29.1.1'
+  'scss-bundle@3.1.2>@types/glob': '-'
+  'scss-bundle@3.1.2>@types/sass': '-'
+  'scss-bundle@3.1.2>globs': 'npm:glob@14.0.6'
+  'miniprogram-compiler@0.2.3>glob': '14.0.6'
+  'less@3.13.1>image-size': '2.4.0'
+  '@tarojs/webpack5-runner@4.3.3>webpack-chain': 'npm:@best-shot/webpack-chain@8.1.15'
+  '@tarojs/taro@4.3.3>webpack-chain': '8.1.15'
+  '@tarojs/helper@4.3.3>@swc/register': '-'
   '@tarojs/helper>esbuild': 0.28.2
   '@tarojs/webpack5-runner>esbuild': 0.28.2
   # 旧版 Taro 和微信自动化工具的兼容范围，仅覆盖指定调用方。
@@ -85,7 +95,27 @@ overrides:
   # Pin the compatible release within vue-lynx's declared ^0.7.0 range.
   'vue-lynx@0.5.1>@lynx-js/css-extract-webpack-plugin': 0.7.0
 
+packageExtensions:
+  '@tarojs/plugin-doctor@0.0.13':
+    dependencies:
+      '@eslint/eslintrc': '3.3.7'
+      '@eslint/js': '10.0.1'
+      '@eslint/compat': '2.1.1'
+  '@tarojs/helper@4.3.3':
+    dependencies:
+      'pirates': '4.0.7'
+      'source-map-support': '0.5.21'
+
 patchedDependencies:
+  # CVE-2026-10144：移植 web-infra-dev/rsbuild#7789，两个版本的浏览器启动逻辑相同。
+  '@rsbuild/core@1.7.5': patches/@rsbuild__core-CVE-2026-10144.patch
+  '@rsbuild/core@1.7.6': patches/@rsbuild__core-CVE-2026-10144.patch
+  '@best-shot/webpack-chain@8.1.15': patches/@best-shot__webpack-chain@8.1.15.patch
+  '@tarojs/helper@4.3.3': patches/@tarojs__helper@4.3.3.patch
+  '@tarojs/plugin-doctor@0.0.13': patches/@tarojs__plugin-doctor@0.0.13.patch
+  'scss-bundle@3.1.2': patches/scss-bundle@3.1.2.patch
+  'less@3.13.1': patches/less@3.13.1.patch
+  'miniprogram-compiler@0.2.3': patches/miniprogram-compiler@0.2.3.patch
   'download@7.1.0': patches/download@7.1.0.patch
   'download-git-repo@3.0.2': patches/download-git-repo@3.0.2.patch
   'latest-version@5.1.0': patches/latest-version@5.1.0.patch
@@ -95,6 +125,8 @@ patchedDependencies:
 strictDepBuilds: true
 strictPeerDependencies: true
 allowBuilds:
+  # Windows、macOS 与 Linux x64/arm64 使用官方预编译文件；USB 覆盖安装不创建 TUN。
+  'appium-ios-tuntap@3.1.3': false
   '@swc/core@1.3.96 || 1.16.32': true
   'esbuild@0.21.5 || 0.28.2': true
   # Use the published platform-specific binaries, not local source builds.

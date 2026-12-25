@@ -16,7 +16,19 @@ import java.util.concurrent.*;
  * save to Photos or allocate another file owner/journal.
  */
 final class MizarImagePixels {
-    static final List<String> OPERATIONS=Arrays.asList("getImagePixelCapabilities","readImagePixels","writeImagePixels","cancelImagePixels");
+    interface Filter { boolean filter(byte[] pixels, int kind, double amount); }
+    private static Class<? extends Filter> filterClass() {
+        try {
+            // Inspect the compiled source set without loading a native library on startup.
+            return Class.forName("org.mizar.playground.MizarRustImage", false,
+                    MizarImagePixels.class.getClassLoader()).asSubclass(Filter.class);
+        } catch (ClassNotFoundException | ClassCastException | SecurityException | LinkageError absent) {
+            return null;
+        }
+    }
+    private static final Class<? extends Filter> FILTER = filterClass();
+    static final List<String> OPERATIONS = new ArrayList<>(Arrays.asList("getImagePixelCapabilities","readImagePixels","writeImagePixels","cancelImagePixels"));
+    static { if (FILTER != null) OPERATIONS.add("filterImagePixels"); }
     static final class Lease {final String token;final File file;Lease(String token,File file){this.token=token;this.file=file;}}
     interface Files {boolean active();Lease acquire(String id);boolean release(String token);File directory();boolean reserve(String id,long maximum);boolean commit(String id,File file);boolean discard(String id,File file);String uri(File file);}
     private static final Object LOCK=new Object();private static Job physical;
@@ -24,6 +36,8 @@ final class MizarImagePixels {
     private static final class Job {
         final MizarImagePixels owner;final Files files;final String requestId,action;final BridgeResult.Once reply;
         Lease lease;StructStat identity,outputIdentity;long deadline;File output;String outputId;boolean reserved,unknown,finished;volatile boolean cancelled;
+        int filterKind;
+        double amount;
         InputStream inputUnknown;OutputStream outputUnknown;FileDescriptor inputDescriptor,outputDescriptor;Bitmap retainedBitmap;byte[] encoded,rgba;int[] colors;int width,height,stride;int[] rect;Runnable expiry;
         Job(MizarImagePixels owner,String requestId,String action,BridgeResult.Once reply){this.owner=owner;this.files=owner.files;this.requestId=requestId;this.action=action;this.reply=reply;}
     }
@@ -45,13 +59,32 @@ final class MizarImagePixels {
             if("cancelImagePixels".equals(action)){fields(args,"requestId");String id=identifier(args,"requestId");synchronized(LOCK){if(physical!=null&&physical.owner==this&&physical.requestId.equals(id))physical.cancelled=true;}reply(done,BridgeResult.success(map("requested",true)));return;}
             check(null);
             if("getImagePixelCapabilities".equals(action)){if(args.length()!=0)throw new JSONException("Pixel metadata takes no options.");reply(done,BridgeResult.success(map("available",true,"read",true,"write",true,"supportedFormats",Arrays.asList("png","jpeg"),"maxBytes",2097152,"maxEncodedBytes",4194304,"maxSourcePixels",524288,"maxEdge",4096,"maxWorkingBytes",16777216,"pixelFormat","rgba8","alphaMode","straight","colorSpace","srgb","origin","top-left","source","android-bitmap")));return;}
-            boolean write="writeImagePixels".equals(action);if(!write&&!"readImagePixels".equals(action))throw new Failure("UNSUPPORTED");fields(args,write?new String[]{"fileId","requestId","width","height","rowStride","pixelFormat","alphaMode","colorSpace","origin","timeout"}:new String[]{"fileId","requestId","rect","timeout"});
+            boolean write = "writeImagePixels".equals(action);
+            boolean filter = "filterImagePixels".equals(action) && FILTER != null;
+            if (filter) fields(args,"fileId","requestId","width","height","filter","amount","timeout");
+            else if (write) fields(args,"fileId","requestId","width","height","rowStride","pixelFormat","alphaMode","colorSpace","origin","timeout");
+            else if ("readImagePixels".equals(action)) fields(args,"fileId","requestId","rect","timeout");
+            else throw new Failure("UNSUPPORTED");
             String requestId=identifier(args,"requestId"),fileId=identifier(args,"fileId");int timeout=integer(args,"timeout",30000,1,120000);retryKnown();
             synchronized(LOCK){if(physical!=null)throw new Failure("RESOURCE_EXHAUSTED");job=new Job(this,requestId,action,done);job.deadline=SystemClock.elapsedRealtime()+timeout;physical=job;}
             job.lease=files.acquire(fileId);if(job.lease==null)throw new Failure("INVALID_ARGUMENT");job.identity=Os.lstat(job.lease.file.getPath());
             if(!OsConstants.S_ISREG(job.identity.st_mode)||job.identity.st_nlink!=1||job.identity.st_size<1||job.identity.st_size>(write?2097152:4194304))throw new Failure(job.identity.st_size>(write?2097152:4194304)?"RESOURCE_EXHAUSTED":"MEDIA_ERROR");
             if(write){job.width=integer(args,"width",0,1,4096);job.height=integer(args,"height",0,1,4096);MizarPixelFormat.dimensions(job.width,job.height);job.stride=integer(args,"rowStride",0,job.width*4,2097152);if(job.stride%4!=0||(long)job.stride*job.height>2097152||job.identity.st_size!=(long)job.stride*job.height||!"rgba8".equals(args.opt("pixelFormat"))||!"straight".equals(args.opt("alphaMode"))||!"srgb".equals(args.opt("colorSpace"))||!"top-left".equals(args.opt("origin")))throw new JSONException("Canonical owned RGBA bytes required.");}
             else if(args.has("rect")){JSONObject rect=args.getJSONObject("rect");fields(rect,"x","y","width","height");if(rect.length()!=4)throw new JSONException("Full integer pixel rectangle required.");job.rect=new int[]{integer(rect,"x",0,0,4095),integer(rect,"y",0,0,4095),integer(rect,"width",0,1,4096),integer(rect,"height",0,1,4096)};MizarPixelFormat.dimensions(job.rect[2],job.rect[3]);}
+            if (filter) {
+                if (!args.has("width") || !args.has("height")) throw new JSONException("Expected pixel dimensions required.");
+                job.width = integer(args, "width", 0, 1, 4096);
+                job.height = integer(args, "height", 0, 1, 4096);
+                MizarPixelFormat.dimensions(job.width, job.height);
+                job.stride = job.width * 4;
+                job.filterKind = Arrays.asList("grayscale","invert","sepia","brightness","contrast").indexOf(args.opt("filter")) + 1;
+                if (job.filterKind == 0) throw new Failure("UNSUPPORTED");
+                if (job.filterKind >= 4) {
+                    if (!(args.opt("amount") instanceof Number)) throw new JSONException("Filter amount required.");
+                    job.amount = args.getDouble("amount");
+                    if (!(job.amount >= -1 && job.amount <= 1)) throw new JSONException("Invalid filter amount.");
+                } else if (args.has("amount")) throw new JSONException("This filter takes no amount.");
+            }
             final Job work=job;job.expiry=()->work.cancelled=true;main.postDelayed(job.expiry,timeout);
             worker.execute(()->run(work,write));
         }catch(Exception error){if(job!=null)finish(job,null,error);else reply(done,BridgeResult.failure(error instanceof JSONException?"INVALID_ARGUMENT":error instanceof Failure?((Failure)error).code:"MEDIA_ERROR","Owned pixel work could not start."));}
@@ -76,6 +109,7 @@ final class MizarImagePixels {
         // rejected by the original 1..8 policy below.
         if(orientation==ExifInterface.ORIENTATION_UNDEFINED)orientation=ExifInterface.ORIENTATION_NORMAL;
         int ow=MizarPixelFormat.orientedWidth(width,height,orientation),oh=MizarPixelFormat.orientedHeight(width,height,orientation);
+        if (job.filterKind != 0 && (ow != job.width || oh != job.height)) throw new Failure("MEDIA_ERROR");
         int[] area=job.rect==null?new int[]{0,0,ow,oh}:job.rect;if(area[0]>ow-area[2]||area[1]>oh-area[3])throw new Failure("INVALID_ARGUMENT");
         options.inJustDecodeBounds=false;options.inPreferredConfig=Bitmap.Config.ARGB_8888;options.inPremultiplied=false;if(Build.VERSION.SDK_INT>=26)options.inPreferredColorSpace=ColorSpace.get(ColorSpace.Named.SRGB);
         check(job);job.retainedBitmap=BitmapFactory.decodeByteArray(job.encoded,0,job.encoded.length,options);if(job.retainedBitmap==null||job.retainedBitmap.getWidth()!=width||job.retainedBitmap.getHeight()!=height||job.retainedBitmap.getAllocationByteCount()>2097152)throw new Failure("RESOURCE_EXHAUSTED");
@@ -84,6 +118,16 @@ final class MizarImagePixels {
         // bounded temporary bytes and UTF-16 receipt string.
         Bitmap decoded=job.retainedBitmap;job.retainedBitmap=null;try{decoded.recycle();}catch(RuntimeException unknown){job.retainedBitmap=decoded;job.unknown=true;throw new Failure("MEDIA_ERROR");}
         Arrays.fill(job.encoded,(byte)0);job.encoded=null;Arrays.fill(job.colors,0);job.colors=null;
+        if (job.filterKind != 0) {
+            check(job);
+            try {
+                if (!FILTER.getDeclaredConstructor().newInstance().filter(job.rgba, job.filterKind, job.amount))
+                    throw new Failure("MEDIA_ERROR");
+            } catch (ReflectiveOperationException | SecurityException | LinkageError unavailable) {
+                throw new Failure("UNSUPPORTED");
+            }
+            return write(job);
+        }
         return map("data",Base64.encodeToString(job.rgba,Base64.NO_WRAP),"encoding","base64","size",job.rgba.length,"width",area[2],"height",area[3],"rowStride",area[2]*4,"pixelFormat","rgba8","alphaMode","straight","colorSpace","srgb","origin","top-left","source","android-bitmap");
     }
     private Map<String,Object> write(Job job)throws Exception{

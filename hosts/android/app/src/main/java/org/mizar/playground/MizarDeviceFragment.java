@@ -20,6 +20,52 @@ import java.util.concurrent.*;
 
 /** Activity-owned system UI. No commerce endpoints, SDK accounts or broad file access. */
 public final class MizarDeviceFragment extends Fragment {
+    interface FileHasher {
+        Map<String,Object> hash(File file, java.util.function.BooleanSupplier cancelled) throws Exception;
+        int transformOwned(int op, String[] sources, String target, int maxBytes, java.util.function.BooleanSupplier cancelled);
+    }
+    private static Class<? extends FileHasher> fileHasher() {
+        try {
+            return Class.forName("org.mizar.playground.MizarRustFile", false,
+                    MizarDeviceFragment.class.getClassLoader()).asSubclass(FileHasher.class);
+        } catch (ClassNotFoundException | ClassCastException | SecurityException | LinkageError absent) {
+            return null;
+        }
+    }
+    // Optional libraries: capability discovery does not require a new base.
+    private static boolean loadCalculation(String library) {
+        try { System.loadLibrary(library); return true; }
+        catch (LinkageError | SecurityException unavailable) { return false; }
+    }
+    private static native String decimalBatch(String input);
+    private static native String geoBatch(String input);
+    private final java.util.concurrent.atomic.AtomicBoolean calculating = new java.util.concurrent.atomic.AtomicBoolean();
+
+    private void calculate(String action, JSONObject args, BridgeResult.Once reply) {
+        Object raw = args.opt("input");
+        if (!OPERATIONS.contains(action) || !(raw instanceof String) || ((String) raw).length() > 131072
+                || !calculating.compareAndSet(false, true)) {
+            reply.complete(BridgeResult.success(null));
+            return;
+        }
+        try {
+            io.execute(() -> {
+                String result = null;
+                try {
+                    result = action.equals("decimalBatch") ? decimalBatch((String) raw) : geoBatch((String) raw);
+                } catch (LinkageError unavailable) {
+                    // Compatibility: old/missing JNI falls back to the portable implementation.
+                } finally { calculating.set(false); }
+                final String value = result;
+                main.post(() -> reply.complete(BridgeResult.success(disposed ? null : value)));
+            });
+        } catch (java.util.concurrent.RejectedExecutionException rejected) {
+            calculating.set(false);
+            reply.complete(BridgeResult.success(null));
+        }
+    }
+    private static final Class<? extends FileHasher> HASHER = fileHasher();
+    private final java.util.concurrent.atomic.AtomicBoolean hashing = new java.util.concurrent.atomic.AtomicBoolean();
     static final List<String> OPERATIONS = new ArrayList<>(Arrays.asList("measureText", "getVibrationCapabilities", "vibratePattern", "getFontCapabilities", "loadFontFace", "getDeviceInfo", "getSystemInfo", "getNetworkType",
         "setClipboardData", "getClipboardData", "getClipboardTypes", "getClipboardImage", "setClipboardImage", "getAppLauncherCapabilities", "canOpenApp", "launchApp", "checkPermission", "getPermissionCapabilities", "requestPermission", "openAppSettings",
         "openURL", "makePhoneCall", "composeEmail", "composeSMS", "openSystemSettings", "getBatteryInfo", "setKeepScreenOn",
@@ -27,6 +73,10 @@ public final class MizarDeviceFragment extends Fragment {
         "chooseMedia", "capturePhoto", "captureVideo", "chooseFile", "readManagedFile", "writeManagedFile", "prepareUploadSnapshot", "readUploadSnapshot", "releaseUploadSnapshot", "cancelUploadSnapshotPrepare", "getAppDirectories", "resolveManagedFile", "openDocument", "share", "cancelDocumentShare", "exportManagedFile", "chooseFileAccess", "cancelFileAccess", "listFileAccess", "importFileAccess", "releaseFileAccess", "scanCode", "cancelCapture", "getImageInfo", "compressImage", "cropImage", "scanImage", "saveImageToPhotosAlbum", "saveVideoToPhotosAlbum", "cancelAlbumSave", "composeImage", "cancelImageProcess", "previewImage", "closePreviewImage", "releaseMedia", "releaseFiles", "hideKeyboard", "getKeyboardInfo"));
     static {
         OPERATIONS.addAll(MizarMapNavigation.OPERATIONS);
+        if (loadCalculation("mizar_decimal")) OPERATIONS.add("decimalBatch");
+        if (loadCalculation("mizar_geo")) OPERATIONS.add("geoBatch");
+        if (HASHER != null) OPERATIONS.add("hashManagedFile");
+        if (HASHER != null) OPERATIONS.add("transformManagedFile");
         if (!BuildConfig.MIZAR_MODULE_CAMERA) OPERATIONS.removeAll(Arrays.asList("capturePhoto", "captureVideo"));
         if (!BuildConfig.MIZAR_MODULE_SCAN) OPERATIONS.removeAll(Arrays.asList("scanCode", "scanImage"));
         if (!BuildConfig.MIZAR_MODULE_IMAGE_PROCESSING) OPERATIONS.removeAll(Arrays.asList("compressImage", "cropImage", "composeImage"));
@@ -306,6 +356,9 @@ public final class MizarDeviceFragment extends Fragment {
                 case "captureVideo": choose(args, done, "video"); break;
                 case "chooseFile": chooseFile(args, done); break;
                 case "readManagedFile": readManagedFile(args, done); break;
+                case "decimalBatch": case "geoBatch": calculate(action, args, done); break;
+                case "hashManagedFile": hashManagedFile(args, done); break;
+                case "transformManagedFile": transformManagedFile(args, done); break;
                 case "writeManagedFile": writeManagedFile(args, done); break;
                 case "measureText": case "getImageCompositionCapabilities": case "getImageInfo": case "compressImage": case "cropImage": case "scanImage": case "saveImageToPhotosAlbum": case "composeImage": case "cancelImageProcess":
                     if (images == null) images = new MizarImageProcessor(this, ownedDirectory());
@@ -800,6 +853,117 @@ public final class MizarDeviceFragment extends Fragment {
             }
         }
         throw new IOException("Preview allows HTTPS or owned media only");
+    }
+    private void transformManagedFile(JSONObject args, BridgeResult.Once reply) throws JSONException {
+        if (HASHER == null) {
+            reply.complete(BridgeResult.failure("UNSUPPORTED", "File transforms are not installed.")); return;
+        }
+        int op = Arrays.asList("merge", "gzip", "gunzip").indexOf(args.opt("operation"));
+        JSONArray keys = args.getJSONArray("fileIds");
+        int limit = args.getInt("maxBytes");
+        if (op < 0 || args.length() != 3 || keys.length() < 1 || keys.length() > 32 ||
+                op != 0 && keys.length() != 1 || !(args.opt("maxBytes") instanceof Number) ||
+                limit != args.getDouble("maxBytes") || limit < 1 || limit > 134217728)
+            throw new JSONException("Invalid transform");
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < keys.length(); ++i) {
+            if (!(keys.opt(i) instanceof String) || keys.getString(i).isEmpty() || keys.getString(i).length() > 256)
+                throw new JSONException("Invalid file ID");
+            ids.add(keys.getString(i));
+        }
+        if (!hashing.compareAndSet(false, true)) {
+            reply.complete(BridgeResult.failure("RESOURCE_EXHAUSTED", "File worker is busy.")); return;
+        }
+        String id = UUID.randomUUID().toString();
+        try {
+            io.execute(() -> {
+                List<String> leased = new ArrayList<>();
+                File target = null;
+                boolean registered = false;
+                Map<String,Object> result;
+                try {
+                    String[] sources = new String[ids.size()];
+                    for (String key : ids) {
+                        File source = acquireTransferFile(key);
+                        if (source == null) break;
+                        sources[leased.size()] = source.getPath();
+                        leased.add(key);
+                    }
+                    if (leased.size() != ids.size()) {
+                        result = BridgeResult.failure("INVALID_ARGUMENT", "Foreign or released file.");
+                    } else if (!reserveDownload(id, limit)) {
+                        result = BridgeResult.failure("RESOURCE_EXHAUSTED", "File quota exceeded.");
+                    } else {
+                        target = new File(ownedDirectory(), "mizar-transfer-" + id + (op == 1 ? ".gz" : ".bin"));
+                        int size = HASHER.getDeclaredConstructor().newInstance()
+                                .transformOwned(op, sources, target.getPath(), limit, () -> disposed);
+                        if (size < 0 || size != target.length() || !registerDownload(id, target)) {
+                            result = BridgeResult.failure(size == -2 ? "RESOURCE_EXHAUSTED" : "MEDIA_ERROR", "File transform failed.");
+                        } else {
+                            result = BridgeResult.success(map("id", id, "path", Uri.fromFile(target).toString(), "size", size));
+                            registered = true;
+                        }
+                    }
+                } catch (LinkageError | ReflectiveOperationException unavailable) {
+                    result = BridgeResult.failure("UNSUPPORTED", "File transform unavailable.");
+                } catch (RuntimeException | OutOfMemoryError failed) {
+                    result = BridgeResult.failure("MEDIA_ERROR", "File transform failed.");
+                } finally {
+                    if (!registered) discardOwnedPartial(id, target);
+                    for (String key : leased) releaseTransferFile(key);
+                    hashing.set(false);
+                }
+                Map<String,Object> response = result;
+                main.post(() -> {
+                    if (disposed) discardDownload(id);
+                    reply.complete(disposed ? BridgeResult.failure("CANCELLED", "File owner disposed.") : response);
+                });
+            });
+        } catch (RuntimeException rejected) {
+            hashing.set(false);
+            reply.complete(BridgeResult.failure("CANCELLED", "File worker unavailable."));
+        }
+    }
+    private void hashManagedFile(JSONObject args, BridgeResult.Once reply) throws JSONException {
+        if (HASHER == null) {
+            reply.complete(BridgeResult.failure("UNSUPPORTED", "Managed hashing is not installed.")); return;
+        }
+        if (args.length() != 1 || !(args.opt("fileId") instanceof String) ||
+                args.getString("fileId").isEmpty() || args.getString("fileId").length() > 256)
+            throw new JSONException("Expected one owned file ID");
+        String id = args.getString("fileId");
+        if (!hashing.compareAndSet(false, true)) {
+            reply.complete(BridgeResult.failure("RESOURCE_EXHAUSTED", "A managed file hash is in progress.")); return;
+        }
+        File file = acquireTransferFile(id);
+        if (file == null) {
+            hashing.set(false);
+            reply.complete(BridgeResult.failure("INVALID_ARGUMENT", "Managed hash requires a live owned file.")); return;
+        }
+        try {
+            io.execute(() -> {
+                Map<String,Object> result;
+                try {
+                    result = HASHER.getDeclaredConstructor().newInstance().hash(file, () -> disposed);
+                } catch (LinkageError | ReflectiveOperationException unavailable) {
+                    result = BridgeResult.failure("UNSUPPORTED", "Managed hashing is unavailable.");
+                } catch (OutOfMemoryError exhausted) {
+                    result = BridgeResult.failure("RESOURCE_EXHAUSTED", "Managed hash buffer unavailable.");
+                } catch (Exception failed) {
+                    result = BridgeResult.failure("MEDIA_ERROR", "Owned file could not be hashed.");
+                } finally {
+                    releaseTransferFile(id);
+                    hashing.set(false);
+                }
+                Map<String,Object> response = result;
+                main.post(() -> reply.complete(disposed
+                        ? BridgeResult.failure("CANCELLED", "Managed hash owner disposed.") : response));
+            });
+        } catch (RuntimeException unavailable) {
+            releaseTransferFile(id);
+            hashing.set(false);
+            reply.complete(BridgeResult.failure("CANCELLED", "Managed hash worker is unavailable."));
+        }
     }
     private void readManagedFile(JSONObject args, BridgeResult.Once reply) throws JSONException {
         final boolean svga = args.length() == 3 && "svga".equals(args.opt("purpose"));

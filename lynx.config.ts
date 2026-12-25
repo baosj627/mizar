@@ -20,13 +20,14 @@ import { setH5AssetURLs } from './toolchains/lynx/h5-asset-urls.mjs';
 import { rpxIncludeWidth } from './packages/ui/src/rpx-value.mjs';
 import application from './mizar.config.ts';
 import { frontendModuleConfiguration } from './toolchains/modules/frontend.mjs';
+import { leafletWebCopies } from './toolchains/modules/leaflet-assets.mjs';
 import { projectWebMediaSource, shouldCopyWebMediaSource } from './toolchains/modules/web-media-projection.mjs';
 import { publishH5Copy } from './toolchains/lynx/h5-public-assets.mjs';
 
 const root = process.cwd();
-const modules = frontendModuleConfiguration(root);
 const includeWidth = rpxIncludeWidth(application.responsive?.rpxCalcIncludeWidth);
 const target = process.env.MIZAR_BUILD_TARGET === 'app' ? 'lynx' : 'web';
+const modules = frontendModuleConfiguration(root, { target: target === 'web' ? 'h5' : 'app' });
 const nativeRender = nativeRenderOptions(target);
 const environment = process.env.MIZAR_ENVIRONMENT || (process.env.NODE_ENV === 'development' ? 'development' : 'production');
 const transformIndex = (content: Buffer) => injectH5DevelopmentPreview(applyMizarWebThemeDefaults(content), target);
@@ -95,10 +96,15 @@ export default defineConfig({
     config.module ??= {};
     if (target === 'web' && process.env.NODE_ENV === 'production') setH5AssetURLs(config.module);
     config.module.rules ??= [];
-    config.module.rules.push({ test: /[\\/]pinia[\\/]dist[\\/]pinia\.mjs$/, use: [{ loader: resolve(root, 'toolchains/lynx/pinia-runtime.cjs') }] });
+    if (target === 'web') config.module.rules.push({
+      enforce: 'pre', include: resolve(root, 'packages/adapters/src'),
+      test: /(?:^|[\\/])(?:web-[\w-]+|image-task|image-codec)\.mjs$/,
+      use: [{ loader: resolve(root, 'toolchains/modules/web-media-loader.mjs'), options: { enabled: modules.plan.enabled } }]
+    });
+    config.module.rules.push({ test: /[\\/]pinia[\\/]dist[\\/]pinia\.js$/, use: [{ loader: resolve(root, 'toolchains/lynx/pinia-runtime.cjs') }] });
     applyLynxAppOutput(config, target);
-    // 只压缩 Android 正式构建中的内联资源；开发监听和 OTA 外置资源的散列与路径不变。
-    if (target === 'lynx' && conditionalContext.platform === 'android' && process.env.NODE_ENV === 'production') {
+    // 三端内置包与 OTA 内联 PNG 统一无损重压缩，动画、外置资源和开发监听不变。
+    if (target === 'lynx' && process.env.NODE_ENV === 'production') {
       // OTA 强制内联图片与 APK 采用相同无损编码，外置图片保持原始内容地址。
       const png = { enforce: 'pre' as const, use: [{ loader: resolve(root, 'toolchains/lynx/inline-png-loader.cjs') }] };
       config.module.rules.unshift({ test: /\.png$/i, include: [resolve(root, 'src'), resolve(root, 'packages')],
@@ -162,13 +168,17 @@ export default defineConfig({
           { from: './packages/adapters/src/web-face.mjs', to: 'web-face.mjs' },
           { from: './packages/adapters/src/web-map.mjs', to: 'web-map.mjs' },
           { from: './packages/adapters/src/map-navigation-url.mjs', to: 'map-navigation-url.mjs' },
+          { from: './packages/core/src/geo-conversion.mjs', to: 'geo-conversion.mjs' },
           { from: './packages/adapters/src/map-validation.mjs', to: 'map-validation.mjs' },
           { from: './node_modules/@mediapipe/tasks-vision/vision_bundle.mjs', to: 'mizar-face/vision_bundle.mjs' },
-          { from: './node_modules/@mediapipe/tasks-vision/wasm', to: 'mizar-face/wasm' },
+          // forVisionTasks(url) 使用经典脚本；保留非 SIMD 回退，不打包额外的 ESM 运行时。
+          { from: './node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js', to: 'mizar-face/wasm/vision_wasm_internal.js' },
+          { from: './node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm', to: 'mizar-face/wasm/vision_wasm_internal.wasm' },
+          { from: './node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js', to: 'mizar-face/wasm/vision_wasm_nosimd_internal.js' },
+          { from: './node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm', to: 'mizar-face/wasm/vision_wasm_nosimd_internal.wasm' },
           { from: './assets/mizar-face', to: 'mizar-face' },
           { from: './toolchains/map', to: 'local-map' },
-          { from: './node_modules/leaflet/dist', to: 'local-map/leaflet' },
-          { from: './node_modules/leaflet/LICENSE', to: 'local-map/leaflet-LICENSE.txt' },
+          ...leafletWebCopies,
           { from: './packages/adapters/src/web-video.mjs', to: 'web-video.mjs' },
           { from: './packages/adapters/src/web-file-picker.mjs', to: 'web-file-picker.mjs' },
           { from: './packages/adapters/src/web-document-share.mjs', to: 'web-document-share.mjs' },

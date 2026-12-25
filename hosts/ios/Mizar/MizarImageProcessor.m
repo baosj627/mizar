@@ -12,6 +12,9 @@
 #endif
 @import Photos;
 @import CoreText;
+#if MIZAR_MODULE_IMAGE_PROCESSING && MIZAR_RUST_IMAGE
+#import "../../../plugins/image-processing/native/ios/MizarRustImage.h"
+#endif
 
 static const unsigned long long MizarProcessedImageLimit = 50ULL * 1024 * 1024;
 static BOOL MizarImageSlot = NO; // main queue only; retained until actual worker completion
@@ -457,6 +460,11 @@ static size_t ImageWrite(void *info, const void *buffer, size_t count) {
     if (CGImageGetWidth(decoded) != ew || CGImageGetHeight(decoded) != eh) { *error = ImageError(@"MEDIA_ERROR", @"Decoder returned unexpected image dimensions."); return NO; }
     if (base + (unsigned long long)CGImageGetBytesPerRow(decoded) * eh > 220ULL * 1024 * 1024) { *error = ImageError(@"RESOURCE_EXHAUSTED", @"Decoded image exceeds working memory budget."); return NO; }
     NSInteger orientation = ov.integerValue; double sw = orientation >= 5 ? eh : ew, sh = orientation >= 5 ? ew : eh;
+#if MIZAR_RUST_IMAGE
+    if (orientation == 1 && MizarTryRustBlit(decoded, context, layer, false,
+        ^bool{ NSError *failure = nil; return ![task check:&failure]; })) return [task check:error];
+    if (![task check:error]) return NO;
+#endif
     double x = [layer[@"x"] doubleValue], y = [layer[@"y"] doubleValue], w = [layer[@"width"] doubleValue], h = [layer[@"height"] doubleValue];
     NSString *fit = layer[@"fit"]; double scale = [fit isEqual:@"cover"] ? MAX(w / sw, h / sh) : MIN(w / sw, h / sh);
     double dw = [fit isEqual:@"stretch"] ? w : sw * scale, dh = [fit isEqual:@"stretch"] ? h : sh * scale;
@@ -578,20 +586,48 @@ static size_t ImageWrite(void *info, const void *buffer, size_t count) {
     size_t outWidth = MAX(1, (size_t)floor(cropWidth * fit)), outHeight = MAX(1, (size_t)floor(cropHeight * fit)); if (!ImageDimensions(outWidth, outHeight, error)) return nil;
     NSUInteger depth = MAX(8, [properties[(id)kCGImagePropertyDepth] unsignedIntegerValue]);
     if (encodedWidth * encodedHeight * 4ULL * ((depth + 7) / 8) + outWidth * outHeight * 4ULL > 220ULL * 1024 * 1024) { *error = ImageError(@"RESOURCE_EXHAUSTED", @"Image requires too much working memory."); return nil; }
-    decoded = CGImageSourceCreateImageAtIndex(source, 0, (__bridge CFDictionaryRef)@{(id)kCGImageSourceShouldCacheImmediately:@YES, (id)kCGImageSourceShouldAllowFloat:@NO});
-    if (!decoded) { *error = ImageError(@"MEDIA_ERROR", @"Image could not decode."); return nil; } if (![task check:error]) return nil;
-    if (CGImageGetWidth(decoded) != encodedWidth || CGImageGetHeight(decoded) != encodedHeight) { *error = ImageError(@"MEDIA_ERROR", @"Decoder returned unexpected image dimensions."); return nil; }
     color = CGColorSpaceCreateWithName(kCGColorSpaceSRGB); context = CGBitmapContextCreate(NULL, outWidth, outHeight, 8, outWidth * 4, color, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
     if (!context) { *error = ImageError(@"RESOURCE_EXHAUSTED", @"Image bitmap allocation failed."); return nil; }
     NSString *format = task.args[@"format"] ?: @"jpeg";
-    if ([format isEqual:@"jpeg"]) { CGContextSetRGBFillColor(context, 1, 1, 1, 1); CGContextFillRect(context, CGRectMake(0, 0, outWidth, outHeight)); }
-    const UIImageOrientation orientations[] = {UIImageOrientationUp, UIImageOrientationUp, UIImageOrientationUpMirrored, UIImageOrientationDown, UIImageOrientationDownMirrored, UIImageOrientationLeftMirrored, UIImageOrientationRight, UIImageOrientationRightMirrored, UIImageOrientationLeft};
-    UIImage *image = [UIImage imageWithCGImage:decoded scale:1 orientation:orientations[orientation]];
-    CGContextTranslateCTM(context, 0, outHeight); CGContextScaleCTM(context, 1, -1); CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
-    UIGraphicsPushContext(context);
-    @try { [image drawInRect:CGRectMake(-(double)x * outWidth / cropWidth, -(double)y * outHeight / cropHeight, (double)width * outWidth / cropWidth, (double)height * outHeight / cropHeight)]; }
-    @finally { UIGraphicsPopContext(); }
-    image = nil; CGImageRelease(decoded); decoded = NULL; if (![task check:error]) return nil;
+    BOOL resized = NO;
+#if MIZAR_RUST_IMAGE
+    if ([task.action isEqual:@"compressImage"] && orientation == 1 && fit < 1 && depth == 8 &&
+        [mime isEqual:@"image/jpeg"] && [format isEqual:@"jpeg"]) {
+      decoded = MizarCreateRustJPEG(source, encodedWidth, encodedHeight, outWidth, outHeight);
+      if (decoded) {
+        resized = MizarTryRustResize(decoded, context, ^bool{ NSError *failure = nil; return ![task check:&failure]; });
+        CGImageRelease(decoded); decoded = NULL;
+      }
+      if (![task check:error]) return nil;
+    }
+#endif
+    if (!resized) {
+      // Never reuse a subsampled image on fallback: the original dimensions,
+      // color conversion and EXIF handling belong to the UIKit path.
+      decoded = CGImageSourceCreateImageAtIndex(source, 0, (__bridge CFDictionaryRef)@{(id)kCGImageSourceShouldCacheImmediately:@YES, (id)kCGImageSourceShouldAllowFloat:@NO});
+      if (!decoded) { *error = ImageError(@"MEDIA_ERROR", @"Image could not decode."); return nil; } if (![task check:error]) return nil;
+      if (CGImageGetWidth(decoded) != encodedWidth || CGImageGetHeight(decoded) != encodedHeight) { *error = ImageError(@"MEDIA_ERROR", @"Decoder returned unexpected image dimensions."); return nil; }
+#if MIZAR_RUST_IMAGE
+      if ([task.action isEqual:@"cropImage"] && orientation == 1 &&
+          (![format isEqual:@"jpeg"] || [mime isEqual:@"image/jpeg"])) {
+        resized = MizarTryRustBlit(decoded, context, rect, true,
+            ^bool{ NSError *failure = nil; return ![task check:&failure]; });
+        if (![task check:error]) return nil;
+      }
+#endif
+      if (!resized) {
+      if ([format isEqual:@"jpeg"]) { CGContextSetRGBFillColor(context, 1, 1, 1, 1); CGContextFillRect(context, CGRectMake(0, 0, outWidth, outHeight)); }
+      const UIImageOrientation orientations[] = {UIImageOrientationUp, UIImageOrientationUp, UIImageOrientationUpMirrored, UIImageOrientationDown, UIImageOrientationDownMirrored, UIImageOrientationLeftMirrored, UIImageOrientationRight, UIImageOrientationRightMirrored, UIImageOrientationLeft};
+      UIImage *image = [UIImage imageWithCGImage:decoded scale:1 orientation:orientations[orientation]];
+      CGContextTranslateCTM(context, 0, outHeight); CGContextScaleCTM(context, 1, -1); CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+      UIGraphicsPushContext(context);
+      @try { [image drawInRect:CGRectMake(-(double)x * outWidth / cropWidth, -(double)y * outHeight / cropHeight, (double)width * outWidth / cropWidth, (double)height * outHeight / cropHeight)]; }
+      @finally { UIGraphicsPopContext(); }
+      }
+      CGImageRelease(decoded); decoded = NULL;
+    }
+    CFRelease(source); source = NULL;
+    if (![task check:error]) return nil;
     rendered = CGBitmapContextCreateImage(context); CGContextRelease(context); context = NULL;
     if (!rendered) { *error = ImageError(@"MEDIA_ERROR", @"Output bitmap could not be created."); return nil; }
     output = fopen(task.output.fileSystemRepresentation, "wb"); if (!output) { *error = ImageError(@"MEDIA_ERROR", @"Output file could not be created."); return nil; }
@@ -612,7 +648,7 @@ static size_t ImageWrite(void *info, const void *buffer, size_t count) {
 #endif
   } @finally {
     if (destination) CFRelease(destination); if (consumer) CGDataConsumerRelease(consumer); if (output) fclose(output);
-    if (decoded) CGImageRelease(decoded); if (rendered) CGImageRelease(rendered); if (context) CGContextRelease(context); if (color) CGColorSpaceRelease(color); CFRelease(source);
+    if (decoded) CGImageRelease(decoded); if (rendered) CGImageRelease(rendered); if (context) CGContextRelease(context); if (color) CGColorSpaceRelease(color); if (source) CFRelease(source);
   }
   return result;
 }

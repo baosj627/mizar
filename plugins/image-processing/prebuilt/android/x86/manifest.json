@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "image-processing",
+  "platform": "android",
+  "key": "x86",
+  "binary": "libmizar_image.so",
+  "rustVersion": "1.101.0",
+  "input": "8b3a1af49f62b7820e87722cb6df2d6dba35b793980a89944b48f3e574714f63",
+  "size": 15120,
+  "sha256": "a91b4a8d963a3abf81ea9979a497a7537e31e97141ac8c4a8b703cdaf29c3d10",
+  "gzipSha256": "c3da7754a8f51b287e5f2112dc255899c83cd24a62787f1ee453b75834542105"
+}

@@ -220,6 +220,12 @@ function prepareHarmonyModuleProjection(root, suppliedPlan) {
         if (new RegExp(`\\b(?:from|import)\\s*['\"](?:[^'\"]*/)?(?:${names})(?:\\.(?:d\\.ets|ets|ts|js))?['\"]`).test(text)) fail(`disabled ${module} still has an application source consumer`);
       }
     }
+    const rust = require('../../scripts/rust-plugins.mjs');
+    for (const plugin of rust.rustPluginPlan(root, 'harmony')) {
+      if (!plugin.rust || !plan.enabled[plugin.module]) continue;
+      rust.excludeHarmonySources(writes, plugin);
+      require('../../plugins/' + plugin.id + '/native/harmony/project.cjs').project(root, writes);
+    }
     const previousFiles = new Set(previous?.files || []);
     // Validate every output before mutating any member. Unknown developer-added
     // members and symlinked parents are never overwritten/pruned implicitly.

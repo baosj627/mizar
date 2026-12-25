@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "decimal-processing",
+  "platform": "ios",
+  "key": "iphonesimulator",
+  "binary": "libmizar_decimal.a",
+  "rustVersion": "1.101.0",
+  "input": "9aec819d52589b19300ead066e12b05ff21e998cbd38337278fec3dc22131194",
+  "size": 11584,
+  "sha256": "8ca349115bd6fd9ca3c967d3e3fcccc6d7ae448e7fc09191c806e9bdc5d11f59",
+  "gzipSha256": "c9101cfe2e434b1db76082fd730f149e6ebb34a907984db2a63381138694f63c"
+}

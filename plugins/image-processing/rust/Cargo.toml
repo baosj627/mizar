@@ -1,0 +1,18 @@
+[package]
+name = "mizar_image"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mizar_kernel = { path = "../../rust-core/rust" }
+
+[lib]
+crate-type = ["staticlib"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[workspace]

@@ -1,0 +1,6 @@
+{
+  "name": "@mizar/plugin-image-processing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional Rust resampling and editor filter backend for native images"
+}

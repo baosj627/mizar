@@ -3,7 +3,17 @@ import { sandboxFields, sandboxPath, sandboxBase64Size, sandboxUtf8Size } from '
 import type { AdapterCapabilities, MizarAdapter, MizarErrorCode, SandboxAPI, SandboxFileInfo, ManagedFile } from './types.ts';
 export interface ManagedFileWritePort { writeManagedFile?(options: { data: string; encoding: 'base64' }): Promise<unknown> }
 export interface SaveManagedFileOptions { fileId: string; path: string }
+export interface TransformManagedFileOptions {
+  operation: 'merge' | 'gzip' | 'gunzip';
+  fileIds: readonly string[];
+  /** Output reservation in bytes, default 50 MiB, maximum 128 MiB. */
+  maxBytes?: number;
+}
 export interface FileConversionAPI {
+  /** Produces a fresh owned file. Inputs remain owned by the caller. */
+  transformManagedFile(options: TransformManagedFileOptions): Promise<ManagedFile>;
+  /** Streaming App-only checksum of an owned file (up to 256 MiB). */
+  hashManagedFile(options: { fileId: string }): Promise<{ sha256: string; crc32: string; size: number }>;
   /** Copies owned bytes into this app's persistent logical sandbox path, replacing that path. */
   saveManagedFile(options: SaveManagedFileOptions): Promise<SandboxFileInfo>;
   loadSandboxFile(options: { path: string }): Promise<ManagedFile>;
@@ -30,6 +40,65 @@ export function createFileConversionAPI(adapter: MizarAdapter | undefined, sandb
           if (id && 'value' in id && typeof id.value === 'string' && id.value && id.value.length <= 256) { try { await adapter.releaseFiles({ ids: [id.value] }); } catch { /* Native owner teardown also retains cleanup obligations. */ } }
           throw error;
         }
+      });
+    },
+    async transformManagedFile(input) {
+      assertActive();
+      let wire: Required<TransformManagedFileOptions>;
+      try {
+        const { operation, fileIds, maxBytes = 52428800 } = sandboxFields(input, ['operation', 'fileIds', 'maxBytes']);
+        if ((operation !== 'merge' && operation !== 'gzip' && operation !== 'gunzip') ||
+            !Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 32 ||
+            operation !== 'merge' && fileIds.length !== 1 || Reflect.ownKeys(fileIds).length !== fileIds.length + 1 ||
+            typeof maxBytes !== 'number' || !Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 134217728) throw new Error();
+        const ids: string[] = [];
+        for (let i = 0; i < fileIds.length; i++) {
+          const id = Object.getOwnPropertyDescriptor(fileIds, i)?.value;
+          if (typeof id !== 'string' || !/^[A-Za-z0-9_.:-]{1,256}$/.test(id)) throw new Error();
+          ids.push(id);
+        }
+        wire = { operation, fileIds: ids, maxBytes };
+      } catch { throw new MizarError('INVALID_ARGUMENT', 'Expected owned inputs and a bounded managed-file transform'); }
+      return run('transformManagedFile', 'MEDIA_ERROR', async () => {
+        if (!adapter?.transformManagedFile || !adapter.releaseFiles) throw new MizarError('UNSUPPORTED', 'No managed-file transform backend');
+        const raw = await adapter.transformManagedFile(wire);
+        try {
+          assertActive();
+          const { id, path, size } = sandboxFields(raw, ['id', 'path', 'size']);
+          if (typeof id !== 'string' || !/^[A-Za-z0-9_.:-]{1,256}$/.test(id) || wire.fileIds.includes(id) ||
+              typeof path !== 'string' || !path || /[\u0000-\u001f\u007f]/.test(path) || sandboxUtf8Size(path) > 8192 ||
+              typeof size !== 'number' || !Number.isSafeInteger(size) || size < 0 || size > wire.maxBytes)
+            throw new MizarError('MEDIA_ERROR', 'Invalid managed-file transform receipt');
+          return { id, path, size };
+        } catch (error) {
+          const id = raw && typeof raw === 'object' ? Object.getOwnPropertyDescriptor(raw, 'id')?.value : undefined;
+          if (typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,256}$/.test(id) && !wire.fileIds.includes(id)) {
+            try { await adapter.releaseFiles({ ids: [id] }); } catch { /* Host retains cleanup obligations. */ }
+          }
+          if (error instanceof MizarError && error.code === 'CANCELLED') throw error;
+          throw new MizarError('MEDIA_ERROR', 'Invalid managed-file transform receipt');
+        }
+      });
+    },
+    async hashManagedFile(input) {
+      assertActive();
+      let fileId: string;
+      try {
+        const id = sandboxFields(input, ['fileId']).fileId;
+        if (typeof id !== 'string' || !/^[A-Za-z0-9_.:-]{1,256}$/.test(id)) throw new Error();
+        fileId = id;
+      } catch { throw new MizarError('INVALID_ARGUMENT', 'Hashing requires one owned fileId'); }
+      return run('hashManagedFile', 'MEDIA_ERROR', async () => {
+        if (!adapter?.hashManagedFile) throw new MizarError('UNSUPPORTED', 'No streaming managed-file backend');
+        const raw = await adapter.hashManagedFile({ fileId });
+        assertActive();
+        try {
+          const { sha256, crc32, size } = sandboxFields(raw, ['sha256', 'crc32', 'size']);
+          if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256) ||
+              typeof crc32 !== 'string' || !/^[0-9a-f]{8}$/.test(crc32) ||
+              typeof size !== 'number' || !Number.isSafeInteger(size) || size < 0 || size > 256 * 1024 * 1024) throw new Error();
+          return { sha256, crc32, size };
+        } catch { throw new MizarError('MEDIA_ERROR', 'Invalid managed-file checksum receipt'); }
       });
     },
     async saveManagedFile(input) {

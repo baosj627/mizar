@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "svga-processing",
+  "platform": "android",
+  "key": "armeabi-v7a",
+  "binary": "libmizar_svga.so",
+  "rustVersion": "1.101.0",
+  "input": "3cf84e4b639e62ddabf057c3fed22b7872c82675067747f9b0940ae357ea107e",
+  "size": 6860,
+  "sha256": "72c2b21e34933ce69491836c8cb738c5bc206b36d8bd748aa7f3a216dcf81c2e",
+  "gzipSha256": "6d18007006118dc0a61c99c0602c93512ebf4783f7df6696f3655ffa82a4c56c"
+}

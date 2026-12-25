@@ -3,6 +3,7 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readModulePlan } from '../toolchains/modules/config.mjs';
+import { enabledRustPlugins } from './rust-plugins.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 function canonical(value) {
@@ -18,6 +19,23 @@ export async function readIOSDevBaseIdentity(root, { appId, environment = 'devel
   if (typeof appId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$/.test(appId)
       || !/^[a-z][a-z0-9-]{0,63}$/.test(environment)) throw new Error('iOS development base identity is invalid.');
   const sources = [];
+  const rust = enabledRustPlugins(root, undefined, 'ios');
+  if (rust.length) sources.push('scripts/rust-plugins.mjs', 'scripts/rust-prebuilt.mjs',
+    'scripts/rust-toolchain.mjs', 'scripts/rust-paths.mjs', 'hosts/ios/MizarBuild.xcconfig');
+  for (const id of rust.length ? ['rust-core', ...rust] : []) {
+    const dir = 'plugins/' + id;
+    for (const sdk of ['iphoneos', 'iphonesimulator']) {
+      const manifest = dir + '/prebuilt/ios/' + sdk + '/manifest.json';
+      if (await lstat(resolve(root, manifest)).catch(error => { if (error.code !== 'ENOENT') throw error; })) sources.push(manifest);
+    }
+    sources.push(dir + '/rust/Cargo.toml', dir + '/rust/Cargo.lock');
+    for (const part of id === 'rust-core' ? ['rust/src'] : ['rust/src', 'rust/include', 'native/ios']) {
+      const base = dir + '/' + part;
+      for (const entry of await readdir(resolve(root, base), { recursive: true })) {
+        if (/\.(?:rs|h|m|mm)$/.test(entry)) sources.push(base + '/' + entry.replaceAll('\\', '/'));
+      }
+    }
+  }
   for (const directory of ['hosts/ios/Mizar', 'plugins/request/native/ios', 'plugins/tasks/native/ios']) {
     const folder = resolve(root, directory), info = await lstat(folder);
     if (!info.isDirectory() || info.isSymbolicLink()) throw new Error('iOS development sources must be ordinary workspace directories.');

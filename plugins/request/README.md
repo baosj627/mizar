@@ -22,3 +22,11 @@ The Chromium root license for the pinned Cronet build is included in Android
 artifacts. The license's complete upstream text and modifications/source notices
 are retained; this is not a legal clearance or complete audit of all Chromium
 linked third-party terms.
+
+## QUIC 可选共享策略
+
+`runtime-policy` 开启后，Android / iOS 使用 Rust 选择普通 HTTPS 只读查询的长读、
+短读或保守连接池，Harmony 使用它计算 H3 建连预算。接口仅传只读及保守标记和
+超时毫秒数（Harmony 使用剩余值），不传 URL、请求内容或账号信息。开关关闭或策略不可用时沿用原生规则。
+请求权限、截止时间、取消与是否允许回退仍由各宿主管理；策略不能授权重放。
+未声明只读的 GET、下单和支付均不进入该策略。协议结果来自传输栈实测。

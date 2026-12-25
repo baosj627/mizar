@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "image-processing",
+  "platform": "harmony",
+  "key": "x86_64",
+  "binary": "libmizar_image.a",
+  "rustVersion": "1.101.0",
+  "input": "933a9d938f05a1da277bb5c1f4ba869582f10f9fc05af704a67626bdfb5f9f1b",
+  "size": 5097632,
+  "sha256": "8c06319c18f3dba9c345e38d9334e1b9991993c732e0e015422b08e4a24dac17",
+  "gzipSha256": "56d1e43b118a13290503c07a6e7d45c9e68c986756f2386840130369fc4ce76c"
+}

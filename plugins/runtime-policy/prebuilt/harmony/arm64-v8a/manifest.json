@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "runtime-policy",
+  "platform": "harmony",
+  "key": "arm64-v8a",
+  "binary": "libmizar_policy.a",
+  "rustVersion": "1.101.0",
+  "input": "21bf84f23162c314bcc9f10e1d9f4ded23fc8813386fe719f0ed08f5f7a3ccaf",
+  "size": 4939042,
+  "sha256": "88fb7db995ec129e4310b720ee51fa9714df9d6ecd59abb3e55663715a23dffa",
+  "gzipSha256": "161274f866bbfd85692b91f0c0b83c07e64004fc7bc4b4d37359d5008c132dbd"
+}

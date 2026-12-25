@@ -54,6 +54,10 @@ export function createCapabilityQuery(source: CapabilityQuerySource, assertActiv
     // Never inspect an accessor, inherited property or dynamically discovered SDK.
     const explicit = parts.length === 1 ? own(source.apiSupport, query) : own(source.parameterSupport, query);
     if (explicit !== undefined) return explicit === true;
+    if (parts.length <= 2 && parts[0] === 'decimal') return parts.length === 1 ||
+      ['normalize', 'add', 'subtract', 'multiply', 'divide', 'compare', 'round', 'toFixed', 'toUnits', 'fromUnits', 'percent', 'allocate', 'sum', 'sumAsync'].includes(parts[1]);
+    if (parts.length <= 2 && parts[0] === 'geo') return parts.length === 1 ||
+      ['distance', 'convert', 'inCircle', 'inPolygon', 'area', 'nearby', 'cluster', 'simplify', 'simplifyAsync', 'bounds', 'bearing'].includes(parts[1]);
     const caps = read();
     if (query === 'exitMiniProgram') return own(caps, 'exitMiniProgram') === true;
     if (query === 'login') return yes(own(caps, 'login'), 'weixin') || yes(own(caps, 'login'), 'alipay');
@@ -127,6 +131,8 @@ export function createCapabilityQuery(source: CapabilityQuerySource, assertActiv
       if (['getBackgroundDownloadCapabilities','startBackgroundDownload','queryBackgroundDownload','cancelBackgroundDownload','claimBackgroundDownload','releaseBackgroundDownload'].includes(query)) return yes(own(caps, 'backgroundDownload'), query);
       if (['getEncryptedStorageMaintenanceCapabilities','getEncryptedStorageMaintenanceInfo','createEncryptedStorageBackup','restoreEncryptedStorageBackup','releaseEncryptedStorageBackup','rotateEncryptedStorageKey'].includes(query)) return yes(own(caps, 'encryptedStorageMaintenance'), query);
       if (query === 'saveManagedFile') return yes(own(caps, 'fileConversion'), 'saveManagedFile');
+      if (query === 'hashManagedFile') return yes(own(caps, 'fileProcessing'), 'hashManagedFile');
+      if (query === 'transformManagedFile') return yes(own(caps, 'fileProcessing'), 'transformManagedFile');
       if (query === 'loadSandboxFile') return yes(own(caps, 'fileConversion'), 'loadSandboxFile');
       if (query === 'getAppDirectories' || query === 'resolveFilePath') return yes(own(caps, 'appDirectories'), query);
       if (['getClipboardTypes', 'getClipboardImage', 'setClipboardImage'].includes(query)) return yes(own(caps, 'clipboardImages'), query);

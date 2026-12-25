@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "geo-processing",
+  "platform": "ios",
+  "key": "iphoneos",
+  "binary": "libmizar_geo.a",
+  "rustVersion": "1.101.0",
+  "input": "28ae83ab324f9a81e4150f3d7f14e1bf15d922c659cf97e71b3affe7aac61634",
+  "size": 5432,
+  "sha256": "fae2e4d395b110d56f0c6afad7360811abf305139cb2b6f34249bffed728f058",
+  "gzipSha256": "db3a6d4697f95b6c56dd0b4d449cdf64ff433ea9e6bcd793e90a22373a70dabc"
+}

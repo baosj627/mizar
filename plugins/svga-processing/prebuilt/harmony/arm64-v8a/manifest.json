@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "svga-processing",
+  "platform": "harmony",
+  "key": "arm64-v8a",
+  "binary": "libmizar_svga.a",
+  "rustVersion": "1.101.0",
+  "input": "35c9852dd885aa5716a1c5e31946c9b62f5fe089a068ca3eebab512a7209308f",
+  "size": 4931128,
+  "sha256": "594924c83a535f3c7e03768da4a7bd26e22f02351f0255bacc293dc34fb51b8a",
+  "gzipSha256": "26e8ec73881756a69166c0d1d3878eec9a1057abcc2a5af46e437be444dc7728"
+}

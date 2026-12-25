@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "file-processing",
+  "platform": "ios",
+  "key": "iphoneos",
+  "binary": "libmizar_file.a",
+  "rustVersion": "1.101.0",
+  "input": "4a07645e8eac23a822b82296fc3c6c988878d1edcf8c3de96c613e8840e1e7bc",
+  "size": 12952,
+  "sha256": "de54cce0880c0c306e260de8dcd6c50ffc3d853275fc7acaa2005aac2ca849f0",
+  "gzipSha256": "42c23ea7147c4ba3dc8bb4cdb4acf9b0445c57da923927d767c7325793fc0995"
+}

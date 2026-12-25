@@ -1,0 +1,6 @@
+{
+  "name": "@mizar/plugin-geo-processing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional native geo batch calculations"
+}

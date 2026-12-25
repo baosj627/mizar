@@ -1,0 +1,6 @@
+{
+  "name": "@mizar/plugin-svga-processing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bounded visual SVGA scene decoder for native players"
+}

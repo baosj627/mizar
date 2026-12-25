@@ -25,7 +25,9 @@ pnpm ai:context mz.request MzScroll usePageScope   # 安装依赖后查当前版
 
 ## 快速开始
 
-使用 Node.js 22.18 至 24.x、pnpm 11.21.0。
+使用 Node.js 22.22.3 及以上的 22.x，或 24.15.0 及以上的 24.x，配合 pnpm 11.21.0。
+
+能力说明：[十进制计算](docs/decimal.md) · [地理计算](docs/geo.md) · [App 端 Rust 插件](plugins/rust.md)。
 
 ```sh
 git clone https://github.com/baosj627/mizar.git

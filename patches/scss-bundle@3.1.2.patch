@@ -1,0 +1,32 @@
+diff --git a/dist/bundler.js b/dist/bundler.js
+--- a/dist/bundler.js
++++ b/dist/bundler.js
+@@ -6,3 +6,3 @@
+ var path_1 = tslib_1.__importDefault(require("path"));
+-var globs_1 = tslib_1.__importDefault(require("globs"));
++var { glob } = require("globs");
+ var helpers_1 = require("./helpers");
+@@ -285,19 +285,5 @@
+-    Bundler.prototype.globFilesOrEmpty = function (globsList) {
+-        return tslib_1.__awaiter(this, void 0, void 0, function () {
+-            return tslib_1.__generator(this, function (_a) {
+-                return [2 /*return*/, new Promise(function (resolve, reject) {
+-                        if (globsList == null || globsList.length === 0) {
+-                            resolve([]);
+-                            return;
+-                        }
+-                        globs_1.default(globsList, function (error, files) {
+-                            if (error != null) {
+-                                reject(error);
+-                            }
+-                            var fullPaths = files.map(function (file) { return path_1.default.resolve(file); });
+-                            resolve(fullPaths);
+-                        });
+-                    })];
+-            });
+-        });
++    Bundler.prototype.globFilesOrEmpty = async function (globsList) {
++        if (!globsList || !globsList.length) return [];
++        const files = await glob(globsList, { nocase: false });
++        return files.map(file => path_1.default.resolve(file));
+     };

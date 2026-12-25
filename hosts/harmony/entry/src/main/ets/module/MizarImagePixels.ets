@@ -6,7 +6,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { DocumentFileLease } from './MizarDocumentAccess';
 import { MizarPixelFormat,MizarPixelFormatError,PixelRect } from './MizarPixelFormat';
 import { PixelFiles } from './MizarMediaContracts';
-interface PixelArgs {fileId?:string;requestId?:string;timeout?:number;rect?:PixelRect;width?:number;height?:number;rowStride?:number;pixelFormat?:string;alphaMode?:string;colorSpace?:string;origin?:string}
+interface PixelArgs {fileId?:string;requestId?:string;timeout?:number;rect?:PixelRect;width?:number;height?:number;rowStride?:number;pixelFormat?:string;alphaMode?:string;colorSpace?:string;origin?:string;filter?:string;amount?:number}
 interface PixelReadReceipt {data:string;encoding:string;size:number;width:number;height:number;rowStride:number;pixelFormat:string;alphaMode:string;colorSpace:string;origin:string;source:string}
 interface PixelImageReceipt {id:string;path:string;size:number;name:string;type:string;mimeType:string;width:number;height:number}
 interface PixelCapabilities {available:boolean;read:boolean;write:boolean;supportedFormats:string[];maxBytes:number;maxEncodedBytes:number;maxSourcePixels:number;maxEdge:number;maxWorkingBytes:number;pixelFormat:string;alphaMode:string;colorSpace:string;origin:string;source:string}
@@ -43,7 +43,16 @@ export class MizarImagePixels {
     if(typeof json!=='string'||json.length>4096)throw new MizarImagePixelError('INVALID_ARGUMENT');const args=JSON.parse(json) as PixelArgs;
     if(action==='cancelImagePixels'){this.keys(args,['requestId']);const id=this.id(args.requestId),job=MizarImagePixels.physical,requested=job?.owner===this&&job.args.requestId===id;if(requested&&job)job.cancelled=true;const receipt:PixelCancelReceipt={requested:requested};return Promise.resolve(receipt);}
     this.check();if(action==='getImagePixelCapabilities'){this.keys(args,[]);const available=MizarImagePixels.available(),caps:PixelCapabilities={available:available,read:available,write:available,supportedFormats:available?['png','jpeg']:[],maxBytes:2097152,maxEncodedBytes:4194304,maxSourcePixels:524288,maxEdge:4096,maxWorkingBytes:16777216,pixelFormat:'rgba8',alphaMode:'straight',colorSpace:'srgb',origin:'top-left',source:'harmony-pixelmap'};return Promise.resolve(caps);}
-    const write=action==='writeImagePixels';if(!write&&action!=='readImagePixels'||!MizarImagePixels.available())throw new MizarImagePixelError('UNSUPPORTED');this.keys(args,write?['fileId','requestId','timeout','width','height','rowStride','pixelFormat','alphaMode','colorSpace','origin']:['fileId','requestId','timeout','rect']);const fileId=this.id(args.fileId);this.id(args.requestId);args.timeout=this.integer(args.timeout??30000,1,120000);
+    const write=action==='writeImagePixels',filter=action==='filterImagePixels';
+    if(!MizarImagePixels.handles(action)||!MizarImagePixels.available())throw new MizarImagePixelError('UNSUPPORTED');
+    this.keys(args,filter?['fileId','requestId','timeout','width','height','filter','amount']:write?['fileId','requestId','timeout','width','height','rowStride','pixelFormat','alphaMode','colorSpace','origin']:['fileId','requestId','timeout','rect']);
+    const fileId=this.id(args.fileId);this.id(args.requestId);args.timeout=this.integer(args.timeout??30000,1,120000);
+    if (filter) {
+      MizarPixelFormat.dimensions(this.integer(args.width,1,4096),this.integer(args.height,1,4096));
+      if (typeof args.filter !== 'string' || !['grayscale','invert','sepia','brightness','contrast'].includes(args.filter)) throw new MizarImagePixelError('UNSUPPORTED');
+      const adjustable = args.filter === 'brightness' || args.filter === 'contrast';
+      if (adjustable ? typeof args.amount !== 'number' || !Number.isFinite(args.amount) || args.amount < -1 || args.amount > 1 : args.amount !== undefined) throw new MizarImagePixelError('INVALID_ARGUMENT');
+    }
     if(write){const width=this.integer(args.width,1,4096),height=this.integer(args.height,1,4096),stride=this.integer(args.rowStride,width*4,2097152);MizarPixelFormat.dimensions(width,height);if(stride%4||stride*height>2097152||args.pixelFormat!=='rgba8'||args.alphaMode!=='straight'||args.colorSpace!=='srgb'||args.origin!=='top-left')throw new MizarImagePixelError('INVALID_ARGUMENT');}
     else if(args.rect){this.keys(args.rect,['x','y','width','height']);this.integer(args.rect.x,0,4095);this.integer(args.rect.y,0,4095);MizarPixelFormat.dimensions(this.integer(args.rect.width,1,4096),this.integer(args.rect.height,1,4096));}
     this.retryKnown();if(MizarImagePixels.physical)throw new MizarImagePixelError('RESOURCE_EXHAUSTED');
@@ -59,18 +68,28 @@ export class MizarImagePixels {
     if(job.destination){const value=job.destination;job.destination=undefined;try{fileIo.closeSync(value);}catch(_){job.unknown=true;job.unknownFiles.push(value);return;}}
     if(job.input){const value=job.input;job.input=undefined;try{fileIo.closeSync(value);}catch(_){job.unknown=true;job.unknownFiles.push(value);return;}}
   }
-  private async read(job:PixelJob):Promise<PixelReadReceipt>{job.encoded=await this.readOwned(job);const mime=MizarPixelFormat.container(job.encoded);job.source=image.createImageSource(job.encoded);if(!job.source)throw new MizarImagePixelError('MEDIA_ERROR');const info=await job.source.getImageInfo();this.check(job);const width=info.size.width,height=info.size.height;MizarPixelFormat.dimensions(width,height);if(info.mimeType!==mime||await job.source.getFrameCount()!==1)throw new MizarImagePixelError('UNSUPPORTED');this.check(job);const orientation=MizarPixelFormat.orientation(await job.source.getImageProperty(image.PropertyKey.ORIENTATION,{defaultValue:'Top-left'}));this.check(job);
+  private async read(job:PixelJob):Promise<PixelReadReceipt | PixelImageReceipt>{job.encoded=await this.readOwned(job);const mime=MizarPixelFormat.container(job.encoded);job.source=image.createImageSource(job.encoded);if(!job.source)throw new MizarImagePixelError('MEDIA_ERROR');const info=await job.source.getImageInfo();this.check(job);const width=info.size.width,height=info.size.height;MizarPixelFormat.dimensions(width,height);if(info.mimeType!==mime||await job.source.getFrameCount()!==1)throw new MizarImagePixelError('UNSUPPORTED');this.check(job);const orientation=MizarPixelFormat.orientation(await job.source.getImageProperty(image.PropertyKey.ORIENTATION,{defaultValue:'Top-left'}));this.check(job);
     const rect:PixelRect=job.args.rect??{x:0,y:0,width:orientation>=5?height:width,height:orientation>=5?width:height};if(rect.x>(orientation>=5?height:width)-rect.width||rect.y>(orientation>=5?width:height)-rect.height)throw new MizarImagePixelError('INVALID_ARGUMENT');
+    if (job.action === 'filterImagePixels' && (rect.width !== job.args.width || rect.height !== job.args.height)) throw new MizarImagePixelError('MEDIA_ERROR');
     job.pixels=await job.source.createPixelMapUsingAllocator({editable:true,desiredPixelFormat:image.PixelMapFormat.RGBA_8888,desiredDynamicRange:image.DecodingDynamicRange.SDR,desiredSize:{width:width,height:height}},image.AllocatorType.SHARE_MEMORY);this.check(job);const actual=await job.pixels.getImageInfo();this.check(job);if(actual.size.width!==width||actual.size.height!==height||actual.pixelFormat!==image.PixelMapFormat.RGBA_8888)throw new MizarImagePixelError('MEDIA_ERROR');const stride=job.pixels.getBytesNumberPerRow(),size=job.pixels.getPixelBytesNumber();if(!Number.isSafeInteger(stride)||stride<width*4||stride*height>2097152||!Number.isSafeInteger(size)||size<stride*height||size>2097152)throw new MizarImagePixelError('RESOURCE_EXHAUSTED');
     await job.pixels.applyColorSpace(colorSpaceManager.create(colorSpaceManager.ColorSpace.SRGB));this.check(job);const srgb=await job.pixels.getImageInfo();this.check(job);if(srgb.pixelFormat!==image.PixelMapFormat.RGBA_8888||srgb.size.width!==width||srgb.size.height!==height||job.pixels.getBytesNumberPerRow()!==stride||job.pixels.getPixelBytesNumber()!==size)throw new MizarImagePixelError('MEDIA_ERROR');
-    job.decoded=new ArrayBuffer(size);await job.pixels.readPixelsToBuffer(job.decoded);this.check(job);const data=MizarPixelFormat.rgba(new Uint8Array(job.decoded),width,height,stride,orientation,srgb.alphaType,rect);
-    // The SDK's typed-array .buffer is ArrayBufferLike. Allocate the bounded
-    // ordinary ArrayBuffer explicitly instead of casting a structural type.
-    job.raw=new ArrayBuffer(data.byteLength);try{new Uint8Array(job.raw).set(data);}finally{data.fill(0);}
+    job.decoded=new ArrayBuffer(size);await job.pixels.readPixelsToBuffer(job.decoded);this.check(job);
+    job.raw=new ArrayBuffer(rect.width * rect.height * 4);
+    // MIZAR_PIXEL_FILTER
+    {
+      const data=MizarPixelFormat.rgba(new Uint8Array(job.decoded),width,height,stride,orientation,srgb.alphaType,rect);
+      try{new Uint8Array(job.raw).set(data);}finally{data.fill(0);}
+    }
     await this.releaseNative(job);if(job.unknown)throw new MizarImagePixelError('MEDIA_ERROR');new Uint8Array(job.decoded).fill(0);job.decoded=undefined;new Uint8Array(job.encoded).fill(0);job.encoded=undefined;this.check(job);
+    if (job.action === 'filterImagePixels') return this.encode(job,rect.width,rect.height);
     return {data:new util.Base64Helper().encodeToStringSync(new Uint8Array(job.raw)),encoding:'base64',size:job.raw.byteLength,width:rect.width,height:rect.height,rowStride:rect.width*4,pixelFormat:'rgba8',alphaMode:'straight',colorSpace:'srgb',origin:'top-left',source:'harmony-pixelmap'};
   }
   private async write(job:PixelJob):Promise<PixelImageReceipt>{job.raw=await this.readOwned(job);const width=job.args.width!,height=job.args.height!,stride=job.args.rowStride!,source=new Uint8Array(job.raw),tightBuffer=new ArrayBuffer(width*height*4),tight=new Uint8Array(tightBuffer);for(let y=0;y<height;y++)tight.set(source.subarray(y*stride,y*stride+width*4),y*width*4);for(let n=0;n<tight.length;n+=4)if(tight[n+3]===0){tight[n]=0;tight[n+1]=0;tight[n+2]=0;}source.fill(0);job.raw=tightBuffer;
+    return this.encode(job,width,height);
+  }
+  private async encode(job:PixelJob,width:number,height:number):Promise<PixelImageReceipt>{
+    this.check(job);
+    if (!job.raw || job.raw.byteLength !== width*height*4) throw new MizarImagePixelError('MEDIA_ERROR');
     job.pixels=await image.createPixelMapUsingAllocator(job.raw,{size:{width:width,height:height},pixelFormat:image.PixelMapFormat.RGBA_8888,alphaType:image.AlphaType.UNPREMUL,editable:true},image.AllocatorType.SHARE_MEMORY);this.check(job);const actual=await job.pixels.getImageInfo();this.check(job);if(actual.size.width!==width||actual.size.height!==height||actual.pixelFormat!==image.PixelMapFormat.RGBA_8888||actual.alphaType!==image.AlphaType.UNPREMUL||job.pixels.getPixelBytesNumber()>2097152)throw new MizarImagePixelError('MEDIA_ERROR');
     // Input is explicitly declared sRGB; setting its metadata is appropriate
     // here. Reads use applyColorSpace's real conversion instead.

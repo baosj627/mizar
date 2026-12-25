@@ -26,6 +26,28 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class MizarSvgaUI extends LynxUI<SVGAImageView> {
     private static final int SCENE_BYTES = 8 * 1024 * 1024;
+    interface Decoder { byte[] decode(String encoded); }
+    private static final class OptionalDecoder {
+        static final Decoder INSTANCE = load();
+        private static Decoder load() {
+            try {
+                return Class.forName("org.mizar.playground.MizarRustSvga")
+                    .asSubclass(Decoder.class).getDeclaredConstructor().newInstance();
+            } catch (ReflectiveOperationException | LinkageError | SecurityException unavailable) {
+                return null;
+            }
+        }
+    }
+    private static byte[] decodeVisual(String encoded) {
+        Decoder decoder = OptionalDecoder.INSTANCE;
+        if (decoder != null) {
+            try {
+                byte[] data = decoder.decode(encoded);
+                if (data != null) return data;
+            } catch (LinkageError unavailable) { /* Preserve legacy compatibility. */ }
+        }
+        return Base64.decode(encoded, Base64.NO_WRAP);
+    }
     private static final ExecutorService WORK = Executors.newFixedThreadPool(2);
     private static final AtomicInteger SLOTS = new AtomicInteger();
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -104,7 +126,7 @@ public final class MizarSvgaUI extends LynxUI<SVGAImageView> {
             final MizarSvgaAudio sounds=new MizarSvgaAudio(message->audioFailure(ticket,ownerRef[0],message));ownerRef[0]=sounds;pendingAudio=sounds;
             try{WORK.execute(() -> {
                 SVGAVideoEntity entity = null;
-                try { byte[] data = Base64.decode(encoded, Base64.NO_WRAP); if (data.length == 0 || data.length > SCENE_BYTES) throw new IllegalArgumentException();
+                try { byte[] data = decodeVisual(encoded); if (data.length == 0 || data.length > SCENE_BYTES) throw new IllegalArgumentException();
                     MovieEntity proto = MovieEntity.ADAPTER.decode(data); validate(proto);sounds.prepare(args.hasKey("audio")?args.getMap("audio"):null,proto.params.fps,proto.params.frames,args.hasKey("muted")&&args.getBoolean("muted"),(float)rawVolume);
                     entity = new SVGAVideoEntity(proto, new File(mView.getContext().getCacheDir(), "mizar-svga-memory-" + UUID.randomUUID()));
                     SVGAVideoEntity result = entity;

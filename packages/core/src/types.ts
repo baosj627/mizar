@@ -59,7 +59,7 @@ export type { SystemBackgroundDownloadAPI, SystemBackgroundDownloadSource, Syste
 export type { BackgroundDownloadAPI, BackgroundDownloadCapabilities, BackgroundDownloadOptions, BackgroundDownloadReference, BackgroundDownloadReceipt } from './background-download.ts';
 export type { SaveDownloadCheckpointOptions, ReleaseDownloadCheckpointOptions, RestoreDownloadCheckpointOptions, ReadDownloadCheckpointCapabilitiesOptions, DownloadCheckpointCapabilities, DownloadCheckpointReceipt, DownloadCheckpointSource } from './download-checkpoint.ts';
 import type { WindowControlAPI, WindowControlPort } from './window-control.ts';
-import type { FileConversionAPI, ManagedFileWritePort } from './file-conversion.ts';
+import type { FileConversionAPI, ManagedFileWritePort, TransformManagedFileOptions } from './file-conversion.ts';
 import type { FileAccessAPI, FileAccessPort } from './file-access.ts';
 import type { AppDirectoriesAPI, AppDirectoriesPort } from './app-directories.ts';
 import type { ClipboardImagesAPI, ClipboardImagesPort } from './clipboard-images.ts';
@@ -122,7 +122,7 @@ import type { PageTransitionAPI, PageTransitionPort, PageTransitionCapabilities 
 export type { PageTransitionOptions, PageTransitionResult, PageTransitionCapabilities } from './page-transition.ts';
 export type { PreloadedPage, PageCacheInfo, PageCacheClearResult } from './navigation-resources.ts';
 export type { FileAccessGrant, FileAccessSource } from './file-access.ts';
-export type { SaveManagedFileOptions } from './file-conversion.ts';
+export type { SaveManagedFileOptions, TransformManagedFileOptions } from './file-conversion.ts';
 export type { WindowController, WindowControlCapabilities, WindowControlReceipt, WindowRestoreReceipt, WindowControlSource, SystemBarsOptions, SystemBarOptions, SystemBarStyle, SystemBarsState, ScreenOrientation, ScreenOrientationState } from './window-control.ts';
 export type { RequestStreamOptions, RequestStreamHeaders, RequestStreamChunk, RequestStreamResult } from './request-stream.ts';
 export type { CryptoCapabilities, DigestAlgorithm, DigestOptions, ExpandedDigestOptions, HmacOptions, CryptoTaskCapabilities, CryptoTaskSource } from './crypto.ts';
@@ -700,6 +700,7 @@ export interface AdapterCapabilities {
   requestStream?: { receive?: boolean };
   downloadTask?: { pause?: boolean; resume?: boolean };
   fileConversion?: { saveManagedFile?: boolean; loadSandboxFile?: boolean };
+  fileProcessing?: { hashManagedFile: boolean; transformManagedFile?: boolean };
   fileAccess?: Partial<Record<keyof FileAccessAPI, boolean>>;
   appDirectories?: Partial<Record<keyof AppDirectoriesAPI, boolean>>;
   clipboardImages?: Partial<Record<keyof ClipboardImagesAPI, boolean>>;
@@ -734,6 +735,11 @@ export interface AdapterCapabilities {
 }
 /** Storage is a raw JSON-string transport. Namespacing and serialization belong to core. */
 export interface MizarAdapter extends Partial<Omit<SystemAPI, SandboxOperation | keyof NativeTaskAPI | keyof StorageInspectionAPI | keyof SecureStorageAPI | 'detectFaces'>>, Partial<SecureStoragePort>, CryptoPort, RequestStreamPort, DownloadTaskPort, DownloadCheckpointPort, BackgroundDownloadPort, UploadSnapshotPort, WindowControlPort, ManagedFileWritePort, FileAccessPort, AppDirectoriesPort, ClipboardImagesPort, ClipboardHTMLPort, KeyboardEventsPort, ViewportCapturePort, AppLauncherPort, MediaCollectionPort, ManagedFileCachePort, FontFacePort, WifiPort, WifiJoinPort, WifiLocalPort, Omit<ImagePixelsPort,'releaseFiles'>, DocumentSharePort, Partial<SandboxAdapterAPI>, Partial<NativeTaskAdapterAPI>, Partial<StorageInspectionAdapterAPI>, Partial<WindowGreyPort>, Partial<SvgaFilePort>, Partial<BundleUpdatePort>, Partial<AppInstallPort>, SocketPort, AppStatePort, AppEnterPort, SystemPreferencesPort {
+  /** Optional owned-file acceleration; never accepts a path. */
+  calculationBatch?(operation: 'decimalBatch' | 'geoBatch', input: string): Promise<string | undefined>;
+  hashManagedFile?(input: { fileId: string }): Promise<unknown>;
+  transformManagedFile?(input: Required<TransformManagedFileOptions>): Promise<unknown>;
+  filterImagePixels?: import('./image-editor-context.ts').ImageEditorPorts['filterImagePixels'];
   login?: LoginPort['login'];
   exitMiniProgram?: ExitMiniProgramPort;
   launchWeixinMiniProgram?(options: { userName: string; path: string; miniProgramType: 0 | 1 | 2 }): Promise<{ launched: boolean }>;
@@ -841,6 +847,7 @@ export interface MizarCapabilities {
   downloadCheckpoint?: { read: boolean; save: boolean; restore: boolean; release: boolean };
   encryptedStorageMaintenance?: Record<EncryptedStorageMaintenanceOperation, boolean>;
   fileConversion?: { saveManagedFile: boolean; loadSandboxFile: boolean };
+  fileProcessing?: { hashManagedFile: boolean; transformManagedFile?: boolean };
   fileAccess?: Record<keyof FileAccessAPI, boolean>;
   appDirectories?: Record<keyof AppDirectoriesAPI, boolean>;
   clipboardImages?: Record<keyof ClipboardImagesAPI, boolean>;
@@ -959,6 +966,10 @@ export interface Mizar extends SystemAPI, AppLinkAPI, PhysicalSensorAPI, ScreenP
   requestStream(options: RequestStreamOptions): Promise<RequestStreamResult>;
   createDownloadTask(options: DownloadFileOptions): DownloadTask;
   saveManagedFile: FileConversionAPI['saveManagedFile'];
+  readonly decimal: import('./decimal.ts').DecimalSDK;
+  readonly geo: import('./geo.ts').GeoSDK;
+  hashManagedFile: FileConversionAPI['hashManagedFile'];
+  transformManagedFile: FileConversionAPI['transformManagedFile'];
   loadSandboxFile: FileConversionAPI['loadSandboxFile'];
   getFileConversionCapabilities: FileConversionAPI['getFileConversionCapabilities'];
   getWindowControlCapabilities: WindowControlAPI['getWindowControlCapabilities'];

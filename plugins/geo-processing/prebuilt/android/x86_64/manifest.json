@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "geo-processing",
+  "platform": "android",
+  "key": "x86_64",
+  "binary": "libmizar_geo.so",
+  "rustVersion": "1.101.0",
+  "input": "63b89bcd13f0705dc8111e8321aa3dc610544988a4303dd1aab769795e32c3bc",
+  "size": 7456,
+  "sha256": "8903cf03d0a97d9dab822de161361710528b90c407a7654eeaca5af5cbed5625",
+  "gzipSha256": "ba503b0cefb4783275901001d2f4ecfa184d3208a9d9390cea2396030825a4b1"
+}

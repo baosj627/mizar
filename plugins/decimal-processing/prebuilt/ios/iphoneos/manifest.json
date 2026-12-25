@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "decimal-processing",
+  "platform": "ios",
+  "key": "iphoneos",
+  "binary": "libmizar_decimal.a",
+  "rustVersion": "1.101.0",
+  "input": "ca41e38cf68c27d7e42f4b9ad6e122331ce8fa98a0032344cfd4d70bb173da33",
+  "size": 5744,
+  "sha256": "273215feca6decd7883cb6a534b5f4aff154f0ee8409132ef4b2f8eae68f60f8",
+  "gzipSha256": "388ca0b16dee5d200629b2088383f856d4f006f6a80a74fc45d2208c6d0eefd5"
+}

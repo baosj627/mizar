@@ -1,0 +1,13 @@
+diff --git a/lib/less-node/image-size.js b/lib/less-node/image-size.js
+--- a/lib/less-node/image-size.js
++++ b/lib/less-node/image-size.js
+@@ -28,6 +28,6 @@
+-        var fileSync = fileManager.loadFileSync(filePath, currentDirectory, functionContext.context, environment);
++        var fileSync = fileManager.loadFileSync(filePath, currentDirectory, Object.assign({}, functionContext.context, { rawBuffer: true }), environment);
+         if (fileSync.error) {
+             throw fileSync.error;
+         }
+-        var sizeOf = require('image-size');
+-        return sizeOf(fileSync.filename);
++        var bytes = fileSync.contents instanceof Uint8Array ? fileSync.contents : require('node:fs').readFileSync(fileSync.filename);
++        return require('image-size').imageSize(bytes);

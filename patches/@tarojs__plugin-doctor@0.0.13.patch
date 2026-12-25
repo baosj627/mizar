@@ -1,0 +1,35 @@
+diff --git a/index.js b/index.js
+--- a/index.js
++++ b/index.js
+@@ -131,10 +131,23 @@
+         const appPath = process.cwd();
+-        const globPattern = glob.sync(path.join(appPath, '.eslintrc*'));
+-        const eslintCli = new eslint_1.ESLint({
+-            cwd: process.cwd(),
+-            useEslintrc: Boolean(globPattern.length),
+-            baseConfig: {
+-                extends: [`taro/${projectConfig.framework}`],
+-            },
+-        });
++        // ESLint 10 no longer accepts useEslintrc or a legacy baseConfig.
++        const files = patterns => glob.sync(patterns, { cwd: appPath, nodir: true, dot: true });
++        const flat = files('eslint.config.{js,mjs,cjs,ts,mts,cts}');
++        const options = { cwd: appPath };
++        if (!flat.length) {
++            const { FlatCompat } = require('@eslint/eslintrc');
++            const { fixupConfigRules, includeIgnoreFile } = require('@eslint/compat');
++            const { recommended, all } = require('@eslint/js').configs;
++            const compat = new FlatCompat({ baseDirectory: appPath, recommendedConfig: recommended, allConfig: all });
++            const legacy = ['.eslintrc.js', '.eslintrc.cjs', '.eslintrc.yaml', '.eslintrc.yml', '.eslintrc.json', '.eslintrc']
++                .find(name => files(name).length);
++            const presets = ['taro/' + projectConfig.framework];
++            if (legacy) presets.push(path.join(appPath, legacy));
++            options.overrideConfigFile = true;
++            options.overrideConfig = [
++                { files: ['**/*.{js,ts,jsx,tsx}'] },
++                ...fixupConfigRules(compat.extends(...presets)),
++            ];
++            if (files('.eslintignore').length) options.overrideConfig.push(includeIgnoreFile(path.join(appPath, '.eslintignore')));
++        }
++        const eslintCli = new eslint_1.ESLint(options);
+         const sourceFiles = path.join(process.cwd(), projectConfig.sourceRoot, '**/*.{js,ts,jsx,tsx}');

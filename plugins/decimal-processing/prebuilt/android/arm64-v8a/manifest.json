@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "decimal-processing",
+  "platform": "android",
+  "key": "arm64-v8a",
+  "binary": "libmizar_decimal.so",
+  "rustVersion": "1.101.0",
+  "input": "1e6ef1c7052c2f3e6ace9418913bd526abef7f5fb52cac46cdd45e8db2081d4d",
+  "size": 6640,
+  "sha256": "6f7b16d71c7e0600ee72e51a07b69ed8f8856f6fcfbf08fe0b8ad475077e4766",
+  "gzipSha256": "d81201b67666faed1da300f7fa7f9081bc4e8e7e6694185d4336f9b78e4953ff"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "runtime-policy",
+  "platform": "ios",
+  "key": "iphoneos",
+  "binary": "libmizar_policy.a",
+  "rustVersion": "1.101.0",
+  "input": "8834c5e10b12f87be35bc6a3cb9529b2cd478ad9eca7815fb40de8c1c63538d3",
+  "size": 12648,
+  "sha256": "dd1ca6261d18b7464154a7cbf374342782e8415e8256e1a648df0097bf560c73",
+  "gzipSha256": "cafff69dcdcc875db1ef00bb94591c9621937900fc2b6b6270c837cff587915c"
+}

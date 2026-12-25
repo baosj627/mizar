@@ -5,6 +5,7 @@
 import { util, url } from '@kit.ArkTS';
 import { BusinessError, systemDateTime } from '@kit.BasicServicesKit';
 import { rcp } from '@kit.RemoteCommunicationKit';
+import { MizarPolicy } from './MizarPolicy';
 
 interface RequestArgs {
   requestId: string; url: string; method: string; headers: Record<string, string>;
@@ -231,8 +232,14 @@ export class MizarRequest {
   private startRcp(session: RequestSession, timeout: number, preferHttp3: boolean): void {
     const attempt = session.attempt;
     // 仅限制首次 H3 偏好建连，避免黑洞耗尽整个请求期限；传输、重定向和回退共用原截止时间。
-    const probe = preferHttp3 && session.adaptive && session.deadline > 0 && timeout >= 2000;
-    const connectMs = probe ? Math.min(1500, Math.floor(timeout / 3)) : timeout;
+    // network::plan 高位只给出建连预算；不能授予重放权限或重置总期限。
+    const eligible = preferHttp3 && session.adaptive && session.deadline > 0;
+    const plan = eligible ? MizarPolicy.network(1, timeout) : -1;
+    const budget = plan >> 2;
+    const probeMs = plan >= 0 && budget <= 1500 && budget < timeout ? budget :
+      (eligible && timeout >= 2000 ? Math.min(1500, Math.floor(timeout / 3)) : 0);
+    const probe = probeMs > 0;
+    const connectMs = probe ? probeMs : timeout;
     let responseStarted = false;
     let connectTimedOut = false;
     try {

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "plugins": {
+    "image-processing": true,
+    "svga-processing": true,
+    "file-processing": true,
+    "runtime-policy": true,
+    "decimal-processing": true,
+    "geo-processing": true
+  }
+}

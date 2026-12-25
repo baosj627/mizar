@@ -169,15 +169,18 @@ export class MizarSvgaView extends UIBase {
     }catch(error){throw error as Error;}
   }
   private async load(args: SvgaCommand,receipt:number): Promise<void> {
-    const data = new util.Base64Helper().decodeSync(args.inflatedBase64 as string);
-    if (!data.length || data.length > MizarSvgaView.sceneBytes) throw new Error('SVGA protobuf exceeds its byte budget');
+    // Claim before the first await so simultaneous scenes cannot allocate
+    // unbounded base64 snapshots or decoded buffers while waiting for workers.
+    if (!this.leased) { if (MizarSvgaView.slots >= 4) throw new Error('SVGA entity budget exceeded'); MizarSvgaView.slots++; this.leased = true; }
     this.decoding = true;
     let candidate: MovieEntity | undefined = undefined;
     let sounds:MizarSvgaAudio|undefined=undefined;
     try {
+      const data = new util.Base64Helper().decodeSync(args.inflatedBase64 as string);
+      if (this.retired || this.generation !== args.generation || receipt !== this.commandReceipt) throw new Error('Late SVGA decode');
+      if (!data.length || data.length > MizarSvgaView.sceneBytes) throw new Error('SVGA protobuf exceeds its byte budget');
       this.controller.stopAnimation(true); const previous: MovieEntity | undefined = this.movie; this.movie = undefined;if(this.audio){this.pendingSounds.add(this.audio);this.audio=undefined;}if(this.matte){this.matte.detach();this.pendingMattes.add(this.matte);this.matte=undefined;}await this.releaseMovie(previous);
       if (this.retired || this.generation !== args.generation || receipt!==this.commandReceipt) throw new Error('SVGA load was replaced');
-      if (!this.leased) { if (MizarSvgaView.slots >= 4) throw new Error('SVGA entity budget exceeded'); MizarSvgaView.slots++; this.leased = true; }
       const native: NativeResponse = deserialize(data); candidate = JSON.parse(native.str) as MovieEntity; candidate.images = native.images;
       if (!candidate.params || candidate.params.viewBoxWidth < 1 || candidate.params.viewBoxWidth > 2048 || candidate.params.viewBoxHeight < 1 || candidate.params.viewBoxHeight > 2048 || candidate.params.frames < 1 || candidate.params.frames > 1200 || !Number.isInteger(candidate.params.fps) || candidate.params.fps<1 || candidate.params.fps>60 || candidate.sprites.length > 640 || candidate.sprites.length * candidate.params.frames > 100000 || candidate.audios?.length > 0 || Object.keys(candidate.images).length > 512) throw new Error('Invalid SVGA scene');
       let pixels: number = 0;

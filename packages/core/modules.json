@@ -17,8 +17,8 @@
   },
   "nativeTasks": {
     "label": "原生后台任务",
-    "methods": ["runNativeTask", "getNativeTaskStats"],
-    "capabilities": ["nativeTasks"]
+    "methods": ["runNativeTask", "getNativeTaskStats", "hashManagedFile", "transformManagedFile"],
+    "capabilities": ["nativeTasks", "fileProcessing"]
   },
   "lunar": {
     "label": "农历数据",

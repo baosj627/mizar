@@ -183,7 +183,9 @@ export function createTaroSystem(taro: TaroRuntime, getWindowInfo: (() => Window
     reserve,
     unreserve(token) { if (!ownedFiles.retains(token)) reservations.delete(token); },
     async register(file, token, check) {
-      const path = await ownedFiles.copy(file.path, file.size, token, check);
+      // 上传文件名取自路径，使用已校验的 Canvas 输出格式，不依赖临时路径后缀。
+      const suffix = file.mimeType === 'image/jpeg' ? 'jpg' : file.mimeType === 'image/png' ? 'png' : undefined;
+      const path = await ownedFiles.copy(file.path, file.size, token, check, suffix);
       try { check(); return ownedFiles.commit(path, () => registerFile({ ...file, path, id: `taro-image-${owner}-${++sequence}` } as ManagedImage)); }
       catch (error) { await ownedFiles.remove(path).catch(() => {}); throw error; }
     },

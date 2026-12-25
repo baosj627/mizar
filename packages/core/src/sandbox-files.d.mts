@@ -7,6 +7,7 @@ export function sandboxFailure(code: string, message: string): Error & {code: st
 export function sandboxFields(input: unknown, allowed: string[]): Record<string, any>;
 export function sandboxUtf8Size(value: string): number;
 export function sandboxUtf8Bytes(value: string): Uint8Array;
+export function writeValidatedUtf8(value: string, bytes: Uint8Array, offset: number): number;
 export function sandboxPath(value: unknown): string;
 export function sandboxNamespace(value: unknown): string;
 export function sandboxBase64Size(value: unknown): number;

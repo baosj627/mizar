@@ -27,7 +27,7 @@ async function provider<T>(work: () => Promise<T>): Promise<T> {
     throw new MizarError(['UNSUPPORTED', 'CANCELLED', 'TIMEOUT', 'RESOURCE_EXHAUSTED', 'PERMISSION_DENIED', 'INVALID_ARGUMENT'].includes(code ?? '') ? code as MizarErrorCode : 'SYSTEM_ERROR', 'The cryptographic provider did not complete');
   }
 }
-export function createCryptoAPI(adapter: MizarAdapter | undefined, native: NativeTaskAPI, assertActive: () => void,
+export function createCryptoAPI(adapter: MizarAdapter | undefined, native: Pick<NativeTaskAPI, 'runNativeTask'>, assertActive: () => void,
   run: <T>(operation: string, code: MizarErrorCode, work: () => T | Promise<T>) => Promise<T>,
   readCapabilities: () => AdapterCapabilities | undefined = () => adapter?.getCapabilities?.()): CryptoAPI & { getCapabilities(): { random: boolean; sha256: boolean; sha384: boolean; sha512: boolean; hmacSha256: boolean }; dispose(): void } {
   const tasks = createCryptoTaskAPI(adapter, run, assertActive);

@@ -1,0 +1,17 @@
+import policy from 'libmizar_policy.so';
+
+export class MizarPolicy {
+  static readonly available: boolean = true;
+  static network(flags: number, timeoutMs: number): number {
+    return policy.network(flags, timeoutMs);
+  }
+  static compare(left: string, right: string): number {
+    return policy.compare(left, right);
+  }
+  static segments(pairs: Int32Array, limit: number): number {
+    return policy.segments(pairs, limit);
+  }
+  static cache(rows: Float64Array, ttl: number, skew: number, maximum: number): number {
+    return policy.cache(rows, ttl, skew, maximum);
+  }
+}

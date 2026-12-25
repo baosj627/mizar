@@ -131,6 +131,11 @@ function imageProcessor(source, enabled) {
     source = exact(source, '        ComposeSpec composition;\n');
     source = exact(source, '        if (task.composition != null) return compose(task);\n');
     source = block(source, '        if ("cropImage".equals(action)) {');
+    // Crop/composition share a Rust helper typed with ComposeLayer. Metadata,
+    // scanning and clipboard normalization still need the original Canvas path.
+    source = block(source, '    private static boolean tryBlit(');
+    source = exact(source, '            if (!(task.rect != null && tryBlit(decoded, output, orientation, task.rect, null, task.format))\n                    && !tryResize(task, mime, orientation, decoded, output)) {',
+      '            if (!tryResize(task, mime, orientation, decoded, output)) {');
     source = exact(source, 'int maxWidth = integer(args, "maxWidth", 8192, 1, 8192), maxHeight = integer(args, "maxHeight", 8192, 1, 8192);', 'int maxWidth = 8192, maxHeight = 8192;');
     source = exact(source, '        int quality = integer(args, "quality", 80, 1, 100);', '        int quality = 100;');
     source = exact(source, '        String format = args.has("format") ? args.getString("format") : "jpeg";', '        String format = "png";');

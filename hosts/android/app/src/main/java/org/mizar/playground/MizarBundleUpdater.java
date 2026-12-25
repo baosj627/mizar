@@ -819,6 +819,8 @@ public final class MizarBundleUpdater {
 
   static int compareVersions(String left, String right) {
     if (!validHostVersion(left) || !validHostVersion(right)) throw new IllegalArgumentException("Invalid numeric host version");
+    int compared = MizarPolicy.compare(left, right);
+    if (compared >= -1 && compared <= 1) return compared;
     String[] a = left.split("\\.");
     String[] b = right.split("\\.");
     for (int index = 0; index < Math.max(a.length, b.length); index += 1) {

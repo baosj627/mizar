@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "decimal-processing",
+  "platform": "android",
+  "key": "armeabi-v7a",
+  "binary": "libmizar_decimal.so",
+  "rustVersion": "1.101.0",
+  "input": "ad40b12c0fb044c14b1493c06d3209ba47d6ccea1c2ba7fa2ad009cef7ffc4fe",
+  "size": 8592,
+  "sha256": "b9e97ae9fb8dd7faa6645db4e866b02f767c647c79eebd2a9a2e540c0d90bb7c",
+  "gzipSha256": "18391f1f6088e0bbbe8062a5dd4e1639f1d1a91fcb80e198fa2cd5f49b45a28f"
+}

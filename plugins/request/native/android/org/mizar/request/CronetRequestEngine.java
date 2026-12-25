@@ -27,6 +27,7 @@ import org.chromium.net.UploadDataProviders;
 import org.chromium.net.UrlRequest;
 import org.chromium.net.UrlResponseInfo;
 import org.json.JSONObject;
+import org.mizar.playground.MizarPolicy;
 
 /** Shared by App and Explorer; all business requests use the real embedded Cronet SDK. */
 public final class CronetRequestEngine implements AutoCloseable {
@@ -43,8 +44,18 @@ public final class CronetRequestEngine implements AutoCloseable {
         requests = new RequestCoordinator((options, listener) -> start(application, options, listener, cookies));
     }
     static Pool poolFor(RequestCoordinator.Options options) {
-        if (options.conservativeTransport) return Pool.TCP_READ;
+        // 先在宿主确认重放权限。订单、支付、历史写 GET 都不会进入可重试的只读池。
         if (!options.isPlainHttpsRead()) return Pool.REGULAR;
+        // network::plan 低两位为池类型；Cronet 的握手期限仍按池配置。
+        int plan = MizarPolicy.network(options.conservativeTransport ? 3 : 1, (int) options.timeout);
+        if (plan >= 0) {
+            switch (plan & 3) {
+                case 1: return Pool.LONG_READ;
+                case 2: return Pool.SHORT_READ;
+                case 3: return Pool.TCP_READ;
+            }
+        }
+        if (options.conservativeTransport) return Pool.TCP_READ;
         return options.isShortRead() ? Pool.SHORT_READ : Pool.LONG_READ;
     }
 

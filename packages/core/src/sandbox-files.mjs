@@ -17,6 +17,7 @@ export const SANDBOX_TOTAL_BYTES = 32 * 1024 * 1024;
 export const SANDBOX_COUNT = 128;
 export const sandboxOperations = ['writeFile', 'appendFile', 'readFile', 'getFileInfo', 'listFiles', 'removeFile','createDirectory','listDirectory','removeDirectory','fileExists','copyFile','renameFile'];
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const BASE64_ASCII = Array.from(BASE64, c => c.charCodeAt(0));
 export const sandboxFailure = (code, message) => Object.assign(new Error(message), { code });
 const invalid = message => { throw sandboxFailure('INVALID_ARGUMENT', message); };
 export function sandboxFields(input, allowed) {
@@ -72,8 +73,14 @@ function boundedBase64Size(value, limit, exceeded) {
 }
 export function sandboxUtf8Bytes(value) {
   if (typeof value !== 'string') invalid('File data must be a string');
-  if (value.length > SANDBOX_FILE_BYTES || sandboxUtf8Size(value) > SANDBOX_FILE_BYTES) throw sandboxFailure('RESOURCE_EXHAUSTED', 'Sandbox file exceeds 2 MiB');
-  const bytes = new Uint8Array(sandboxUtf8Size(value)); let offset = 0;
+  const size = value.length > SANDBOX_FILE_BYTES ? value.length : sandboxUtf8Size(value);
+  if (size > SANDBOX_FILE_BYTES) throw sandboxFailure('RESOURCE_EXHAUSTED', 'Sandbox file exceeds 2 MiB');
+  const bytes = new Uint8Array(size);
+  writeValidatedUtf8(value, bytes, 0);
+  return bytes;
+}
+/** Internal: the caller must validate UTF-16 and reserve sandboxUtf8Size(value) bytes first. */
+export function writeValidatedUtf8(value, bytes, offset) {
   for (let i = 0; i < value.length; i++) {
     let code = value.charCodeAt(i);
     if (code >= 0xd800 && code <= 0xdbff) code = 0x10000 + ((code - 0xd800) << 10) + value.charCodeAt(++i) - 0xdc00;
@@ -82,7 +89,7 @@ export function sandboxUtf8Bytes(value) {
     else if (code < 0x10000) { bytes[offset++] = 0xe0 | code >>> 12; bytes[offset++] = 0x80 | code >>> 6 & 63; bytes[offset++] = 0x80 | code & 63; }
     else { bytes[offset++] = 0xf0 | code >>> 18; bytes[offset++] = 0x80 | code >>> 12 & 63; bytes[offset++] = 0x80 | code >>> 6 & 63; bytes[offset++] = 0x80 | code & 63; }
   }
-  return bytes;
+  return offset;
 }
 export function sandboxEncodeUtf8(value) {
   return sandboxEncodeBytes(sandboxUtf8Bytes(value).buffer);
@@ -94,14 +101,23 @@ export function sandboxEncodeBytes(buffer) {
   catch { invalid('Expected an ArrayBuffer'); }
   if (size > SANDBOX_FILE_BYTES) throw sandboxFailure('RESOURCE_EXHAUSTED', 'Binary data exceeds 2 MiB');
   try { bytes = new Uint8Array(buffer); } catch { invalid('Detached ArrayBuffer'); }
+  // Avoid one temporary string per three bytes for large binary jobs. Keep
+  // the argument list bounded even on embedded JS engines with small stacks.
+  const chunk = new Uint8Array(Math.min(1024, Math.ceil(size / 3) * 4));
+  let pos = 0;
   let result = '';
   for (let index = 0; index < bytes.length; index += 3) {
     const bits = (bytes[index] << 16) | ((bytes[index + 1] || 0) << 8) | (bytes[index + 2] || 0);
-    result += BASE64[(bits >>> 18) & 63] + BASE64[(bits >>> 12) & 63] +
-      (index + 1 < bytes.length ? BASE64[(bits >>> 6) & 63] : '=') +
-      (index + 2 < bytes.length ? BASE64[bits & 63] : '=');
+    chunk[pos++] = BASE64_ASCII[bits >>> 18];
+    chunk[pos++] = BASE64_ASCII[(bits >>> 12) & 63];
+    chunk[pos++] = index + 1 < size ? BASE64_ASCII[(bits >>> 6) & 63] : 61;
+    chunk[pos++] = index + 2 < size ? BASE64_ASCII[bits & 63] : 61;
+    if (pos === chunk.length) {
+      result += String.fromCharCode.apply(null, chunk);
+      pos = 0;
+    }
   }
-  return result;
+  return pos ? result + String.fromCharCode.apply(null, chunk.subarray(0, pos)) : result;
 }
 export function sandboxDecodeBytes(binary) {
   const bytes = new Uint8Array(sandboxBase64Size(binary)); let offset = 0;

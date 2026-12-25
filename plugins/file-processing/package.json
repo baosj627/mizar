@@ -1,0 +1,6 @@
+{
+  "name": "@mizar/plugin-file-processing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Streaming managed file checksums for native Mizar apps"
+}

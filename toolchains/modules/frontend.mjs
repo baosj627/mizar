@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { readModulePlan } from './config.mjs';
 /** Build aliases remove private feature runtimes while retaining the stable mz contract. */
 export function frontendModuleConfiguration(root, options = {}) {
-  const plan = readModulePlan(root, options.configurationFile);
+  const plan = readModulePlan(root, options.configurationFile, options.target);
   const disabled = resolve(root, 'toolchains/modules/disabled-adapters.mjs');
   const aliases = {};
   const exclude = files => { for (const file of files) aliases[resolve(root, 'packages/adapters/src', file) + '$'] = disabled; };
@@ -13,6 +13,7 @@ export function frontendModuleConfiguration(root, options = {}) {
   if (!plan.enabled.imageProcessing) exclude(['lynx-image-pixels.ts']);
   if (!plan.enabled.database && !plan.enabled.nativeTasks) exclude(['lynx-native-tasks.ts']);
   if (!plan.enabled.scan) exclude(['taro-qr-decoder.ts']);
+  if (!plan.enabled.faceDetection) exclude(['taro-face.ts']);
   return { plan, aliases: {
     ...aliases,
     ...(!plan.enabled.lunar ? { [resolve(root, 'packages/core/src/calendar-data.ts') + '$']: resolve(root, 'toolchains/modules/disabled-lunar.ts') } : {}),

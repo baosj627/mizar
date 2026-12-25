@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "geo-processing",
+  "platform": "android",
+  "key": "armeabi-v7a",
+  "binary": "libmizar_geo.so",
+  "rustVersion": "1.101.0",
+  "input": "721919e508376ad277888c8d36420cbb64fd29a6c5396c821c3bc916f5c05cef",
+  "size": 5248,
+  "sha256": "007a1b3abae7e8d64c06dd4787cb3d2d359aecff950c5301aa90df79233a50a0",
+  "gzipSha256": "f3496543048db31e46c9142224e2a76f8e7f58a6fe8d3407c2214e19fe2253ec"
+}

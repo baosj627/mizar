@@ -91,7 +91,18 @@ export function createWebTransferRuntime(browser, resources, options = {}) {
           formSize += (key.length + value.length) * 3; if (formSize > 65536) throw error('INVALID_ARGUMENT', 'Multipart fields exceed 64KiB');
           form.append(key, value);
         }
-        for(let index=0;index<parts.length;index++){const file=leases[index].file;const fallback = videoBudget === undefined ? 'file' : ({ 'video/mp4': 'capture.mp4', 'video/webm': 'capture.webm', 'video/quicktime': 'capture.mov' }[file.type.toLowerCase().split(';')[0]] ?? 'video');const fileName=(file.name || fallback).replace(/[\r\n\0"/\\]/g,'_').slice(0,128)||'file';form.append(parts[index].name,file,fileName);}
+        for (const [index, part] of parts.entries()) {
+          const file = leases[index].file;
+          // Canvas 裁剪和合成返回无名 Blob。只补表单文件名，不改文件内容和分片类型。
+          const type = file.type.toLowerCase().split(';')[0].trim();
+          let fileName = file.name;
+          if (!fileName && videoBudget !== undefined) {
+            fileName = { 'video/mp4': 'capture.mp4', 'video/webm': 'capture.webm', 'video/quicktime': 'capture.mov' }[type] ?? 'video';
+          }
+          if (!fileName && type === 'image/jpeg') fileName = 'image.jpg';
+          if (!fileName && type === 'image/png') fileName = 'image.png';
+          form.append(part.name, file, (fileName || 'file').replace(/[\r\n\0"/\\]/g, '_').slice(0, 128));
+        }
         const xhr = new browser.XMLHttpRequest(); transportCancel = () => xhr.abort();
         xhr.upload.onprogress = event => progress(event.loaded, event.lengthComputable ? event.total : null);
         xhr.onprogress = event => { if (event.loaded > RESPONSE_BYTES) fail(error('RESOURCE_EXHAUSTED', 'Upload response exceeds 4MiB')); };

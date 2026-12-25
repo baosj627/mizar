@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "svga-processing",
+  "platform": "ios",
+  "key": "iphonesimulator",
+  "binary": "libmizar_svga.a",
+  "rustVersion": "1.101.0",
+  "input": "a99214ecfadc9044cedbf75aa5034e662fb6d2e61ee827cb4c6ed452788012d7",
+  "size": 16088,
+  "sha256": "67a7e3b7233aab8a9a14a257e6e3d8dece02333bee4bc0962b76bee0b2139652",
+  "gzipSha256": "eb24f42fccd74cacf7362383ece277d454e683ab519bab977714cd02b7509b5c"
+}

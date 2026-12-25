@@ -2,6 +2,7 @@
 // Copyright 2026 Mizar. All rights reserved.
 
 #import "MizarBundleUpdater.h"
+#import "MizarPolicy.h"
 #import "MizarHostConfig.h"
 #import "MizarBundleHTTP.h"
 
@@ -54,15 +55,31 @@ static NSString *MizarSha256OfData(NSData *data) {
 // 偏移基于完整二进制模板，不是 UTF-8 文本。索引是可选提示，不作为信任依据。
 static NSUInteger MizarInlineBytes(id entries, NSUInteger limit) {
   if (![entries isKindOfClass:NSArray.class] || ![entries count] || [entries count] > 128) return 0;
+#if MIZAR_RUST_POLICY
+  int32_t ranges[256]; size_t words = 0;
+  if (limit > INT32_MAX) return 0;
+#else
   NSUInteger end = 0, sum = 0;
+#endif
   for (NSDictionary *entry in entries) {
     if (![entry isKindOfClass:NSDictionary.class] || !MizarIsSha256(entry[@"sha256"])) return 0;
     long long offset = MizarUnsignedInteger(entry[@"offset"]), size = MizarUnsignedInteger(entry[@"size"]);
-    if (offset < (long long)end || size < 16384 || offset + size > (long long)limit) return 0;
+#if MIZAR_RUST_POLICY
+    if (offset < 0 || size < 0 || offset > INT32_MAX || size > INT32_MAX) return 0;
+    ranges[words++] = (int32_t)offset;
+    ranges[words++] = (int32_t)size;
+#else
+    if (offset < (long long)end || size < 16384 || offset > (long long)limit - size) return 0;
     end = (NSUInteger)(offset + size);
     sum += (NSUInteger)size;
+#endif
   }
+#if MIZAR_RUST_POLICY
+  int32_t sum = mizar_policy_segments(ranges, words, (int32_t)limit);
+  return sum > 0 ? (NSUInteger)sum : 0;
+#else
   return sum;
+#endif
 }
 
 static BOOL MizarValidInlineDelta(id delta, NSString *sha, NSUInteger size) {
@@ -96,6 +113,11 @@ static NSString *MizarVersionSegment(NSArray<NSString *> *parts, NSUInteger inde
 }
 
 static NSInteger MizarCompareVersions(NSString *left, NSString *right) {
+#if MIZAR_RUST_POLICY
+  int32_t order = mizar_policy_compare(left.UTF8String, [left lengthOfBytesUsingEncoding:NSUTF8StringEncoding],
+                                       right.UTF8String, [right lengthOfBytesUsingEncoding:NSUTF8StringEncoding]);
+  if (order >= -1 && order <= 1) return order;
+#endif
   NSArray<NSString *> *a = [left componentsSeparatedByString:@"."];
   NSArray<NSString *> *b = [right componentsSeparatedByString:@"."];
   NSUInteger count = MAX(a.count, b.count);

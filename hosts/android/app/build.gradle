@@ -59,6 +59,46 @@ gradle.taskGraph.whenReady { mizarModulePrepare(true) }
 apply from: rootProject.file('runtime-engine.gradle')
 apply from: rootProject.file('native-upstream.gradle')
 
+// Keep Rust optional even for direct Gradle/Android Studio builds. Never add the
+// shared cache as a source root: it may contain old or unselected ABI outputs.
+def mizarNode = providers.gradleProperty('mizarNodeExecutable').getOrElse(System.getenv('MIZAR_NODE_EXECUTABLE') ?: 'node')
+def rustPlan = providers.exec {
+    workingDir mizarFrameworkRoot
+    executable mizarNode
+    args 'scripts/rust-plugins.mjs', 'plan', 'android'
+}.standardOutput.asText.get().trim()
+def rustPlugins = new groovy.json.JsonSlurper().parseText(rustPlan).findAll { it.rust }
+if (!rustPlugins.isEmpty()) {
+    def selected = rustPlugins.collectMany { plugin ->
+        mizarPackagedAbis.collect { it + '/' + plugin.library }
+    }
+    def cache = new File(mizarFrameworkRoot, '.cache/mizar-rust/android/jniLibs')
+    def staged = layout.buildDirectory.dir('generated/mizar-rust/jniLibs')
+    def compileRust = tasks.register('buildMizarRust', Exec) {
+        workingDir mizarFrameworkRoot
+        executable mizarNode
+        args 'scripts/rust-plugins.mjs', 'build', 'android', '--abi', mizarPackagedAbis.join(',')
+    }
+    def stageRust = tasks.register('stageMizarRust', Sync) {
+        dependsOn compileRust
+        from cache
+        include selected
+        into staged
+        includeEmptyDirs = false
+    }
+    tasks.named('preBuild').configure { dependsOn stageRust }
+    rustPlugins.each { plugin ->
+        plugin.exclude.each { relative ->
+            def impl = new File(mizarFrameworkRoot, relative).canonicalFile
+            if (!impl.isFile()) throw new GradleException("Missing native implementation: " + relative)
+            if (!mizarExcludedJava.add(impl)) throw new GradleException("Conflicting module source projection: " + relative)
+        }
+        android.sourceSets.main.java.srcDir new File(mizarFrameworkRoot, 'plugins/' + plugin.id + '/native/android')
+        android.packaging.jniLibs.keepDebugSymbols.add('**/' + plugin.library)
+    }
+    android.sourceSets.main.jniLibs.srcDir staged
+}
+
 def devUrl = providers.gradleProperty('mizarDevUrl').getOrElse('')
 def quotedDevUrl = groovy.json.JsonOutput.toJson(devUrl)
 

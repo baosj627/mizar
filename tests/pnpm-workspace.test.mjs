@@ -10,8 +10,9 @@ const vuePins = Object.fromEntries([
   'compiler-core', 'compiler-dom', 'compiler-sfc', 'runtime-core',
   'runtime-dom', 'reactivity', 'shared'
 ].map(name => [`@vue/${name}`, '3.5.48']));
-const babelPins = { '@babel/helpers': '7.29.7', '@babel/runtime': '7.29.7', '@babel/runtime-corejs3': '7.29.7' };
+const babelPins = { '@babel/helpers': '7.29.20', '@babel/runtime': '7.29.20', '@babel/runtime-corejs3': '7.29.20' };
 const buildPolicy = {
+  'appium-ios-tuntap@3.1.3': false,
   '@swc/core@1.3.96 || 1.16.32': true,
   'esbuild@0.21.5 || 0.28.2': true,
   '@parcel/watcher': false,
@@ -98,14 +99,26 @@ function parseWorkspace(text) {
 function assertPolicy(config, manifest = rootPackage) {
   assert.deepEqual(Object.keys(config).sort(), [
     'packages', 'linkWorkspacePackages', 'hoistWorkspacePackages', 'publicHoistPattern',
-    'overrides', 'patchedDependencies', 'strictDepBuilds', 'strictPeerDependencies', 'allowBuilds'
+    'overrides', 'packageExtensions', 'patchedDependencies', 'strictDepBuilds', 'strictPeerDependencies', 'allowBuilds'
   ].sort(), 'no unreviewed script, peer, or hoisting escape hatches');
   assert.deepEqual(config.packages, ['packages/*', 'plugins/*']);
   assert.deepEqual(manifest.workspaces, config.packages);
   assert.equal(config.linkWorkspacePackages, true);
   assert.equal(config.hoistWorkspacePackages, true);
   assert.deepEqual(config.publicHoistPattern, ['@mizar/*']);
+  assert.deepEqual(config.packageExtensions, {
+    '@tarojs/plugin-doctor@0.0.13': { dependencies: { '@eslint/eslintrc': '3.3.7', '@eslint/js': '10.0.1', '@eslint/compat': '2.1.1' } },
+    '@tarojs/helper@4.3.3': { dependencies: { pirates: '4.0.7', 'source-map-support': '0.5.21' } }
+  });
   assert.deepEqual(config.patchedDependencies, {
+    '@rsbuild/core@1.7.5': 'patches/@rsbuild__core-CVE-2026-10144.patch',
+    '@rsbuild/core@1.7.6': 'patches/@rsbuild__core-CVE-2026-10144.patch',
+    '@tarojs/plugin-doctor@0.0.13': 'patches/@tarojs__plugin-doctor@0.0.13.patch',
+    'scss-bundle@3.1.2': 'patches/scss-bundle@3.1.2.patch',
+    'less@3.13.1': 'patches/less@3.13.1.patch',
+    'miniprogram-compiler@0.2.3': 'patches/miniprogram-compiler@0.2.3.patch',
+    '@tarojs/helper@4.3.3': 'patches/@tarojs__helper@4.3.3.patch',
+    '@best-shot/webpack-chain@8.1.15': 'patches/@best-shot__webpack-chain@8.1.15.patch',
     'download@7.1.0': 'patches/download@7.1.0.patch',
     'download-git-repo@3.0.2': 'patches/download-git-repo@3.0.2.patch',
     'latest-version@5.1.0': 'patches/latest-version@5.1.0.patch',
@@ -151,7 +164,16 @@ function assertPolicy(config, manifest = rootPackage) {
     'postcss-selector-parser@6': '6.1.6',
     'postcss-selector-parser@7': '7.2.1',
     'miniprogram-simulate>postcss': '8.5.35',
-    'jsdom@24>parse5': '8.1.1',
+    '@tarojs/plugin-doctor@0.0.13>eslint': '10.17.0',
+    '@tarojs/webpack5-runner@4.3.3>jsdom': '29.1.1',
+    'scss-bundle@3.1.2>@types/glob': '-',
+    'scss-bundle@3.1.2>@types/sass': '-',
+    'scss-bundle@3.1.2>globs': 'npm:glob@14.0.6',
+    'miniprogram-compiler@0.2.3>glob': '14.0.6',
+    'less@3.13.1>image-size': '2.4.0',
+    '@tarojs/webpack5-runner@4.3.3>webpack-chain': 'npm:@best-shot/webpack-chain@8.1.15',
+    '@tarojs/taro@4.3.3>webpack-chain': '8.1.15',
+    '@tarojs/helper@4.3.3>@swc/register': '-',
     '@tarojs/helper>esbuild': '0.28.2',
     '@tarojs/webpack5-runner>esbuild': '0.28.2',
     '@tarojs/webpack5-runner@4.3.3>webpack': '5.114.3',
@@ -184,10 +206,10 @@ function assertPolicy(config, manifest = rootPackage) {
 
 const config = parseWorkspace(workspaceText);
 
-test('pnpm configuration is version-pinned and retains the existing Node range', () => {
+test('pnpm configuration is version-pinned and enforces the supported Node releases', () => {
   assert.equal(rootPackage.packageManager, 'pnpm@11.21.0');
   assert.equal(rootPackage.engines.pnpm, '>=11.21 <12');
-  assert.equal(rootPackage.engines.node, '>=22.18 <25');
+  assert.equal(rootPackage.engines.node, '^22.22.3 || ^24.15.0');
   assert.equal(rootPackage.private, true);
 });
 
@@ -202,7 +224,7 @@ test('original renderer and compiler pins cannot silently drift during package-m
     vue: '3.5.48', 'vue-lynx': '0.5.1'
   };
   const development = {
-    '@babel/core': '7.29.7', '@lynx-js/rspeedy': '0.14.5', '@rsbuild/core': '1.7.6',
+    '@babel/core': '7.29.21', '@lynx-js/rspeedy': '0.14.5', '@rsbuild/core': '1.7.6',
     '@rsbuild/plugin-sass': '1.5.3', '@rsbuild/plugin-vue': '1.2.9', '@rspack/core': '1.7.12',
     '@swc/core': '1.16.32', '@tarojs/cli': '4.3.3', '@tarojs/plugin-framework-vue3': '4.3.3', '@tarojs/plugin-platform-weapp': '4.3.3',
     '@tarojs/webpack5-runner': '4.3.3', '@types/node': '22.20.8', '@vue/babel-plugin-jsx': '1.5.0',
@@ -246,15 +268,15 @@ test('the eight base private manifests have exact in-repository dependency ident
 test('the real root type-only template import has a direct pinned provider rather than stale npm hoisting', async () => {
   const source = await readFile(new URL('../toolchains/lynx/native-touch-config.ts', import.meta.url), 'utf8');
   assert.match(source, /import type \{ TemplateHooks \} from '@lynx-js\/template-webpack-plugin';/);
-  assert.equal(rootPackage.devDependencies['@lynx-js/template-webpack-plugin'], '0.11.2');
+  assert.equal(rootPackage.devDependencies['@lynx-js/template-webpack-plugin'], '0.17.0');
   assert.match(source, /api\.useExposed<ExposedTemplatePlugin>/);
   assert.doesNotMatch(source, /import (?!type\b)[^\n]*from ['"]@lynx-js\/template-webpack-plugin/);
 });
 
 test('root tooling and copied SDK assets have explicit pins matching the actual adapter owner', async () => {
   const directTools = {
-    '@lynx-js/template-webpack-plugin': '0.11.2', '@lynx-js/tasm': '0.0.39',
-    esbuild: '0.28.2', cssnano: '7.1.9', 'vue-loader': '17.4.2', terser: '5.51.4',
+    '@lynx-js/template-webpack-plugin': '0.17.0', '@lynx-js/tasm': '0.0.58',
+    esbuild: '0.28.2', cssnano: '10.2.0', 'vue-loader': '17.4.2', terser: '5.51.4',
     '@vue/runtime-core': '3.5.48', acorn: '8.19.2', pngjs: '7.0.0',
     '@lynx-js/web-elements': '0.12.22', '@tarojs/helper': '4.3.3',
     saxes: '6.0.0', xmlchars: '2.2.0', ws: '8.23.4'
@@ -263,7 +285,7 @@ test('root tooling and copied SDK assets have explicit pins matching the actual 
   const adapter = JSON.parse(await readFile(new URL('../packages/adapters/package.json', import.meta.url), 'utf8'));
   const bundler = await readFile(new URL('../lynx.config.ts', import.meta.url), 'utf8');
   const copied = {
-    '@mediapipe/tasks-vision': '0.10.32', '@noble/ciphers': '2.5.0', jsqr: '1.4.0',
+    '@mediapipe/tasks-vision': '0.10.35', '@noble/ciphers': '2.5.0', jsqr: '1.4.0',
     leaflet: '1.9.4', pako: '3.0.3', svga: '2.1.1'
   };
   for (const [name, version] of Object.entries(copied)) {

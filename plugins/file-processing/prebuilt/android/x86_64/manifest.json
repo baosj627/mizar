@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "file-processing",
+  "platform": "android",
+  "key": "x86_64",
+  "binary": "libmizar_file.so",
+  "rustVersion": "1.101.0",
+  "input": "cd50cc46060ed423c9be06ba49f61030af625f97fc60972cc06d4f0322566abf",
+  "size": 14616,
+  "sha256": "52664d7ce6bce0de570615ca1514d67db18153fc0a5c37b620d8f1b140bf5bb8",
+  "gzipSha256": "4ce811fc4e82a1a34766fe38d974e738ae9a68932c8ac0c5f47a2f3d8c6b124a"
+}

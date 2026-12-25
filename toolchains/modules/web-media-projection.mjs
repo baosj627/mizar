@@ -204,6 +204,10 @@ function projectImageTask(source) {
   return apply(source, [{ start: owned.body.start + 1, end: owned.body.start + 1, text: `\nif(['composeImage','compressImage','cropImage'].includes(operation))return Promise.reject(imageFailure('UNSUPPORTED','Image rendering is not included in this build'));\n` }]);
 }
 function projectSystem(source, flags) {
+  if (!flags.svga) {
+    source = objectWithout(source, declaredObject(source, 'supported'), [], { svgaCommand: 'false', svgaPlayback: 'false' });
+    source = objectWithout(source, declaredObject(source, 'methods'), ['svgaCommand']);
+  }
   if (!flags.scan) {
     source = objectWithout(source, declaredObject(source, 'supported'), [], { scanCode: 'false' });
     const capture = one(source, node => node.type === 'CallExpression' && name(node.callee) === 'createWebCaptureRuntime', 'system capture hooks');
@@ -217,9 +221,32 @@ function projectSystem(source, flags) {
   }
   return source;
 }
+// 地图展示和外部导航不是同一项能力。复用原导航的校验、取消和前台限制。
+function navigationOnly(source) {
+  const operation = id => cut(source, one(source, node =>
+    node.type === 'FunctionDeclaration' && name(node.id) === id, id));
+  const supported = one(source, node => node.type === 'VariableDeclarator'
+    && name(node.id) === 'navigationSupported', 'navigationSupported');
+  return `import { sandboxFields, sandboxFailure } from './sandbox-files.mjs';
+import { mapNavigationURL, snapshotMapNavigationWire } from './map-navigation-url.mjs';
+export function createWebMapRuntime(browser) {
+  const doc = browser?.document, ${cut(source, supported)};
+  let disposed = false;
+  const active = () => { if (disposed) throw sandboxFailure('CANCELLED', 'Map owner disposed'); };
+  ${operation('navigateToLocation')}
+  ${operation('cancelMapNavigation')}
+  const reject = ${unavailable};
+  return { supported: false, navigationSupported,
+    subscribe() { active(); throw sandboxFailure('UNSUPPORTED', 'Map is disabled'); },
+    methods: { navigateToLocation, cancelMapNavigation, cancelMap: reject, closeMapContext: reject },
+    dispose() { disposed = true; }
+  };
+}`;
+}
+
 function flagsFor(enabled) {
   const flags = {};
-  for (const name of ['camera', 'scan', 'imageProcessing']) {
+  for (const name of ['camera', 'scan', 'imageProcessing', 'faceDetection', 'svga', 'map']) {
     if (enabled?.[name] !== undefined && typeof enabled[name] !== 'boolean') throw new Error('Mizar Web projection requires resolved boolean flags');
     flags[name] = enabled?.[name] !== false;
   }
@@ -229,11 +256,27 @@ export function shouldCopyWebMediaSource(destination, enabled) {
   const flags = flagsFor(enabled);
   return !(!flags.camera && destination === 'web-video.mjs'
     || !flags.scan && destination === 'image-scan.mjs'
+    || !flags.map && destination === 'map-validation.mjs'
+    || !flags.svga && ['svga-render-limits.mjs', 'svga-matte.mjs', 'svga-audio-timeline.mjs'].includes(destination)
     || !flags.imageProcessing && ['image-composition-canvas.mjs', 'image-composition.mjs', 'composition-stroke-style.mjs'].includes(destination));
 }
 export function projectWebMediaSource(destination, content, enabled) {
   const flags = flagsFor(enabled);
-  if (!leaves.has(destination) || flags.camera && flags.scan && flags.imageProcessing) return content;
+  // web-system 的静态导入必须仍可解析，但未开启的能力不注册元素、不引入实现。
+  let stub;
+  if (!flags.faceDetection && destination === 'web-face.mjs') stub = `
+    const reject = ${unavailable};
+    export function createWebFaceRuntime() {
+      return { supported: { detectFaces: false, cancelFaceDetection: false },
+        methods: { detectFaces: reject, cancelFaceDetection: reject }, dispose() {} };
+    }`;
+  if (!flags.svga && destination === 'web-svga.mjs') stub = 'export function installWebSvgaElement() {}';
+  if (!flags.map && destination === 'web-map.mjs') stub = navigationOnly(content.toString());
+  if (stub) {
+    parse(stub);
+    return Buffer.isBuffer(content) ? Buffer.from(stub) : stub;
+  }
+  if (!leaves.has(destination) || flags.camera && flags.scan && flags.imageProcessing && flags.svga) return content;
   const bytes = Buffer.isBuffer(content); let source = bytes ? content.toString('utf8') : String(content);
   if (destination === 'web-capture.mjs') source = projectCapture(source, flags);
   else if (destination === 'web-image.mjs') source = projectImage(source, flags);

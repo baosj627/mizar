@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import satisfies from 'semver/functions/satisfies.js';
+import manifest from '../package.json' with { type: 'json' };
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveToolPaths, toolEnvironment, toolsLocalFile, androidJavaEnvironment } from './tool-paths.mjs';
@@ -48,8 +50,8 @@ export async function inspectEnvironment({ projectRoot = root, selected = target
   const checks = [];
   const platformPath = platform === 'win32' ? path.win32 : path.posix;
   const add = (target, name, ok, detail, location) => checks.push({ target, name, ok, detail, ...(location ? { path: location } : {}) });
-  const major = Number(process.versions.node.split('.')[0]), minor = Number(process.versions.node.split('.')[1]);
-  add('common', 'Node.js', (major > 22 || major === 22 && minor >= 18) && major < 25, `${process.version} · 要求 >=22.18 <25`, process.execPath);
+  const nodeRange = manifest.engines.node;
+  add('common', 'Node.js', satisfies(process.versions.node, nodeRange), `${process.version} · 要求 ${nodeRange}`, process.execPath);
   // This check reads the package manager reported by the current command, or a bounded version query.
   const agent = environment.npm_config_user_agent?.match(/(?:^|\s)pnpm\/(\d+\.\d+\.\d+)/)?.[1];
   const pnpmVersion = agent || (await runVersion(platform === 'win32' ? 'pnpm.cmd' : 'pnpm', ['--version'], env))?.match(/\d+\.\d+\.\d+/)?.[0];

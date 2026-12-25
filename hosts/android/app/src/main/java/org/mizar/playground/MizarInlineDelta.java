@@ -50,15 +50,20 @@ final class MizarInlineDelta {
     List<Segment> entries = new ArrayList<>();
     if (table == null) return entries;
     if (table.length() > 128 || limit > MAX_BYTES) throw new IOException("Inline index too large");
+    int[] ranges = MizarPolicy.available() && table.length() > 0 ? new int[table.length() * 2] : null;
     int end = 0;
     for (int i = 0; i < table.length(); i++) {
       JSONObject row = table.optJSONObject(i);
       if (row == null) throw new IOException("Missing inline entry");
       Segment s = new Segment(row);
-      if (s.size < 16384 || s.offset < end || s.offset + s.size > limit) throw new IOException("Invalid inline range");
+      if (ranges != null) {
+        ranges[2*i] = s.offset;
+        ranges[2*i+1] = s.size;
+      } else if (s.size < 16384 || s.offset < end || s.offset + s.size > limit) throw new IOException("Invalid inline range");
       entries.add(s);
       end = s.offset + s.size;
     }
+    if (ranges != null && MizarPolicy.segments(ranges, (int) limit) < 0) throw new IOException("Invalid inline range");
     return entries;
   }
 

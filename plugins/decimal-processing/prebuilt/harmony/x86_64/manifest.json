@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "decimal-processing",
+  "platform": "harmony",
+  "key": "x86_64",
+  "binary": "libmizar_decimal.a",
+  "rustVersion": "1.101.0",
+  "input": "27d427e703b4769822cab3f609631d3af07673be3a7fe7c684081bde08ffaa05",
+  "size": 5081678,
+  "sha256": "a0c541f9f380917dc371d587c9babc80a1b01f6196d5008971ab0774d4ca68e1",
+  "gzipSha256": "bf73e5f74ec4231dca80780bf72426eedf90fbb9fa4764fad68f073860f1cc43"
+}

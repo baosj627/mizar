@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "geo-processing",
+  "platform": "harmony",
+  "key": "arm64-v8a",
+  "binary": "libmizar_geo.a",
+  "rustVersion": "1.101.0",
+  "input": "b898f81fbcd61bde28d558787d8b5fd56b862cbdd6469fd47b9f5966680bb89c",
+  "size": 4928852,
+  "sha256": "320bcd9e62585c4a51457fc6dfa0ae70f676c2048f4a2204b328b1408976b364",
+  "gzipSha256": "2e4bdc22444391e6ee9dd5c22499602aabddd696951508c67f52c34697f759ee"
+}

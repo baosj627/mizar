@@ -1,0 +1,57 @@
+#include "mizar_policy.h"
+#include "napi/native_api.h"
+
+namespace {
+napi_value Number(napi_env env, int result) {
+    napi_value value = nullptr;
+    napi_create_int32(env, result, &value);
+    return value;
+}
+template<size_t N>
+bool Args(napi_env env, napi_callback_info info, napi_value (&args)[N]) {
+    size_t n = N;
+    return napi_get_cb_info(env, info, &n, args, nullptr, nullptr) == napi_ok && n == N;
+}
+napi_value Network(napi_env env, napi_callback_info info) {
+    napi_value args[2]; int32_t flags, timeout;
+    if (!Args(env,info,args) || napi_get_value_int32(env,args[0],&flags) != napi_ok ||
+        napi_get_value_int32(env,args[1],&timeout) != napi_ok) return Number(env,-1);
+    return Number(env, mizar_policy_network(flags,timeout));
+}
+napi_value Compare(napi_env env, napi_callback_info info) {
+    napi_value args[2]; size_t n, m; char a[66], b[66];
+    if (!Args(env,info,args) || napi_get_value_string_utf8(env,args[0],a,sizeof(a),&n) != napi_ok ||
+        napi_get_value_string_utf8(env,args[1],b,sizeof(b),&m) != napi_ok) return Number(env,-2);
+    return Number(env,mizar_policy_compare(a,n,b,m));
+}
+bool Array(napi_env env, napi_value v, napi_typedarray_type want, void **data, size_t *count) {
+    napi_typedarray_type type;
+    return napi_get_typedarray_info(env,v,&type,count,data,nullptr,nullptr) == napi_ok && type == want && *data;
+}
+napi_value Segments(napi_env env, napi_callback_info info) {
+    napi_value args[2]; int32_t limit; void *data; size_t count;
+    if (!Args(env,info,args) || napi_get_value_int32(env,args[1],&limit) != napi_ok ||
+        !Array(env,args[0],napi_int32_array,&data,&count)) return Number(env,-1);
+    return Number(env,mizar_policy_segments(static_cast<int32_t*>(data),count,limit));
+}
+napi_value Cache(napi_env env, napi_callback_info info) {
+    napi_value args[4]; int32_t maximum; double ttl, skew; void *data; size_t count;
+    if (!Args(env,info,args) || napi_get_value_double(env,args[1],&ttl) != napi_ok ||
+        napi_get_value_double(env,args[2],&skew) != napi_ok || napi_get_value_int32(env,args[3],&maximum) != napi_ok ||
+        !Array(env,args[0],napi_float64_array,&data,&count)) return Number(env,-1);
+    return Number(env,mizar_policy_cache(static_cast<double*>(data),count,ttl,skew,maximum));
+}
+napi_value Init(napi_env env, napi_value exports) {
+    napi_property_descriptor methods[] = {
+        {"network",nullptr,Network,nullptr,nullptr,nullptr,napi_default,nullptr},
+        {"compare",nullptr,Compare,nullptr,nullptr,nullptr,napi_default,nullptr},
+        {"segments",nullptr,Segments,nullptr,nullptr,nullptr,napi_default,nullptr},
+        {"cache",nullptr,Cache,nullptr,nullptr,nullptr,napi_default,nullptr}
+    };
+    return napi_define_properties(env,exports,4,methods) == napi_ok ? exports : nullptr;
+}
+napi_module module = {1,0,nullptr,Init,"mizar_policy",nullptr,{0}};
+}
+extern "C" __attribute__((constructor)) void MizarPolicyRegister() {
+    napi_module_register(&module);
+}

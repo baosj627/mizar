@@ -9,6 +9,17 @@
 #import <limits.h>
 #import <math.h>
 #import <time.h>
+#if MIZAR_RUST_POLICY
+#include "../../../runtime-policy/rust/include/mizar_policy.h"
+#endif
+
+static int32_t MizarReadPlan(BOOL conservative, int32_t timeoutMs) {
+#if MIZAR_RUST_POLICY
+  return mizar_policy_network(conservative ? 3 : 1, timeoutMs);
+#else
+  return -1;
+#endif
+}
 
 static const NSUInteger MizarRequestMaximumActive = 32;
 static const NSUInteger MizarRequestMaximumResponseBytes = 16 * 1024 * 1024;
@@ -376,9 +387,14 @@ willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLReques
     @try {
       pending.ordinaryRead = replaySafe && !streaming && !binary && !managedCookies &&
                              ([method isEqual:@"GET"] || [method isEqual:@"HEAD"]);
-      BOOL shortRead = pending.ordinaryRead && [timeout integerValue] > 0 && [timeout integerValue] <= 10000;
       BOOL secure = [url.scheme.lowercaseString isEqual:@"https"];
-      pending.conservative = pending.ordinaryRead && secure && [conservative boolValue];
+      BOOL eligible = pending.ordinaryRead && secure;
+      // 仅已明确只读的 HTTPS 查询参与 Rust 调度；保留原有 HTTP 短读池语义。
+      int32_t plan = eligible ? MizarReadPlan([conservative boolValue], [timeout intValue]) : -1;
+      int32_t pool = plan < 0 ? 0 : (plan & 3);
+      BOOL shortRead = pool ? pool == 2 :
+                       pending.ordinaryRead && [timeout integerValue] > 0 && [timeout integerValue] <= 10000;
+      pending.conservative = pool ? pool == 3 : eligible && [conservative boolValue];
       pending.pool = pending.conservative ? self.conservativePool : (shortRead ? self.shortPool : self.regularPool);
       // 正常 HTTPS 包括短读均允许系统竞速；保守期撤销 H3 假定，不禁止系统自行协商。
       if (@available(iOS 14.5, macOS 11.3, *)) {

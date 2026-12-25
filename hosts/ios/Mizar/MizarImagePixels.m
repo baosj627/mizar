@@ -7,6 +7,22 @@
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
+#if MIZAR_RUST_IMAGE
+#include "../../../plugins/image-processing/rust/include/mizar_image.h"
+
+static uint32_t PXFilterKind(NSDictionary *args) {
+  NSArray *names = @[@"grayscale", @"invert", @"sepia", @"brightness", @"contrast"];
+  NSString *filter = args[@"filter"];
+  if (![filter isKindOfClass:NSString.class]) return 0;
+  NSUInteger index = [names indexOfObject:filter];
+  if (index == NSNotFound) return 0;
+  NSNumber *amount = args[@"amount"];
+  if (index < 3) return amount ? 0 : (uint32_t)index + 1;
+  if (![amount isKindOfClass:NSNumber.class] || CFGetTypeID((__bridge CFTypeRef)amount) == CFBooleanGetTypeID()
+      || !isfinite(amount.doubleValue) || fabs(amount.doubleValue) > 1) return 0;
+  return (uint32_t)index + 1;
+}
+#endif
 
 static const NSUInteger PXRawLimit=2097152,PXEncodedLimit=4194304,PXPixelLimit=524288,PXEdgeLimit=4096;
 static NSError *PXError(NSString *code){return [NSError errorWithDomain:code code:1 userInfo:@{NSLocalizedDescriptionKey:@"Owned native pixel I/O or cleanup did not complete."}];}
@@ -48,7 +64,12 @@ static PXJob *PXPhysical; // main queue only; strong quarantine until acknowledg
 @end
 @implementation MizarImagePixels
 - (instancetype)initWithFiles:(id<MizarPixelFiles>)files{if((self=[super init]))self.files=files;return self;}
-+ (BOOL)handles:(NSString *)action{return [@[@"getImagePixelCapabilities",@"readImagePixels",@"writeImagePixels",@"cancelImagePixels"]containsObject:action];}
++ (BOOL)handles:(NSString *)action {
+#if MIZAR_RUST_IMAGE
+  if ([action isEqual:@"filterImagePixels"]) return YES;
+#endif
+  return [@[@"getImagePixelCapabilities",@"readImagePixels",@"writeImagePixels",@"cancelImagePixels"]containsObject:action];
+}
 - (BOOL)check:(PXJob *)job error:(NSError **)error{if(job&&job.deadline>0&&NSProcessInfo.processInfo.systemUptime>=job.deadline){*error=PXError(@"TIMEOUT");return NO;}if(self.disposed||![self.files pixelActive]||job.cancelled){*error=PXError(@"CANCELLED");return NO;}return YES;}
 - (BOOL)releaseLease:(PXJob *)job{if(!job.lease)return YES;if(job.unknown)return NO;@try{if([job.files pixelReleaseLease:job.lease]){job.lease=nil;return YES;}}@catch(__unused NSException *ignored){}return NO;}
 - (BOOL)discard:(PXJob *)job{if(!job.reserved)return YES;if(job.unknown)return NO;struct stat current;int observed=lstat(job.output.fileSystemRepresentation,&current);if(observed==0&&(!job.outputBound||!PXSame(current,job.outputIdentity)))return NO;if(observed!=0&&errno!=ENOENT)return NO;@try{if([job.files pixelDiscardFile:job.outputId url:job.output]){job.reserved=NO;return YES;}}@catch(__unused NSException *ignored){}return NO;}
@@ -60,8 +81,16 @@ static PXJob *PXPhysical; // main queue only; strong quarantine until acknowledg
     if(!error&&![self check:nil error:&error]){}
     if(!error&&[action isEqual:@"getImagePixelCapabilities"]){if(args.count||!PXKeys(args,@[]))error=PXError(@"INVALID_ARGUMENT");else{PXReply(reply,@{@"data":@{@"available":@YES,@"read":@YES,@"write":@YES,@"supportedFormats":@[@"png",@"jpeg"],@"maxBytes":@2097152,@"maxEncodedBytes":@4194304,@"maxSourcePixels":@524288,@"maxEdge":@4096,@"maxWorkingBytes":@16777216,@"pixelFormat":@"rgba8",@"alphaMode":@"straight",@"colorSpace":@"srgb",@"origin":@"top-left",@"source":@"ios-coregraphics"}});return;}}
     BOOL write=[action isEqual:@"writeImagePixels"];
-    if(!error&&!write&&![action isEqual:@"readImagePixels"])error=PXError(@"UNSUPPORTED");
+    if(!error&&![MizarImagePixels handles:action])error=PXError(@"UNSUPPORTED");
     NSArray *allowed=write?@[@"fileId",@"requestId",@"width",@"height",@"rowStride",@"pixelFormat",@"alphaMode",@"colorSpace",@"origin",@"timeout"]:@[@"fileId",@"requestId",@"rect",@"timeout"];
+#if MIZAR_RUST_IMAGE
+    if (!error && [action isEqual:@"filterImagePixels"]) {
+      allowed = @[@"fileId", @"requestId", @"width", @"height", @"filter", @"amount", @"timeout"];
+      if (!PXKeys(args, allowed) || !PXFilterKind(args) || !PXInteger(args[@"width"], 1, PXEdgeLimit)
+          || !PXInteger(args[@"height"], 1, PXEdgeLimit)) error = PXError(@"INVALID_ARGUMENT");
+      else PXDimensions([args[@"width"] unsignedIntegerValue], [args[@"height"] unsignedIntegerValue], &error);
+    }
+#endif
     NSNumber *timeout=args[@"timeout"]?:@30000;
     if(!error&&(!PXKeys(args,allowed)||!PXIdentifier(args[@"fileId"])||!PXIdentifier(args[@"requestId"])||!PXInteger(timeout,1,120000)))error=PXError(@"INVALID_ARGUMENT");
     if(write&&!error){NSUInteger width=[args[@"width"]unsignedIntegerValue],height=[args[@"height"]unsignedIntegerValue],stride=[args[@"rowStride"]unsignedIntegerValue];if(!PXInteger(args[@"width"],1,4096)||!PXInteger(args[@"height"],1,4096)||!PXDimensions(width,height,&error)||!PXInteger(args[@"rowStride"],width*4,PXRawLimit)||stride%4||stride*height>PXRawLimit||![args[@"pixelFormat"]isEqual:@"rgba8"]||![args[@"alphaMode"]isEqual:@"straight"]||![args[@"colorSpace"]isEqual:@"srgb"]||![args[@"origin"]isEqual:@"top-left"])if(!error)error=PXError(@"INVALID_ARGUMENT");}
@@ -100,13 +129,31 @@ static PXJob *PXPhysical; // main queue only; strong quarantine until acknowledg
     job.raw=[NSMutableData dataWithLength:w*h*4];const uint8_t *from=premul.bytes;uint8_t *to=job.raw.mutableBytes;for(size_t row=0;row<h;row++){if(![self check:job error:error])return nil;for(size_t col=0;col<w;col++){size_t index=PXIndex(x+col,y+row,width,height,orientation),out=(row*w+col)*4;unsigned alpha=from[index+3];for(unsigned c=0;c<3;c++)to[out+c]=alpha?(uint8_t)MIN(255,(from[index+c]*255+alpha/2)/alpha):0;to[out+3]=(uint8_t)alpha;}}
     // Free ImageIO/render allocations before Base64's real string allocation.
     CGContextRelease(context);context=NULL;CGImageRelease(image);image=NULL;CFRelease(source);source=NULL;CGColorSpaceRelease(color);color=NULL;memset(premul.mutableBytes,0,premul.length);premul=nil;memset(job.encoded.mutableBytes,0,job.encoded.length);job.encoded=nil;
+#if MIZAR_RUST_IMAGE
+    if ([job.action isEqual:@"filterImagePixels"]) {
+      // 校验 EXIF 旋转后的实际尺寸，避免把旧预览的规格写到新图片。
+      if (w != [job.args[@"width"] unsignedIntegerValue] || h != [job.args[@"height"] unsignedIntegerValue]) {
+        *error = PXError(@"INVALID_ARGUMENT"); return nil;
+      }
+      if (![self check:job error:error]) return nil;
+      if (mizar_image_filter_rgba8(job.raw.mutableBytes, job.raw.length, PXFilterKind(job.args), [job.args[@"amount"] doubleValue]) != 0) {
+        *error = PXError(@"MEDIA_ERROR"); return nil;
+      }
+      if (![self check:job error:error]) return nil;
+      return [self encodePNG:job width:w height:h stride:w*4 error:error];
+    }
+#endif
     return @{@"data":[job.raw base64EncodedStringWithOptions:0],@"encoding":@"base64",@"size":@(w*h*4),@"width":@(w),@"height":@(h),@"rowStride":@(w*4),@"pixelFormat":@"rgba8",@"alphaMode":@"straight",@"colorSpace":@"srgb",@"origin":@"top-left",@"source":@"ios-coregraphics"};
   }@finally{if(context)CGContextRelease(context);if(image)CGImageRelease(image);if(source)CFRelease(source);if(color)CGColorSpaceRelease(color);if(premul.length)memset(premul.mutableBytes,0,premul.length);}
 }
 typedef struct { FILE *stream; unsigned long long size; BOOL failed; void *job; } PXWriter;
 static size_t PXWrite(void *opaque,const void *bytes,size_t count){PXWriter *writer=opaque;PXJob *job=(__bridge PXJob *)writer->job;if(job.cancelled||writer->failed||NSProcessInfo.processInfo.systemUptime>=job.deadline||count>PXEncodedLimit-writer->size){writer->failed=YES;return 0;}size_t actual=fwrite(bytes,1,count,writer->stream);writer->size+=actual;if(actual!=count)writer->failed=YES;return actual;}
 - (NSDictionary *)write:(PXJob *)job error:(NSError **)error{
-  job.raw=[self readOwned:job error:error];if(!job.raw)return nil;NSUInteger width=[job.args[@"width"]unsignedIntegerValue],height=[job.args[@"height"]unsignedIntegerValue],stride=[job.args[@"rowStride"]unsignedIntegerValue];uint8_t *bytes=job.raw.mutableBytes;for(NSUInteger row=0;row<height;row++)for(NSUInteger col=0;col<width;col++){NSUInteger at=row*stride+col*4;if(bytes[at+3]==0)bytes[at]=bytes[at+1]=bytes[at+2]=0;}
+  job.raw=[self readOwned:job error:error];if(!job.raw)return nil;
+  return [self encodePNG:job width:[job.args[@"width"] unsignedIntegerValue] height:[job.args[@"height"] unsignedIntegerValue] stride:[job.args[@"rowStride"] unsignedIntegerValue] error:error];
+}
+- (NSDictionary *)encodePNG:(PXJob *)job width:(NSUInteger)width height:(NSUInteger)height stride:(NSUInteger)stride error:(NSError **)error {
+  uint8_t *bytes=job.raw.mutableBytes;for(NSUInteger row=0;row<height;row++)for(NSUInteger col=0;col<width;col++){NSUInteger at=row*stride+col*4;if(bytes[at+3]==0)bytes[at]=bytes[at+1]=bytes[at+2]=0;}
   CGColorSpaceRef color=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);CGDataProviderRef provider=CGDataProviderCreateWithCFData((__bridge CFDataRef)job.raw);CGImageRef image=color&&provider?CGImageCreate(width,height,8,32,stride,color,kCGImageAlphaLast|kCGBitmapByteOrder32Big,provider,NULL,NO,kCGRenderingIntentDefault):NULL;CGDataConsumerRef consumer=NULL;CGImageDestinationRef destination=NULL;FILE *stream=NULL;
   @try{
     if(!image){*error=PXError(@"RESOURCE_EXHAUSTED");return nil;}if(![self check:job error:error])return nil;job.outputId=NSUUID.UUID.UUIDString.lowercaseString;job.output=[[job.files ownedMediaDirectory]URLByAppendingPathComponent:[NSString stringWithFormat:@"mizar-pixels-%@.png",job.outputId]];

@@ -4,6 +4,7 @@ import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { rcp } from '@kit.RemoteCommunicationKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { MizarImageSourceCacheError } from './MizarImageSourceCache';
+import { MizarPolicy } from './MizarPolicy';
 
 interface SourceOptions { url: string; maxCount: number; maxAge: number }
 interface SourceRecord { url: string; name: string; createdAt: number; lastUsedAt: number; size: number }
@@ -120,6 +121,23 @@ export class MizarImageSourceCacheStore {
       try { fileIo.fsyncSync(directory.fd); } finally { fileIo.closeSync(directory); }
     } finally { if (this.stat(stage)) this.erase(stage); }
   }
+  // 热池已按 LRU 排列，预留一个插入位置。只返回候选记录，提交失败时不得提前删除旧文件。
+  private planInsert(records: SourceRecord[], input: SourceOptions, now: number, removed: SourceRecord[]): SourceRecord[] | null {
+    if (!MizarPolicy.available || !records.length || records.length > 1000) return null;
+    const rows = new Float64Array(records.length * 2);
+    for (let i = 0; i < records.length; i++) {
+      rows[2 * i] = now - records[i].lastUsedAt;
+      rows[2 * i + 1] = i;
+    }
+    const count = MizarPolicy.cache(rows, input.maxAge, 0, input.maxCount - 1);
+    if (count < 0) return null;
+    if (count === 0) return records;
+    const kept: SourceRecord[] = [];
+    for (let i = 0; i < records.length; i++) {
+      if (rows[2 * i] === 1) removed.push(records[i]); else kept.push(records[i]);
+    }
+    return kept;
+  }
   private prune(pool: string, records: SourceRecord[], input: SourceOptions, now: number, cleanOrphans: boolean = false): SourceRecord[] {
     const kept: SourceRecord[] = [], removed: SourceRecord[] = [];
     for (const record of records) {
@@ -218,8 +236,10 @@ export class MizarImageSourceCacheStore {
         const size = await this.download(input.url, stage), now = Date.now();
         if (epoch.invalidated || epoch !== MizarImageSourceCacheStore.epochs.get(epochKey)) return this.fail('CANCELLED');
         state = this.state(pool, input);
-        const previous = state.snapshot(); let kept = this.prune(pool, previous, input, now);
-        if (previous.length !== kept.length) state.reset(kept);
+        const previous = state.snapshot(), removed: SourceRecord[] = [];
+        const planned = state.find(input.url) ? null : this.planInsert(previous, input, now, removed);
+        let kept = planned ?? this.prune(pool, previous, input, now);
+        if (planned === null && previous.length !== kept.length) state.reset(kept);
         if (state.find(input.url)) {
           const appeared = this.hit(pool, state, input, now); if (appeared) return appeared;
           // 下载期间出现的旧条目可能文件已损坏，hit 已提交移除；不能用旧快照将它复活。
@@ -227,7 +247,7 @@ export class MizarImageSourceCacheStore {
         }
         const record: SourceRecord = { url: input.url, name: this.hash(input.url) + '-' + util.generateRandomUUID(false).toLowerCase() + '.image', createdAt: now, lastUsedAt: now, size: size };
         const target = pool + '/' + record.name; if (this.stat(target)) this.regular(target, MizarImageSourceCacheStore.limit); fileIo.renameSync(stage, target);
-        const records = kept.concat([record]), removed: SourceRecord[] = []; while (records.length > input.maxCount) removed.push(records.shift()!);
+        const records = kept.concat([record]); while (records.length > input.maxCount) removed.push(records.shift()!);
         try { this.commit(pool, records); } catch (error) { this.erase(target); throw error as Error; }
         // 索引只在成功提交后变更；正常满池插入仅更新一进一出两个键。
         for (const old of removed) state.drop(old);

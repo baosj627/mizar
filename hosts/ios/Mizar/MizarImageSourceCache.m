@@ -1,4 +1,5 @@
 #import "MizarImageSourceCache.h"
+#import "MizarPolicy.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <ImageIO/ImageIO.h>
 #import <SDWebImage/SDImageCodersManager.h>
@@ -13,6 +14,27 @@
 #include <unistd.h>
 
 static const NSUInteger MISCByteLimit = 16 * 1024 * 1024;
+// 仅修改尚未提交的候选索引；冷打开和实际命中仍检查文件。
+static BOOL MISCPlanInsertion(NSMutableDictionary *entries, double now, double age, NSUInteger maximum) {
+#if MIZAR_RUST_POLICY
+  if (!entries.count || entries.count > 1001) return NO;
+  NSArray *keys = entries.allKeys;
+  double rows[2002];
+  for (NSUInteger i = 0; i < keys.count; i++) {
+    NSDictionary *item = entries[keys[i]];
+    rows[i * 2] = now - [item[@"lastUsedAt"] doubleValue];
+    rows[i * 2 + 1] = [item[@"order"] doubleValue];
+  }
+  int32_t removed = mizar_policy_cache(rows, keys.count * 2, age, 60000, (int32_t)maximum);
+  if (removed < 0) return NO;
+  if (removed) for (NSUInteger i = 0; i < keys.count; i++) {
+    if (rows[i * 2] == 1) [entries removeObjectForKey:keys[i]];
+  }
+  return YES;
+#else
+  return NO;
+#endif
+}
 static const double MISCMaximumAge = 30.0 * 24 * 60 * 60 * 1000;
 static NSDictionary *MISCFailure(NSString *code, NSString *message) {
   return @{@"data":NSNull.null, @"error":@{@"code":code, @"message":message}};
@@ -346,15 +368,16 @@ static BOOL MISCPublishImage(NSURL *stage, NSURL *dest) {
     return @{@"data":@{@"src":image.absoluteString,@"token":NSNull.null}};
   }
   // 插入才检查整池过期项，避免过期但刚好排名较新的项挤掉仍有效的缓存。
-  for(NSString *key in entries.allKeys) {
-    if([key isEqual:hash]) continue;
-    NSDictionary *item=entries[key];
-    // 时间规则在内存中执行；文件仅在冷启动和实际命中时验证，避免逐图扫描整个目录。
-    if([item[@"lastUsedAt"] doubleValue]>now+60000 || now-[item[@"lastUsedAt"] doubleValue]>=waiter.age) {
-      [entries removeObjectForKey:key];
+  if (!MISCPlanInsertion(entries, now, waiter.age, waiter.maximum)) {
+    for(NSString *key in entries.allKeys) {
+      if([key isEqual:hash]) continue;
+      NSDictionary *item=entries[key];
+      if([item[@"lastUsedAt"] doubleValue]>now+60000 || now-[item[@"lastUsedAt"] doubleValue]>=waiter.age) {
+        [entries removeObjectForKey:key];
+      }
     }
+    if (![self prune:manifest directory:directory maximum:waiter.maximum]) { if(inserted) [NSFileManager.defaultManager removeItemAtURL:image error:NULL]; return MISCFailure(@"SYSTEM_ERROR",@"Image cache could not enforce its capacity limit."); }
   }
-  if (![self prune:manifest directory:directory maximum:waiter.maximum]) { if(inserted) [NSFileManager.defaultManager removeItemAtURL:image error:NULL]; return MISCFailure(@"SYSTEM_ERROR",@"Image cache could not enforce its capacity limit."); }
   if (![self replace:manifest pool:waiter.pool]) { if(inserted) [NSFileManager.defaultManager removeItemAtURL:image error:NULL]; return MISCFailure(@"SYSTEM_ERROR",@"Image cache index write failed."); }
   [self cleanRemoved:previous current:manifest directory:directory];
   return @{@"data":@{@"src":image.absoluteString,@"token":NSNull.null}};

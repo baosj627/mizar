@@ -1,0 +1,6 @@
+{
+  "name": "@mizar/plugin-runtime-policy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bounded update, cache and connection planning for native Mizar hosts"
+}

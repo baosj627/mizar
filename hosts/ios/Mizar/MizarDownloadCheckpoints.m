@@ -1,6 +1,9 @@
 #import "MizarDownloadCheckpoints.h"
 #import <Security/Security.h>
 #import <CommonCrypto/CommonDigest.h>
+#if MIZAR_RUST_FILE
+#include "../../../plugins/file-processing/rust/include/mizar_file.h"
+#endif
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -10,6 +13,38 @@
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 static const uint64_t CPMaximum=52428800,CPMetadata=16384;
 static void CPFail(NSString *code){@throw [NSException exceptionWithName:code reason:@"Protected owned checkpoint work did not physically settle" userInfo:nil];}
+typedef struct {
+  CC_SHA256_CTX system;
+#if MIZAR_RUST_FILE
+  uint8_t state[MIZAR_FILE_STATE_BYTES];
+  BOOL rust;
+#endif
+} CPPrefix;
+static void CPPrefixInit(CPPrefix *prefix) {
+#if MIZAR_RUST_FILE
+  prefix->rust = mizar_file_sha_init(prefix->state) == 0;
+  if (prefix->rust) return;
+#endif
+  CC_SHA256_Init(&prefix->system);
+}
+static void CPPrefixUpdate(CPPrefix *prefix, const uint8_t *bytes, size_t count) {
+#if MIZAR_RUST_FILE
+  if (prefix->rust) {
+    if (mizar_file_update(prefix->state, bytes, count)) CPFail(@"MEDIA_ERROR");
+    return;
+  }
+#endif
+  CC_SHA256_Update(&prefix->system, bytes, (CC_LONG)count);
+}
+static void CPPrefixFinish(CPPrefix *prefix, uint8_t *digest) {
+#if MIZAR_RUST_FILE
+  if (prefix->rust) {
+    if (mizar_file_finish(prefix->state, digest)) CPFail(@"MEDIA_ERROR");
+    return;
+  }
+#endif
+  CC_SHA256_Final(digest, &prefix->system);
+}
 static uint64_t CPNow(void){return (uint64_t)floor(NSDate.date.timeIntervalSince1970*1000);}
 static uint64_t CPMonotonic(void){return (uint64_t)floor(NSProcessInfo.processInfo.systemUptime*1000);}
 static BOOL CPNumber(id value,uint64_t low,uint64_t high){return [value isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)value)!=CFBooleanGetTypeID()&&isfinite([value doubleValue])&&[value doubleValue]>=low&&[value doubleValue]<=high&&floor([value doubleValue])==[value doubleValue];}
@@ -50,8 +85,8 @@ static NSMutableSet<NSString *> *CPKeys(void){static NSMutableSet *set;static di
 - (void)lockKey:(MizarDownloadCheckpointWork *)work identifier:(NSString *)identifier{NSString *key=[CPHash(work.namespaceValue)stringByAppendingString:identifier];@synchronized(CPPhysical()){if([CPKeys()containsObject:key])CPFail(@"RESOURCE_EXHAUSTED");[CPKeys()addObject:key];work.lockedKey=key;}work.handle.record[@"checkpointId"]=identifier;}
 - (NSDictionary *)capabilities:(MizarDownloadCheckpointWork *)work{[self check:work];[self list:work];[self maintain:work];MizarMediaUsage usage=self.recovery.usage;if(usage.blocked)CPFail(@"STORAGE_ERROR");return @{@"version":@1,@"save":@YES,@"restore":@YES,@"release":@YES,@"source":@"ios-owned-checkpoint",@"scope":@"process-restart",@"authentication":@"os-vault",@"background":@NO,@"maxCheckpoints":@16,@"maxFileBytes":@(CPMaximum),@"metadataReservationBytes":@(CPMetadata),@"defaultTtlMs":@900000,@"maxTtlMs":@3600000,@"maxPhysicalTasks":@4};}
 - (void)copy:(MizarDownloadCheckpointWork *)work from:(NSURL *)source to:(NSURL *)target bytes:(uint64_t)bytes inode:(uint64_t)inode device:(uint64_t)device expectedHash:(NSString *)expected{
-  struct stat original,opened={0},output={0};if(!CPRegular(source,&original)||original.st_size!=(int64_t)bytes||(inode&&(uint64_t)original.st_ino!=inode)||(inode&&(uint64_t)original.st_dev!=device))CPFail(@"MEDIA_ERROR");if(!work.unknownDescriptors)work.unknownDescriptors=[NSMutableArray new];int input=open(source.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW),destination=-1;BOOL valid=NO,inputKnown=NO,outputKnown=NO;if(input>=0)[work.unknownDescriptors addObject:@(input)];CC_SHA256_CTX hash;CC_SHA256_Init(&hash);
-@try{if(input<0||fstat(input,&opened)||!S_ISREG(opened.st_mode)||opened.st_nlink!=1||opened.st_ino!=original.st_ino||opened.st_dev!=original.st_dev||opened.st_size!=original.st_size)CPFail(@"MEDIA_ERROR");inputKnown=YES;destination=open(target.fileSystemRepresentation,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);if(destination>=0)[work.unknownDescriptors addObject:@(destination)];if(destination<0||fstat(destination,&output)||!S_ISREG(output.st_mode)||output.st_nlink!=1||output.st_size)CPFail(@"MEDIA_ERROR");outputKnown=YES;work.createdOutput=target;work.outputInode=(uint64_t)output.st_ino;work.outputDevice=(uint64_t)output.st_dev;uint8_t buffer[32768];uint64_t offset=0;while(offset<bytes){[self check:work];ssize_t readCount=read(input,buffer,(size_t)MIN(sizeof(buffer),bytes-offset));if(readCount<=0)CPFail(@"MEDIA_ERROR");CC_SHA256_Update(&hash,buffer,(CC_LONG)readCount);ssize_t written=0;while(written<readCount){ssize_t count=write(destination,buffer+written,(size_t)(readCount-written));if(count<=0)CPFail(@"MEDIA_ERROR");written+=count;}offset+=(uint64_t)readCount;}uint8_t extra;if(read(input,&extra,1)!=0||fsync(destination))CPFail(@"MEDIA_ERROR");unsigned char digest[32];CC_SHA256_Final(digest,&hash);NSString *actual=CPHex(digest);if(expected&&!CPSecretEqual(actual,expected))CPFail(@"MEDIA_ERROR");if(work.handle&&!expected)work.handle.record[@"prefixHash"]=actual;valid=YES;}
+  struct stat original,opened={0},output={0};if(!CPRegular(source,&original)||original.st_size!=(int64_t)bytes||(inode&&(uint64_t)original.st_ino!=inode)||(inode&&(uint64_t)original.st_dev!=device))CPFail(@"MEDIA_ERROR");if(!work.unknownDescriptors)work.unknownDescriptors=[NSMutableArray new];int input=open(source.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW),destination=-1;BOOL valid=NO,inputKnown=NO,outputKnown=NO;if(input>=0)[work.unknownDescriptors addObject:@(input)];CPPrefix hash;CPPrefixInit(&hash);
+@try{if(input<0||fstat(input,&opened)||!S_ISREG(opened.st_mode)||opened.st_nlink!=1||opened.st_ino!=original.st_ino||opened.st_dev!=original.st_dev||opened.st_size!=original.st_size)CPFail(@"MEDIA_ERROR");inputKnown=YES;destination=open(target.fileSystemRepresentation,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);if(destination>=0)[work.unknownDescriptors addObject:@(destination)];if(destination<0||fstat(destination,&output)||!S_ISREG(output.st_mode)||output.st_nlink!=1||output.st_size)CPFail(@"MEDIA_ERROR");outputKnown=YES;work.createdOutput=target;work.outputInode=(uint64_t)output.st_ino;work.outputDevice=(uint64_t)output.st_dev;uint8_t buffer[32768];uint64_t offset=0;while(offset<bytes){[self check:work];ssize_t readCount=read(input,buffer,(size_t)MIN(sizeof(buffer),bytes-offset));if(readCount<=0)CPFail(@"MEDIA_ERROR");CPPrefixUpdate(&hash,buffer,(size_t)readCount);ssize_t written=0;while(written<readCount){ssize_t count=write(destination,buffer+written,(size_t)(readCount-written));if(count<=0)CPFail(@"MEDIA_ERROR");written+=count;}offset+=(uint64_t)readCount;}uint8_t extra;if(read(input,&extra,1)!=0||fsync(destination))CPFail(@"MEDIA_ERROR");unsigned char digest[36];CPPrefixFinish(&hash,digest);NSString *actual=CPHex(digest);if(expected&&!CPSecretEqual(actual,expected))CPFail(@"MEDIA_ERROR");if(work.handle&&!expected)work.handle.record[@"prefixHash"]=actual;valid=YES;}
   @finally{CPSingleClose(work,destination,outputKnown,&output);CPSingleClose(work,input,inputKnown,&opened);/* Initial identity/close unknown keeps each original descriptor and work slot; never close it twice. */}
   if(!valid||work.unknown)CPFail(@"MEDIA_ERROR");struct stat after;if(!CPRegular(source,&after)||after.st_ino!=original.st_ino||after.st_dev!=original.st_dev||after.st_size!=original.st_size||!CPRegular(target,&after)||after.st_ino!=output.st_ino||after.st_dev!=output.st_dev||after.st_size!=(int64_t)bytes)CPFail(@"MEDIA_ERROR");
 }

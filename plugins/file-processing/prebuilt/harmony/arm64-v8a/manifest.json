@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "file-processing",
+  "platform": "harmony",
+  "key": "arm64-v8a",
+  "binary": "libmizar_file.a",
+  "rustVersion": "1.101.0",
+  "input": "87635e6ba82083dbc687116493c61d8b675179bb52beafb5dcf7ce2c52b76168",
+  "size": 4937784,
+  "sha256": "e5ac5ff04cb60c88b54a40fd6062b53c2f549089395f4f6a7fd7fd10e9ba432f",
+  "gzipSha256": "4e0245537f6df43af5d4c7ec3bccbe87288e057222cbd171b04df4454d7250ec"
+}

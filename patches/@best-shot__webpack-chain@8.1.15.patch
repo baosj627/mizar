@@ -1,0 +1,53 @@
+diff --git a/src/Config.js b/src/Config.js
+--- a/src/Config.js
++++ b/src/Config.js
+@@ -162,5 +162,5 @@
+       Object.assign(baseConfig, {
+         node: this.node.entries(),
+-        experiments: this.experiments.entries(),
++        experiments: this.experiments.entries() ?? this.get('experiments'),
+         output: this.output.entries(),
+         resolve: this.resolve.toConfig(),
+diff --git a/src/Module.js b/src/Module.js
+--- a/src/Module.js
++++ b/src/Module.js
+@@ -40,6 +40,6 @@
+       Object.assign(this.entries() || {}, {
+         defaultRules: this.defaultRules.values().map((r) => r.toConfig()),
+-        generator: this.generator.entries(),
+-        parser: this.parser.entries(),
++        generator: this.generator.entries() ?? this.get('generator'),
++        parser: this.parser.entries() ?? this.get('parser'),
+         rules: this.rules.values().map((r) => r.toConfig()),
+       }),
+diff --git a/src/Optimization.js b/src/Optimization.js
+--- a/src/Optimization.js
++++ b/src/Optimization.js
+@@ -52,5 +52,5 @@
+     return this.clean(
+       Object.assign(this.entries() || {}, {
+-        splitChunks: this.splitChunks.entries(),
++        splitChunks: this.splitChunks.entries() ?? this.get('splitChunks'),
+         minimizer: this.minimizers.values().map((plugin) => plugin.toConfig()),
+       }),
+diff --git a/src/Resolve.js b/src/Resolve.js
+--- a/src/Resolve.js
++++ b/src/Resolve.js
+@@ -48,5 +48,5 @@
+         conditionNames: this.conditionNames.values(),
+         descriptionFiles: this.descriptionFiles.values(),
+-        extensionAlias: this.extensionAlias.entries(),
++        extensionAlias: this.get('extensionAlias') ?? this.extensionAlias.entries(),
+         extensions: this.extensions.values(),
+         mainFields: this.mainFields.values(),
+diff --git a/src/Rule.js b/src/Rule.js
+--- a/src/Rule.js
++++ b/src/Rule.js
+@@ -95,5 +95,6 @@
+           use: this.uses.values().map((use) => use.toConfig()),
+           resolve: this.resolve.toConfig(),
+-          generator: this.generator.entries(),
++          // Taro's webpackChain hooks update merged rules through get/set.
++          generator: this.get('generator') ?? this.generator.entries(),
+         }),
+       );

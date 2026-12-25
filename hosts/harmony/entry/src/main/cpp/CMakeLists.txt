@@ -32,3 +32,12 @@ if(NOT EXISTS "${MIZAR_TASK_DB_GUARD_WORKSPACE}/mizar.workspace.json"
   message(FATAL_ERROR "Canonical Mizar task database guard source is unavailable")
 endif()
 add_subdirectory("${MIZAR_TASK_DB_GUARD_CANONICAL}" "${CMAKE_CURRENT_BINARY_DIR}/mizar-task-db-guard")
+
+# Present only in a module projection that opted into Rust. Reconfigure when
+# toggling the plugin, including incremental builds in DevEco Studio.
+foreach(MIZAR_RUST_PLUGIN IN ITEMS image svga file policy decimal geo)
+  file(GLOB MIZAR_RUST_INPUT CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/mizar-${MIZAR_RUST_PLUGIN}/CMakeLists.txt")
+  if(MIZAR_RUST_INPUT)
+    add_subdirectory(mizar-${MIZAR_RUST_PLUGIN})
+  endif()
+endforeach()

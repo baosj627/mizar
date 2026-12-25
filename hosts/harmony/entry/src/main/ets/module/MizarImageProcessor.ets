@@ -485,22 +485,25 @@ export class MizarImageProcessor {
         if (8 * Math.max(encodedWidth * encodedHeight, outWidth * outHeight) + 52428800 > 268435456) throw new MizarImageError('RESOURCE_EXHAUSTED', 'Image requires too much working memory.');
         task.reserved = this.files.reserveDownload(task.resourceId, 52428800);
         if (!task.reserved) throw new MizarImageError('RESOURCE_EXHAUSTED', 'Owned cache quota exhausted (256 MiB / 128 resources).');
-        const options: image.DecodingOptions = { editable: true, desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
-          desiredDynamicRange: image.DecodingDynamicRange.SDR, desiredRegion: this.rawRegion(rect, orientation, encodedWidth, encodedHeight),
-          desiredSize: { width: swapped ? outHeight : outWidth, height: swapped ? outWidth : outHeight }, cropAndScaleStrategy: image.CropAndScaleStrategy.CROP_FIRST };
-        task.stage = '解码图片'; pixels = await source.createPixelMap(options); task.check();
-        const decoded = await pixels.getImageInfo(); task.check();
-        if (decoded.size.width !== options.desiredSize!.width || decoded.size.height !== options.desiredSize!.height) throw new MizarImageError('MEDIA_ERROR', 'Decoder did not honor the requested image geometry.');
-        if ([2, 4, 5, 7].includes(orientation)) { await pixels.flip(true, false); task.check(); }
-        const angle = orientation === 3 || orientation === 4 ? 180 : orientation === 5 || orientation === 8 ? 270 : orientation === 6 || orientation === 7 ? 90 : 0;
-        if (angle) { await pixels.rotate(angle); task.check(); }
         const format = task.action === 'scanImage' ? 'png' : task.args.format ?? 'jpeg';
-        if (format === 'jpeg') {
-          background = image.createPixelMapSync({ size: { width: outWidth, height: outHeight }, pixelFormat: image.PixelMapFormat.RGBA_8888, alphaType: image.AlphaType.OPAQUE, editable: true });
-          const canvas = new drawing.Canvas(background), brush = new drawing.Brush(); brush.setColor({ alpha: 255, red: 255, green: 255, blue: 255 }); canvas.drawBackground(brush); canvas.drawImage(pixels, 0, 0);
-          const consumed = pixels; pixels = undefined;
-          if (!await this.releasePixels(task, consumed)) throw new MizarImageError('MEDIA_ERROR', 'Decoded image release was not acknowledged.');
-          pixels = background; background = undefined; task.check();
+        // MIZAR_IMAGE_DECODE_HOOK: only an enabled image processor can return a prepared PixelMap here.
+        if (!pixels) {
+          const options: image.DecodingOptions = { editable: true, desiredPixelFormat: image.PixelMapFormat.RGBA_8888,
+            desiredDynamicRange: image.DecodingDynamicRange.SDR, desiredRegion: this.rawRegion(rect, orientation, encodedWidth, encodedHeight),
+            desiredSize: { width: swapped ? outHeight : outWidth, height: swapped ? outWidth : outHeight }, cropAndScaleStrategy: image.CropAndScaleStrategy.CROP_FIRST };
+          task.stage = '解码图片'; pixels = await source.createPixelMap(options); task.check();
+          const decoded = await pixels.getImageInfo(); task.check();
+          if (decoded.size.width !== options.desiredSize!.width || decoded.size.height !== options.desiredSize!.height) throw new MizarImageError('MEDIA_ERROR', 'Decoder did not honor the requested image geometry.');
+          if ([2, 4, 5, 7].includes(orientation)) { await pixels.flip(true, false); task.check(); }
+          const angle = orientation === 3 || orientation === 4 ? 180 : orientation === 5 || orientation === 8 ? 270 : orientation === 6 || orientation === 7 ? 90 : 0;
+          if (angle) { await pixels.rotate(angle); task.check(); }
+          if (format === 'jpeg') {
+            background = image.createPixelMapSync({ size: { width: outWidth, height: outHeight }, pixelFormat: image.PixelMapFormat.RGBA_8888, alphaType: image.AlphaType.OPAQUE, editable: true });
+            const canvas = new drawing.Canvas(background), brush = new drawing.Brush(); brush.setColor({ alpha: 255, red: 255, green: 255, blue: 255 }); canvas.drawBackground(brush); canvas.drawImage(pixels, 0, 0);
+            const consumed = pixels; pixels = undefined;
+            if (!await this.releasePixels(task, consumed)) throw new MizarImageError('MEDIA_ERROR', 'Decoded image release was not acknowledged.');
+            pixels = background; background = undefined; task.check();
+          }
         }
         task.stage = '编码图片'; packer = image.createImagePacker();
         const outputMime = format === 'png' ? 'image/png' : 'image/jpeg';
@@ -554,7 +557,7 @@ export class MizarImageProcessor {
         canvas.save();
         try {
         if (layer.transform) { const m = layer.transform, matrix = new drawing.Matrix(); matrix.setMatrix([m[0], m[2], m[4], m[1], m[3], m[5], 0, 0, 1]); canvas.concatMatrix(matrix); }
-        if (layer.type === 'image') await this.composeImageLayer(task, canvas, layer);
+        if (layer.type === 'image') await this.composeImageLayer(task, canvas, layer, output);
         else if (layer.type === 'rect') {
           const brush = new drawing.Brush(); brush.setAntiAlias(true); brush.setColor(this.drawColor(layer.color!, layer.opacity)); canvas.attachBrush(brush);
           canvas.drawRect({ left: layer.x!, top: layer.y!, right: layer.x! + layer.width!, bottom: layer.y! + layer.height! });
@@ -610,7 +613,7 @@ export class MizarImageProcessor {
       if (output) { const owned = output; output = undefined; await this.releasePixels(task, owned); }
     }
   }
-  private async composeImageLayer(task: ImageTask, canvas: drawing.Canvas, layer: ComposeLayer): Promise<void> {
+  private async composeImageLayer(task: ImageTask, canvas: drawing.Canvas, layer: ComposeLayer, output: image.PixelMap): Promise<void> {
     let fd: fileIo.File | undefined = undefined, source: image.ImageSource | undefined = undefined, pixels: image.PixelMap | undefined = undefined;
     try {
       task.check(); task.stage = '读取合成图片图层'; const path = task.sources.get(layer.fileId!)!, size = fileIo.statSync(path).size;
@@ -631,6 +634,7 @@ export class MizarImageProcessor {
       if ([2, 4, 5, 7].includes(orientation)) { await pixels.flip(true, false); task.check(); }
       const angle = orientation === 3 || orientation === 4 ? 180 : orientation === 5 || orientation === 8 ? 270 : orientation === 6 || orientation === 7 ? 90 : 0;
       if (angle) { await pixels.rotate(angle); task.check(); }
+      // MIZAR_IMAGE_LAYER_HOOK: an enabled compositor may render this exact-size layer here.
       const scale = layer.fit === 'cover' ? Math.max(layer.width! / sw, layer.height! / sh) : Math.min(layer.width! / sw, layer.height! / sh);
       const dw = layer.fit === 'stretch' ? layer.width! : sw * scale, dh = layer.fit === 'stretch' ? layer.height! : sh * scale;
       const dx = layer.x! + (layer.width! - dw) / 2, dy = layer.y! + (layer.height! - dh) / 2;

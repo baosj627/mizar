@@ -51,6 +51,16 @@
 #import "MizarCryptoTasks.h"
 #import "MizarWindowControls.h"
 #import "MizarManagedFileWriter.h"
+#if MIZAR_RUST_DECIMAL
+#import "../../../plugins/decimal-processing/native/ios/MizarRustDecimal.h"
+#endif
+#if MIZAR_RUST_GEO
+#import "../../../plugins/geo-processing/native/ios/MizarRustGeo.h"
+#endif
+#if MIZAR_RUST_FILE
+#define MIZAR_FILE_TRANSFORMS
+#import "../../../plugins/file-processing/native/ios/MizarRustFile.h"
+#endif
 #import "MizarClipboardImage.h"
 #import "MizarClipboardHTML.h"
 #import "MizarAppLauncher.h"
@@ -1217,6 +1227,12 @@ static NSArray<NSDictionary *> *MizarVibrationSegments(NSDictionary *args) {
 @property(nonatomic, strong) MizarAccessibility *accessibility;
 @property(nonatomic, strong) MizarWindowPolicyOwner *windowControlOwner;
 @property(nonatomic, strong) MizarManagedFileWriter *managedFileWriter;
+#if MIZAR_RUST_DECIMAL || MIZAR_RUST_GEO
+@property(nonatomic, assign) NSUInteger activeCalculations;
+#endif
+#if MIZAR_RUST_FILE
+@property(nonatomic, assign) NSUInteger activeFileHashes;
+#endif
 @property(nonatomic, strong) MizarViewportCapture *viewportCapture;
 @property(nonatomic, strong) MizarClipboardImage *clipboardImages;
 @property(nonatomic, strong) MizarAppLauncher *appLauncher;
@@ -1912,6 +1928,117 @@ static NSArray<NSDictionary *> *MizarVibrationSegments(NSDictionary *args) {
     if (!self.localNotifications) { __weak typeof(self) weak = self; self.localNotifications = [[MizarLocalNotifications alloc] initWithClick:^(NSDictionary *event) { MizarSystemBroker *owner = weak; if (owner && !owner.disposed) [[owner networkEventView] sendGlobalEvent:@"MizarLocalNotificationClick" withParams:@[event]]; }]; }
     [self.localNotifications invoke:action args:args reply:callback]; return;
   }
+#if MIZAR_RUST_DECIMAL || MIZAR_RUST_GEO
+  int32_t (*calculate)(const uint8_t *, size_t, uint8_t *, size_t) = NULL;
+#if MIZAR_RUST_DECIMAL
+  if (MizarRustDecimalHandles(action)) calculate = mizar_decimal_batch;
+#endif
+#if MIZAR_RUST_GEO
+  if (MizarRustGeoHandles(action)) calculate = mizar_geo_batch;
+#endif
+  if (calculate) {
+    NSString *raw = [args isKindOfClass:NSDictionary.class] ? args[@"input"] : nil;
+    if (![raw isKindOfClass:NSString.class] || raw.length > 131072 || self.activeCalculations >= 2) {
+      callback(@{@"data": NSNull.null}); return;
+    }
+    NSString *input = [raw copy];
+    self.activeCalculations++;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ @autoreleasepool {
+      NSData *bytes = [input dataUsingEncoding:NSASCIIStringEncoding];
+      NSMutableData *output = [NSMutableData dataWithLength:32768];
+      int32_t n = bytes ? calculate(bytes.bytes, bytes.length, output.mutableBytes, output.length) : -1;
+      NSString *result = n > 0 && n <= 32768 ? [[NSString alloc] initWithBytes:output.bytes length:n encoding:NSASCIIStringEncoding] : nil;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        self.activeCalculations--;
+        MizarDeliverCallback(callback, @{@"data": self.disposed || !result ? (id)NSNull.null : result});
+      });
+    }});
+    return;
+  }
+#endif
+#if MIZAR_RUST_FILE
+  if ([action isEqual:@"transformManagedFile"]) {
+    NSArray *ids = [args isKindOfClass:NSDictionary.class] ? args[@"fileIds"] : nil;
+    NSNumber *limit = args[@"maxBytes"];
+    NSInteger op = [@[@"merge", @"gzip", @"gunzip"] indexOfObject:args[@"operation"] ?: NSNull.null];
+    if (![ids isKindOfClass:NSArray.class] || !ids.count || ids.count > 32 || op == NSNotFound ||
+        (op && ids.count != 1) || args.count != 3 || !MizarInteger(limit, 1, 134217728) ||
+        CFGetTypeID((__bridge CFTypeRef)limit) == CFBooleanGetTypeID()) {
+      callback(MizarFailure(@"INVALID_ARGUMENT", @"Invalid managed file transform.")); return;
+    }
+    if (self.activeFileHashes >= 2) {
+      callback(MizarFailure(@"RESOURCE_EXHAUSTED", @"Managed file workers are busy.")); return;
+    }
+    ids = [ids copy];
+    NSMutableArray<NSURL *> *sources = [NSMutableArray new];
+    NSString *identifier = NSUUID.UUID.UUIDString.lowercaseString;
+    NSURL *target = [self.ownedMediaDirectory URLByAppendingPathComponent:
+      [NSString stringWithFormat:@"mizar-transfer-%@.%@", identifier, op == 1 ? @"gz" : @"bin"]];
+    for (NSString *key in ids) {
+      if (![key isKindOfClass:NSString.class] || !key.length || key.length > 256) break;
+      NSURL *source = [self imageAcquireFile:key];
+      if (!source.isFileURL) { if (source) [self imageReleaseFile:key]; break; }
+      [sources addObject:source];
+    }
+    if (sources.count != ids.count || !target || ![self imageReserveFile:identifier maximum:limit.unsignedIntegerValue]) {
+      for (NSUInteger i = 0; i < sources.count; i++) [self imageReleaseFile:ids[i]];
+      callback(MizarFailure(sources.count != ids.count ? @"INVALID_ARGUMENT" : @"RESOURCE_EXHAUSTED",
+                            @"Managed file input or reservation unavailable.")); return;
+    }
+    self.activeFileHashes++;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ @autoreleasepool {
+      int result = -1;
+      @try {
+        const char *paths[32];
+        for (NSUInteger i = 0; i < sources.count; i++) paths[i] = sources[i].fileSystemRepresentation;
+        BOOL (^cancelled)(void) = ^BOOL{ return self.disposed; };
+        result = mizar_transform_owned((int)op, paths, sources.count, target.fileSystemRepresentation,
+                                       limit.unsignedIntegerValue, MizarFileCancelled, (__bridge void *)cancelled);
+      } @catch (__unused NSException *exception) { result = -1; }
+      dispatch_async(dispatch_get_main_queue(), ^{
+        for (NSString *key in ids) [self imageReleaseFile:key];
+        self.activeFileHashes--;
+        if (self.disposed || result < 0 || !self.transferReservations[identifier] ||
+            ![self.mediaOwner commit:identifier url:target]) {
+          [self imageDiscardFile:identifier url:target];
+          NSString *code = self.disposed ? @"CANCELLED" : result == -2 ? @"RESOURCE_EXHAUSTED" : @"MEDIA_ERROR";
+          MizarDeliverCallback(callback, MizarFailure(code, @"Managed file transform failed."));
+          return;
+        }
+        [self.transferReservations removeObjectForKey:identifier];
+        self.files[identifier] = target;
+        MizarDeliverCallback(callback, @{@"data": @{@"id": identifier, @"path": target.absoluteString, @"size": @(result)}});
+      });
+    }});
+    return;
+  }
+  if ([action isEqual:@"hashManagedFile"]) {
+    NSString *identifier = [args isKindOfClass:NSDictionary.class] ? args[@"fileId"] : nil;
+    if (![identifier isKindOfClass:NSString.class] || !identifier.length || identifier.length > 256 || args.count != 1) {
+      callback(MizarFailure(@"INVALID_ARGUMENT", @"An owned file identifier is required.")); return;
+    }
+    if (self.activeFileHashes >= 2) {
+      callback(MizarFailure(@"RESOURCE_EXHAUSTED", @"Too many managed file hashes in progress.")); return;
+    }
+    identifier = [identifier copy];
+    NSURL *source = [self imageAcquireFile:identifier];
+    if (!source) { callback(MizarFailure(@"INVALID_ARGUMENT", @"Unknown or released managed file.")); return; }
+    self.activeFileHashes++;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ @autoreleasepool {
+      NSDictionary *result = nil;
+      NSString *failure = nil;
+      @try { result = MizarRustHashManagedFile(source, ^BOOL{ return self.disposed; }, &failure); }
+      @catch (__unused NSException *exception) { failure = @"MEDIA_ERROR"; }
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [self imageReleaseFile:identifier];
+        self.activeFileHashes--;
+        NSString *issue = self.disposed ? @"CANCELLED" : failure;
+        MizarDeliverCallback(callback, issue ? MizarFailure(issue, @"Managed file hashing did not complete.") : @{@"data": result});
+      });
+    }});
+    return;
+  }
+#endif
   if ([action isEqual:@"writeManagedFile"]) {
     if(!self.managedFileWriter){__weak typeof(self) weak=self;self.managedFileWriter=[[MizarManagedFileWriter alloc]initWithFiles:self commit:^BOOL(NSString *identifier,NSURL *url){MizarSystemBroker *owner=weak;NSNumber *reserved=owner.transferReservations[identifier];NSDictionary *attributes=[NSFileManager.defaultManager attributesOfItemAtPath:url.path error:NULL];if(!owner||owner.disposed||!reserved||!attributes||![attributes[NSFileType] isEqual:NSFileTypeRegular]||[attributes fileSize]>reserved.unsignedLongLongValue||![owner.mediaOwner commit:identifier url:url])return NO;[owner.transferReservations removeObjectForKey:identifier];owner.files[identifier]=url;return YES;} discard:^BOOL(NSString *identifier,NSURL *url){MizarSystemBroker *owner=weak;if(!owner)return NO;owner.files[identifier]=url;return [owner releaseMedia:identifier];} active:^BOOL{return weak && !weak.disposed;}];}
     [self.managedFileWriter invoke:args reply:^(NSDictionary *result){callback(result);}];return;
@@ -2670,6 +2797,16 @@ static NSDictionary *MizarFailure(NSString *code, NSString *message) {
     [operations addObjectsFromArray:@[@"compressImage", @"cropImage", @"composeImage"]];
 #endif
     [operations addObject:@"writeManagedFile"];
+#if MIZAR_RUST_DECIMAL
+    [operations addObject:@"decimalBatch"];
+#endif
+#if MIZAR_RUST_GEO
+    [operations addObject:@"geoBatch"];
+#endif
+#if MIZAR_RUST_FILE
+    [operations addObject:@"hashManagedFile"];
+    [operations addObject:@"transformManagedFile"];
+#endif
     [operations addObjectsFromArray:MizarUploadSnapshots.operations];
     if(MizarSystemBackgroundDownload.available)[operations addObjectsFromArray:MizarSystemBackgroundDownload.operations];
     [operations addObjectsFromArray:MizarFileLocations.operations];
@@ -2722,6 +2859,9 @@ static NSDictionary *MizarFailure(NSString *code, NSString *message) {
     [operations addObjectsFromArray:@[@"getImageCompositionCapabilities", @"measureText", @"getVibrationCapabilities", @"vibratePattern"]];
 #if MIZAR_MODULE_IMAGE_PROCESSING
     if(self.viewport)[operations addObjectsFromArray:@[@"getImagePixelCapabilities",@"readImagePixels",@"writeImagePixels",@"cancelImagePixels"]];
+#if MIZAR_RUST_IMAGE
+    if(self.viewport)[operations addObject:@"filterImagePixels"];
+#endif
 #endif
     if(self.viewport&&[self.system networkEventView])[operations addObjectsFromArray:MizarWebViewOwner.operations];
     [operations addObjectsFromArray:@[@"request", @"cancelRequest"]];

@@ -1,0 +1,59 @@
+diff --git a/dist/swcRegister.js b/dist/swcRegister.js
+--- a/dist/swcRegister.js
++++ b/dist/swcRegister.js
+@@ -1,8 +1,18 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
++const path = require('node:path');
++let removeHook;
++const maps = new Map();
++// SWC 1.3.x 和 Taro 的插件 ABI 保持不变；只在 CLI 选择的配置和插件路径编译。
++function select(pattern, dirname) {
++    if (typeof pattern === 'function') return file => pattern(file, { dirname });
++    if (pattern instanceof RegExp) return file => pattern.test(file);
++    const target = path.resolve(dirname, pattern);
++    if (!target.includes('*')) return file => file === target || file.startsWith(target + path.sep);
++    return file => path.matchesGlob(file, target) || path.matchesGlob(file, path.join(target, '**'));
++}
+ function createSwcRegister({ only, plugins }) {
+     const config = {
+-        only: Array.from(new Set([...only])),
+         jsc: {
+             parser: {
+                 syntax: 'typescript',
+@@ -21,6 +31,34 @@
+             plugins
+         };
+     }
+-    require('@swc/register')(config);
++    const swc = require('@swc/core');
++    const { addHook } = require('pirates');
++    const cwd = process.cwd();
++    const matches = [...new Set(only)].map(pattern => select(pattern, cwd));
++    if (removeHook) removeHook();
++    let compiling = false;
++    removeHook = addHook((code, filename) => {
++        compiling = true;
++        try {
++            const output = swc.transformSync(code, {
++                ...config, filename, cwd, sourceRoot: path.dirname(filename) + path.sep, sourceMaps: true
++            });
++            if (output.map) {
++                if (!maps.size) {
++                    require('source-map-support').install({
++                        environment: 'node', handleUncaughtExceptions: false,
++                        retrieveSourceMap: file => maps.has(file) ? { url: null, map: maps.get(file) } : null
++                    });
++                }
++                maps.set(filename, output.map);
++            }
++            return output.code;
++        } finally {
++            compiling = false;
++        }
++    }, {
++        exts: swc.DEFAULT_EXTENSIONS, ignoreNodeModules: false,
++        matcher: file => !compiling && matches.some(match => match(file))
++    });
+ }
+ exports.default = createSwcRegister;

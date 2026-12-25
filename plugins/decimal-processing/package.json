@@ -1,0 +1,6 @@
+{
+  "name": "@mizar/plugin-decimal-processing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional native decimal batch calculations"
+}

@@ -1,4 +1,9 @@
 import { MizarError, normalizeMizarError } from './errors.ts';
+import { createDecimal } from './decimal.ts';
+import { createGeo } from './geo.ts';
+export type { CalculationOptions } from './calculation-result.ts';
+export type { DecimalInput, DecimalRounding, DecimalSDK } from './decimal.ts';
+export type { GeoPoint, GeoBounds, GeoMatch, GeoCluster, GeoCoordinateSystem, GeoSDK } from './geo.ts';
 export type { PrivacyAgreement, PrivacyPromptContent, PrivacyPromptStyle, PrivacyPromptConfiguration } from './privacy-prompt.ts';
 import { createNavigationSourceLock, getNavigationSource } from './navigation-source-lock.ts';
 export { createNavigationSourceLock, withNavigationSource, getNavigationSource } from './navigation-source-lock.ts';
@@ -217,6 +222,10 @@ export function createMizar(options: MizarOptions): Mizar {
   requiredString(environment, 'environment');
   const { navigation, overlay } = options;
   const adapter = moduleAdapter(options.adapter, moduleFlags);
+  const batch = (operation: 'decimalBatch' | 'geoBatch') => async (input: string) => {
+    if (disposed || !moduleFlags.nativeTasks) return undefined;
+    return adapter?.calculationBatch?.(operation, input);
+  };
   // 一次同步能力查询只读取一份宿主声明；查询结束即释放，不缓存授权或 SDK 状态。
   // 保留原 adapter receiver，避免破坏私有字段、冻结对象和模块裁剪边界。
   let capabilitySnapshot: { loaded: boolean; value?: AdapterCapabilities } | undefined;
@@ -344,7 +353,7 @@ export function createMizar(options: MizarOptions): Mizar {
   interceptedOperations.push('getRandomValues', 'digest', 'hmac');
   interceptedOperations.push('requestStream');
   interceptedOperations.push('getDownloadCheckpointCapabilities', 'saveDownloadCheckpoint', 'restoreDownloadTask', 'releaseDownloadCheckpoint');
-  interceptedOperations.push('saveManagedFile', 'loadSandboxFile');
+  interceptedOperations.push('saveManagedFile', 'loadSandboxFile', 'hashManagedFile', 'transformManagedFile');
   interceptedOperations.push(...fileAccessOperations);
   interceptedOperations.push(...appDirectoryOperations);
   interceptedOperations.push(...clipboardImageOperations, 'onKeyboardHeightChange');
@@ -599,6 +608,7 @@ export function createMizar(options: MizarOptions): Mizar {
     getImagePixelCapabilities:()=>adapter?.getImagePixelCapabilities?adapter.getImagePixelCapabilities():unsupported('getImagePixelCapabilities'),
     readImagePixels:input=>imagePixels.readImagePixels(input),
     writeImagePixels:input=>imagePixels.writeImagePixels(input),
+    filterImagePixels: adapter?.filterImagePixels?.bind(adapter),
     getImageInfo:input=>adapter?.getImageInfo?adapter.getImageInfo(input):unsupported('getImageInfo'),
     cropImage:input=>adapter?.cropImage?adapter.cropImage(input):unsupported('cropImage'),
     composeImage:input=>adapter?.composeImage?adapter.composeImage(input):unsupported('composeImage'),
@@ -615,6 +625,8 @@ export function createMizar(options: MizarOptions): Mizar {
   const capabilityQuery = createCapabilityQuery({ getCapabilities: () => api.getCapabilities(), getCaptureCapabilities: () => api.getCaptureCapabilities(), getHapticCapabilitiesSnapshot: () => latestHapticCapabilities, navigation, overlay }, assertActive);
 
   const api: Mizar = {
+    decimal: createDecimal(batch('decimalBatch')),
+    geo: createGeo(batch('geoBatch')),
     ...createCodecAPI(assertActive),
     getRuntimeDiagnosticsCapabilities: diagnostics.getRuntimeDiagnosticsCapabilities,
     getRuntimeInfo: () => run('getRuntimeInfo', 'SYSTEM_ERROR', readRuntimeInfo),
@@ -744,6 +756,8 @@ export function createMizar(options: MizarOptions): Mizar {
     restoreDownloadTask(value) { return downloadCheckpoints.restoreDownloadTask(value); },
     releaseDownloadCheckpoint(value) { return downloadCheckpoints.releaseDownloadCheckpoint(value); },
     saveManagedFile: value => fileConversion.saveManagedFile(value),
+    hashManagedFile: value => fileConversion.hashManagedFile(value),
+    transformManagedFile: value => fileConversion.transformManagedFile(value),
     loadSandboxFile: value => fileConversion.loadSandboxFile(value),
     getFileConversionCapabilities: () => fileConversion.getFileConversionCapabilities(),
     canIUse(query) {
@@ -1273,6 +1287,11 @@ export function createMizar(options: MizarOptions): Mizar {
         encryptedStorageMaintenance: Object.fromEntries(encryptedStorageMaintenanceOperations.map(operation => [operation, encryptedMaintenance.available(operation)])) as NonNullable<ReturnType<Mizar['getCapabilities']>['encryptedStorageMaintenance']>,
         backgroundDownload: Object.fromEntries(backgroundDownloadOperations.map(operation => [operation, typeof adapter?.[operation] === 'function' && details?.backgroundDownload?.[operation] === true])) as Record<keyof BackgroundDownloadAPI, boolean>,
         fileConversion: { saveManagedFile: fileConversion.getFileConversionCapabilities().saveManagedFile, loadSandboxFile: fileConversion.getFileConversionCapabilities().loadSandboxFile },
+        fileProcessing: {
+          hashManagedFile: typeof adapter?.hashManagedFile === 'function' && details?.fileProcessing?.hashManagedFile === true,
+          transformManagedFile: typeof adapter?.transformManagedFile === 'function' && typeof adapter.releaseFiles === 'function'
+            && details?.fileProcessing?.transformManagedFile === true,
+        },
         fileAccess: Object.fromEntries(fileAccessOperations.map(operation => [operation, typeof adapter?.[operation] === 'function' && details?.fileAccess?.[operation] === true && (operation !== 'chooseFileAccess' || typeof adapter.releaseFileAccess === 'function') && (operation !== 'importFileAccess' || typeof adapter.releaseFiles === 'function')])) as Record<typeof fileAccessOperations[number], boolean>,
         appDirectories: { getAppDirectories: typeof adapter?.getAppDirectories === 'function' && details?.appDirectories?.getAppDirectories === true, resolveFilePath: typeof adapter?.getAppDirectories === 'function' && typeof adapter?.resolveManagedFile === 'function' && details?.appDirectories?.resolveFilePath === true },
         clipboardImages: Object.fromEntries(clipboardImageOperations.map(operation => [operation, typeof adapter?.[operation] === 'function' && details?.clipboardImages?.[operation] === true && (operation !== 'getClipboardImage' || typeof adapter?.releaseFiles === 'function')])) as Record<typeof clipboardImageOperations[number], boolean>,
@@ -1497,6 +1516,9 @@ export function createMizar(options: MizarOptions): Mizar {
   return api;
 }
 
+// Pure calculations also work before bootstrap (e.g. service initialization).
+const portableDecimal = createDecimal();
+const portableGeo = createGeo();
 let configured: Mizar | undefined;
 function current(): Mizar {
   if (!configured) throw new MizarError('NOT_INITIALIZED', 'Call configureMizar before using mz');
@@ -1522,6 +1544,8 @@ export function configureMizar(options: MizarOptions): Mizar {
 }
 /** Stable facade: imports do not become stale when providers are replaced. */
 export const mz: Mizar = {
+  get decimal() { return configured?.decimal ?? portableDecimal; },
+  get geo() { return configured?.geo ?? portableGeo; },
   async getRuntimeInfo() { return current().getRuntimeInfo(); },
   login(input) { return current().login(input); },
   requestPayment(input) { return current().requestPayment(input); },
@@ -1540,6 +1564,8 @@ export const mz: Mizar = {
   restoreDownloadTask(value) { return current().restoreDownloadTask(value); },
   releaseDownloadCheckpoint(value) { return current().releaseDownloadCheckpoint(value); },
   saveManagedFile(value) { return current().saveManagedFile(value); },
+  hashManagedFile(value) { return current().hashManagedFile(value); },
+  transformManagedFile(value) { return current().transformManagedFile(value); },
   loadSandboxFile(value) { return current().loadSandboxFile(value); },
   getAppDirectories() { return current().getAppDirectories(); },
   resolveFilePath(value) { return current().resolveFilePath(value); },

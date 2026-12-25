@@ -25,5 +25,6 @@ export function installWebCameraElement() {}
 export function createWebCameraRuntime() { return { supported: false, start: reject, stop: reject, takePhoto: reject, invoke: reject, dispose }; }
 export function createLynxImagePixels() { return { capabilities: () => ({ getImagePixelCapabilities: false, readImagePixels: false, writeImagePixels: false }), getImagePixelCapabilities: reject, readImagePixels: reject, writeImagePixels: reject, dispose }; }
 export function createLynxNativeTasks() { return { available: unavailable, executeDatabase: reject, getDatabaseVersion: reject, migrateDatabase: reject, closeDatabase: reject, runNativeTask: reject, getNativeTaskStats: reject, dispose }; }
+export function createTaroFaceDetector() { return { available: unavailable, detectFaces: reject, dispose }; }
 export const taroQrDecoderAvailable = unavailable;
 export const loadTaroQrDecoder = reject;

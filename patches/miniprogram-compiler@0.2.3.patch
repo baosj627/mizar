@@ -1,0 +1,14 @@
+diff --git a/src/index.js b/src/index.js
+--- a/src/index.js
++++ b/src/index.js
+@@ -1,3 +1,9 @@
+ const path = require('path')
+-const glob = require('glob')
++const { globSync } = require('glob')
++// Preserve glob 7's case-sensitive, sorted POSIX paths for wcc/wcsc.
++const glob = {
++  sync(pattern, options) {
++    return globSync(pattern, { ...options, posix: true, nocase: false }).sort((a, b) => a.localeCompare(b, 'en'))
++  }
++}
+ const unescapeJs = require('unescape-js')

@@ -1,23 +1,6 @@
 import { sandboxFields, sandboxFailure, sandboxUtf8Size } from './sandbox-files.mjs';
 
-// 与框架现有微信地图适配器使用相同的近似坐标转换；不是定位精度承诺。
-function wgs84ToGcj02(latitude, longitude) {
-  if (longitude < 72.004 || longitude > 137.8347 || latitude < .8293 || latitude > 55.8271) return { latitude, longitude };
-  const x = longitude - 105, y = latitude - 35, pi = Math.PI;
-  let a = -100 + 2 * x + 3 * y + .2 * y * y + .1 * x * y + .2 * Math.sqrt(Math.abs(x));
-  let b = 300 + x + 2 * y + .1 * x * x + .1 * x * y + .1 * Math.sqrt(Math.abs(x));
-  a += (20 * Math.sin(6 * x * pi) + 20 * Math.sin(2 * x * pi)) * 2 / 3
-    + (20 * Math.sin(y * pi) + 40 * Math.sin(y * pi / 3)) * 2 / 3
-    + (160 * Math.sin(y * pi / 12) + 320 * Math.sin(y * pi / 30)) * 2 / 3;
-  b += (20 * Math.sin(6 * x * pi) + 20 * Math.sin(2 * x * pi)) * 2 / 3
-    + (20 * Math.sin(x * pi) + 40 * Math.sin(x * pi / 3)) * 2 / 3
-    + (150 * Math.sin(x * pi / 12) + 300 * Math.sin(x * pi / 30)) * 2 / 3;
-  const r = latitude / 180 * pi, magic = 1 - .006693421622965943 * Math.sin(r) ** 2, sqrt = Math.sqrt(magic);
-  return {
-    latitude: latitude + a * 180 / ((6378245 * (1 - .006693421622965943) / (magic * sqrt)) * pi),
-    longitude: longitude + b * 180 / (6378245 / sqrt * Math.cos(r) * pi),
-  };
-}
+import { wgs84ToGcj02 } from './geo-conversion.mjs';
 
 /** 在任何异步等待之前读取有界自有数据字段，不执行属性 getter 或透传任意 URL。 */
 export function snapshotMapNavigationWire(input) {

@@ -9,6 +9,7 @@ import { assertLayoutReadyBuild } from './lynx-source-audit.mjs';
 import { readModulePlan } from '../../../toolchains/modules/config.cjs';
 import { selectAndroidNativeArtifacts, assertDisabledAndroidPayloadAbsent } from './native-module-scope.mjs';
 import { listZipEntries, readZipEntry } from '../../zip-read.mjs';
+import { rustPluginPlan } from '../../rust-plugins.mjs';
 import { validateAndroidRuntimeReceipt, runtimeProviders, assertAndroidRuntimePayload, androidApkAbis } from './runtime-inventory.mjs';
 import { ANDROID_RUNTIME_ASSET, V8_NOTICE_ASSET } from '../../../toolchains/android-runtime/config.mjs';
 
@@ -141,6 +142,19 @@ export function auditAndroidApk(artifact, { release = false, abi, plan = readMod
     for (const name of entries(aar).filter(name => /^jni\/[^/]+\/[^/]+\.so$/.test(name))) {
       const apkName = name.replace(/^jni\//, 'lib/'), value = { coordinate: record?.replacement ?? spec.coordinate, sha256: digest(member(aar, name)), fromSourceBuild: !!record?.libraries.some(value => value.entry === name) };
       const old = expected.get(apkName); if (old && old.sha256 !== value.sha256) throw new Error('Ambiguous APK origin'); expected.set(apkName, value);
+    }
+  }
+  for (const plugin of rustPluginPlan(root, 'android').filter(item => item.rust)) {
+    for (const target of androidApkAbis(abi)) {
+      const name = target + '/' + plugin.library;
+      assert.ok(!expected.has('lib/' + name), 'Ambiguous Rust plugin library origin');
+      const sha256 = sha(path.join(root, '.cache/mizar-rust/android/jniLibs', name));
+      const manifest = path.join(root, 'plugins', plugin.id, 'prebuilt/android', target, 'manifest.json');
+      const matchesPrebuilt = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).sha256 === sha256;
+      expected.set('lib/' + name, {
+        coordinate: 'mizar-rust:' + plugin.id, plugin: plugin.id, sha256, matchesPrebuilt,
+        fromSourceBuild: !matchesPrebuilt
+      });
     }
   }
   assertAndroidApkLibraries(actualOffsets, expected, abi);

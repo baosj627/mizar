@@ -8,7 +8,7 @@ export type MizarModuleName = keyof typeof catalog;
 export type MizarModuleFlags = Readonly<Record<MizarModuleName, boolean>>;
 declare const __MIZAR_MODULES__: MizarModuleFlags | undefined;
 const names = Object.keys(catalog) as MizarModuleName[];
-const asynchronous = new Set(['detectFaces', 'chooseLocation', 'openLocation', 'createMapContext', 'executeDatabase', 'getDatabaseVersion', 'migrateDatabase', 'closeDatabase', 'runNativeTask', 'getNativeTaskStats', 'getAudioInputDevices', 'setAudioInput', 'onAudioRoutingChange', 'createVideoContext', 'getVideoInfo', 'getVideoThumbnail', 'compressVideo', 'scanCode', 'scanImage', 'compressImage', 'cropImage', 'composeImage', 'renderSignature', 'getImagePixelCapabilities', 'readImagePixels', 'writeImagePixels', 'createImageEditorContext']);
+const asynchronous = new Set(['detectFaces', 'chooseLocation', 'openLocation', 'createMapContext', 'executeDatabase', 'getDatabaseVersion', 'migrateDatabase', 'closeDatabase', 'runNativeTask', 'hashManagedFile', 'transformManagedFile', 'getNativeTaskStats', 'getAudioInputDevices', 'setAudioInput', 'onAudioRoutingChange', 'createVideoContext', 'getVideoInfo', 'getVideoThumbnail', 'compressVideo', 'scanCode', 'scanImage', 'compressImage', 'cropImage', 'composeImage', 'renderSignature', 'getImagePixelCapabilities', 'readImagePixels', 'writeImagePixels', 'createImageEditorContext']);
 
 /** Bootstrap may further restrict a packaged module, never add a compiled-out implementation. */
 export function runtimeModuleFlags(restrictions?: Partial<MizarModuleFlags>): MizarModuleFlags {
@@ -81,6 +81,7 @@ export function moduleAdapter(adapter: MizarAdapter | undefined, flags: MizarMod
   if (!flags.audio) { hide('audio'); hide('audioRouting'); }
   if (!flags.videoPlayer) hide('videoPlayer');
   if (!flags.videoProcessing) hide('videoProcessing');
+  if (!flags.imageProcessing) hide('filterImagePixels');
   if (!flags.camera) {
     hide('createCameraView');
     if (adapter.chooseMedia) replace('chooseMedia', async (input: Parameters<NonNullable<MizarAdapter['chooseMedia']>>[0]) => {

@@ -38,6 +38,7 @@ public final class RequestCoordinator implements AutoCloseable {
         public final long cookieGeneration;
         public final int maximumBytes;
         private final URI uri;
+        private final boolean plainHttpsRead;
 
         public Options(String requestId, String url, String method, Map<String, String> headers, String body, long timeout) {
             this(requestId, url, method, headers, body, timeout, false);
@@ -79,8 +80,11 @@ public final class RequestCoordinator implements AutoCloseable {
             this.timeout = timeout;
             if (maximumBytes < 1 || maximumBytes > MAX_RESPONSE_BYTES) throw new IllegalArgumentException("Invalid response byte limit.");
             this.replaySafe = replaySafe; this.stream = stream; this.maximumBytes = maximumBytes;
-            // 桥上传来的是建议，不是重放许可；在原生端再次收窄到普通 HTTPS 只读查询。
-            this.conservativeTransport = conservativeTransport && isPlainHttpsRead();
+            // 只从已校验的不可变参数判定一次，供保守提示、连接池和 Cronet 幂等标记共用。
+            this.plainHttpsRead = replaySafe && !stream && !managedCookies && !binaryResponse
+                    && body == null && binaryBody == null && "https".equalsIgnoreCase(uri.getScheme())
+                    && ("GET".equals(normalized) || "HEAD".equals(normalized));
+            this.conservativeTransport = conservativeTransport && plainHttpsRead;
         }
 
         /** Never forward credentials to another origin or replay writes after a redirect. */
@@ -93,9 +97,7 @@ public final class RequestCoordinator implements AutoCloseable {
             } catch (RuntimeException error) { return false; }
         }
         boolean isPlainHttpsRead() {
-            return replaySafe && !stream && !managedCookies && !binaryResponse && body == null && binaryBody == null
-                    && "https".equalsIgnoreCase(uri.getScheme())
-                    && ("GET".equals(method) || "HEAD".equals(method));
+            return plainHttpsRead;
         }
         boolean isShortRead() {
             return !conservativeTransport && isPlainHttpsRead() && timeout > 0 && timeout <= 10_000;

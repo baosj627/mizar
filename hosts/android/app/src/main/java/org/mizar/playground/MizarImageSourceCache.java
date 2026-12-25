@@ -174,6 +174,26 @@ final class MizarImageSourceCache {
         catch (Exception error) { if (stream != null) destination.failWrite(stream); throw error; }
     }
     /** Only files named by a fully validated private manifest are eligible for deletion. */
+    private static boolean pruneForInsert(List<Record> records, List<Record> removed, Options input, long now) {
+        if (!MizarPolicy.available() || records.isEmpty() || records.size() > 1000) return false;
+        // snapshot 按 LRU 由旧到新排列；只传相对时间和排名，为新记录预留一个位置。
+        double[] rows = new double[records.size() * 2];
+        for (int i = 0; i < records.size(); i++) {
+            rows[2 * i] = now - records.get(i).lastUsedAt;
+            rows[2 * i + 1] = i;
+        }
+        int count = MizarPolicy.cache(rows, input.age, 0, input.count - 1);
+        if (count < 0) return false;
+        if (count == 0) return true;
+        int kept = 0;
+        for (int i = 0; i < records.size(); i++) {
+            Record record = records.get(i);
+            if (rows[2 * i] == 1) removed.add(record);
+            else records.set(kept++, record);
+        }
+        records.subList(kept, records.size()).clear();
+        return true;
+    }
     private static void prune(File pool, List<Record> records, Options input, long now) throws Exception {
         List<Record> removed = new ArrayList<>();
         for (Iterator<Record> iterator = records.iterator(); iterator.hasNext();) {
@@ -285,9 +305,11 @@ final class MizarImageSourceCache {
                 // 冷启动已完整校验索引与文件，热池只按内存时间戳淘汰过期项。
                 // 每次访问仍实际校验目标，不能为新增一张图反复 stat 全池 200 个文件。
                 List<Record> removed = new ArrayList<>();
-                for (Iterator<Record> iterator = records.iterator(); iterator.hasNext();) {
-                    Record record = iterator.next();
-                    if (now < record.lastUsedAt || now - record.lastUsedAt >= input.age) { iterator.remove(); removed.add(record); }
+                if (!pruneForInsert(records, removed, input, now)) {
+                    for (Iterator<Record> iterator = records.iterator(); iterator.hasNext();) {
+                        Record record = iterator.next();
+                        if (now < record.lastUsedAt || now - record.lastUsedAt >= input.age) { iterator.remove(); removed.add(record); }
+                    }
                 }
                 String name = hash(input.url) + "-" + UUID.randomUUID().toString() + ".image"; File target = exactFile(pool, name);
                 records.add(new Record(input.url, name, now, now, size));

@@ -51,7 +51,7 @@ const busy = (target, owner, path) => {
 
 /** Exclusive per-target writer lock, acquired before prepare/build touches output. */
 export function acquireBuildOutputLock(root, target, mode) {
-  if (!['h5', 'app', 'mp-weixin', 'mp-alipay', 'android-run', 'ios-run', 'harmony-run', 'native-build', 'release-all'].includes(target) || !['dev', 'build'].includes(mode) || ['native-build', 'release-all'].includes(target) && mode !== 'build') throw new Error('Invalid build lock target/mode');
+  if (!['h5', 'app', 'mp-weixin', 'mp-alipay', 'android-run', 'ios-run', 'harmony-run', 'native-build', 'release-all', 'rust-build'].includes(target) || !['dev', 'build'].includes(mode) || ['native-build', 'release-all', 'rust-build'].includes(target) && mode !== 'build') throw new Error('Invalid build lock target/mode');
   // 原生端共用旧锁路径，确保新旧脚本之间仍互斥，不让残留锁永久阻断启动。
   const directory = target === 'native-build' ? resolve(root, '.cache') : resolve(root, '.mizar', 'build-locks');
   mkdirSync(directory, { recursive: true });
