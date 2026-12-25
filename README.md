@@ -49,7 +49,9 @@ App 可将 `android` 换为 `ios` 或 `harmony`。页面服务与原生安装包
 
 在 WebStorm 或 IntelliJ IDEA 的「设置 → 插件 → Marketplace（插件市场）」中搜索 **Mizar DevTools**，确认发布者为 **Mizar**，点击「安装」，按提示重启 IDE。也可直接查看 [JetBrains Marketplace 插件页](https://plugins.jetbrains.com/plugin/37653-mizar-devtools)。
 
-1.2.1 支持 2025.1–2026.3（251–263.*）。启用内置 Git 插件后，可从「新建项目 → Mizar」选择一个或多个平台，也可以在已有项目中增加平台。详见 [DevTools 使用教程](https://baosj627.github.io/mizar/docs/guide/devtools/)。
+**Mizar DevTools 1.2.2** 已上架，支持 WebStorm 和 IntelliJ IDEA 2025.1–2026.3（251–263.*）。启用内置 Git 插件后，可从「新建项目 → Mizar」选择一个或多个平台，也可以给已有项目增加平台。
+
+新版支持准备 Node.js 和 pnpm、检查依赖更新与安全公告、在独立控制台查看运行输出。打包前可核对版本号和构建号，支付宝小程序打包成功后可直接打开支付宝开发者工具。详见 [DevTools 使用教程](https://baosj627.github.io/mizar/docs/guide/devtools/)。
 
 ## 本地配置
 
