@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AudioContext, RecorderContext, VideoPlayerContext, ManagedFile, DocumentFileType } from '@mizar/core';
 import CapabilityIcon from '../CapabilityIcon.vue';
+import { videoSample } from './video-sample.ts';
 const props = defineProps<{ mode: 'audio' | 'video' | 'document' | 'share' | 'notification' }>();
 const headings = { audio: '听一段，录一段', video: '打开一个视频', document: '直接预览文档', share: '分享这段文字', notification: '给自己发个提醒' };
 const note = { audio: '选择本地音频，或点击录音留下声音。不上传。', video: '选一个本地视频，试试播放、进度与倍速。不上传。', document: '选择 PDF 或 Office 文档，在系统预览中打开。', share: '交给系统分享面板；由你选择去向并确认。', notification: '点击才申请通知授权。仅发送这一条本机提醒。' };
@@ -10,7 +11,8 @@ const operation = computed(() => ({ audio: 'createAudioContext', video: 'createV
 const supported = ref(mz.canIUse(operation.value));
 const embedded = ref(false), embeddedVisible = ref(false), videoFileId = ref(''), coverPath = ref(''), compressedId = ref(''), videoFacts = ref('');
 const embeddedFullscreen = ref(false), standaloneVideo = ref(false);
-const networkSrc = ref('https://media.w3.org/2010/05/sintel/trailer.mp4'), networkVisible = ref(false);
+const networkAddress = ref(videoSample.src), networkSrc = ref('');
+const isSample = computed(() => networkSrc.value === videoSample.src);
 const embeddedPlayer = ref<{ requestFullscreen(): Promise<void> }>();
 const processing = ref({ getVideoInfo: false, getVideoThumbnail: false, compressVideo: false });
 const snippets = { audio: "const player = mz.createAudioContext();\nawait player.load({ fileId });\nawait player.play();\n// 结束后 await player.close()", video: "const player = await mz.createVideoContext({ fileId });\n// 使用系统播放界面；结束后 await player.close()", document: "await mz.openDocument({ fileId, fileType: 'pdf' });", share: "await mz.share({ text: '想分享的内容' });", notification: "await mz.showLocalNotification({\n  id: 'hello', title: 'Mizar 提醒', body: '你好！'\n});" };
@@ -25,7 +27,7 @@ function observeAudio(current: AudioContext) { stopAudioEvents?.(); stopAudioEve
 async function run(work: () => Promise<void>) { if (busy.value || retired) return; busy.value = true; message.value = ''; try { await work(); } catch (error) { if (!retired) { const value = error as { code?: string }; message.value = value.code === 'CANCELLED' ? '已取消' : value.code === 'UNSUPPORTED' ? '当前平台暂不支持这个功能' : value.code === 'PERMISSION_DENIED' ? '需要你允许对应的系统权限' : '没有完成，请检查文件格式或稍后再试'; } } finally { busy.value = false; } }
 async function accept(file: ManagedFile) { if (retired) { await mz.releaseFiles({ ids: [file.id] }); return false; } files.add(file.id); fileName.value = file.name || '已选择本地文件'; return true; }
 async function choose() { await run(async () => {
-  networkVisible.value = false; await nextTick();
+  networkSrc.value = ''; await nextTick();
   await closeAudio(); if (retired) return;
   await video?.close(); video = undefined;
   if (retired) return;
@@ -41,12 +43,12 @@ async function choose() { await run(async () => {
 }); }
 async function loadEmbedded() { if (retired || loadingVideo || !embeddedVisible.value || !videoFileId.value) return; loadingVideo = true; const original = videoFileId.value; try { await video?.close(); video = undefined; const current = await mz.createVideoContext({ videoId: 'common-media-preview', fileId: original }); if (retired || original !== videoFileId.value || !embeddedVisible.value) { await current.close(); return; } video = current; const state = await current.getState(); videoFacts.value = `${Math.round(state.width)} × ${Math.round(state.height)} · ${Math.round(state.duration)} 秒`; message.value = '点击播放器的播放按钮试试看'; } catch (error) { if (!retired) message.value = (error as { code?: string }).code === 'UNSUPPORTED' ? '当前壳暂不支持内嵌播放，请使用全屏查看' : '播放器没有准备好，可以重新选择视频'; } finally { loadingVideo = false; } }
 async function fullscreen() { await run(async () => { if (!videoFileId.value) return; if (embeddedFullscreen.value) { await embeddedPlayer.value?.requestFullscreen(); return; } if (!standaloneVideo.value) return; await video?.close(); video = undefined; embeddedVisible.value = false; if (retired) return; video = await mz.createVideoContext({ fileId: videoFileId.value }); message.value = '已打开独立播放器，从头准备当前视频'; }); }
-async function openNetwork() { await run(async () => { await video?.close(); video = undefined; embeddedVisible.value = false; networkVisible.value = false; await nextTick(); networkVisible.value = true; message.value = '点击视频中的播放按钮开始播放'; }); }
+async function openNetwork() { await run(async () => { await video?.close(); video = undefined; embeddedVisible.value = false; networkSrc.value = ''; await nextTick(); networkSrc.value = networkAddress.value.trim(); message.value = '点击视频中的播放按钮开始播放'; }); }
 async function restoreEmbedded() { await run(async () => { await video?.close(); video = undefined; if (!retired) embeddedVisible.value = true; }); }
 async function cover() { await run(async () => { const result = await mz.getVideoThumbnail({ fileId: videoFileId.value, maxWidth: 512, maxHeight: 512 }); if (await acceptOutput(result)) { coverPath.value = result.path; message.value = '封面来自这个视频的真实画面'; } }); }
 async function compress() { await run(async () => { await video?.pause().catch(() => {}); const result = await mz.compressVideo({ fileId: videoFileId.value, quality: 'medium' }); if (await acceptOutput(result)) { compressedId.value = result.id; message.value = `压缩结果 ${(result.size / 1048576).toFixed(1)} MB · ${result.width} × ${result.height}`; } }); }
 async function acceptOutput(file: ManagedFile) { if (retired) { await mz.releaseFiles({ ids: [file.id] }); return false; } files.add(file.id); return true; }
-const videoSnippet = computed(() => networkVisible.value ? '<MzVideo\n  src="https://example.com/video.mp4"\n  :controls="true"\n  object-fit="contain"\n  @error="handleVideoError"\n/>' : embedded.value ? '<MzVideo video-id="preview" />\nconst player = await mz.createVideoContext({\n  videoId: \'preview\', fileId\n});\nawait player.play();' : snippets.video);
+const videoSnippet = computed(() => networkSrc.value ? `<MzVideo\n  src="${videoSample.src}"\n  :controls="true"\n  :autoplay="false"\n  object-fit="contain"\n  @error="handleVideoError"\n/>` : embedded.value ? '<MzVideo video-id="preview" />\nconst player = await mz.createVideoContext({\n  videoId: \'preview\', fileId\n});\nawait player.play();' : snippets.video);
 async function togglePlay() { await run(async () => { if (!audio) return; if (playing.value) { await audio.pause(); playing.value = false; message.value = '已暂停'; } else { await audio.play(); playing.value = true; message.value = '播放中'; } }); }
 async function toggleRecord() { await run(async () => {
   if (!recording.value) { await closeAudio(); await closeRecorder(); if (retired) return; const current = mz.createRecorderContext(); let interrupted = false; recorder = current; stopRecorderEvents = current.onChange(event => { if (retired || recorder !== current) return; if (event.type === 'interruption' || event.type === 'error') { interrupted = true; recording.value = false; message.value = '录音已中断，可以重新录制'; } else if (event.type === 'ended' && !interrupted) { recording.value = true; message.value = '录音结束，点击结束录音保存'; } else if (!interrupted) recording.value = event.state === 'recording' || event.state === 'paused'; }); try { await current.start({ maxDuration: 60 }); if (retired || recorder !== current) { await current.close(); return; } recording.value = true; message.value = '录音中，点击结束'; } catch (error) { await closeRecorder().catch(() => {}); throw error; } }
@@ -64,12 +66,12 @@ onUnload(retire); onUnmounted(retire);
     <MzText v-if="!supported" class="common-media__note">当前平台暂不支持；完整支持情况见开发说明。</MzText>
     <MzInput v-if="mode === 'share'" v-model="shareText" placeholder="写一点想分享的内容" :disabled="busy" />
     <MzButton v-if="mode === 'video' || mode === 'document'" :disabled="busy || !supported" @tap="choose">选择{{ mode === 'video' ? '视频' : '文档' }}并打开</MzButton>
-    <MzInput v-if="mode === 'video'" v-model="networkSrc" label="网络视频地址" placeholder="https://example.com/video.mp4" :disabled="busy" />
-    <MzButton v-if="mode === 'video'" variant="outline" :disabled="busy || !supported || !networkSrc" @tap="openNetwork">播放网络视频</MzButton>
-    <MzVideo v-if="mode === 'video' && networkVisible" :src="networkSrc" title="Sintel · 示例视频" controls-mode="custom" height="420rpx" class="common-media__video" @error="error => { message = error.code === 'UNSUPPORTED' ? '请更新原生基座后使用网络视频' : '视频加载失败，请检查地址与网络'; }" />
-    <MzText v-if="mode === 'video' && networkVisible" class="common-media__note">示例片源：Sintel 预告片（Blender Foundation）。不会自动播放或上传文件。</MzText>
+    <MzInput v-if="mode === 'video'" v-model="networkAddress" label="网络视频地址" placeholder="输入 HTTP(S) 视频地址" :disabled="busy" />
+    <MzButton v-if="mode === 'video'" variant="outline" :disabled="busy || !supported || !networkAddress.trim()" @tap="openNetwork">播放网络视频</MzButton>
+    <MzVideo v-if="mode === 'video' && networkSrc" :src="networkSrc" :title="isSample ? videoSample.title : ''" :autoplay="false" controls-mode="custom" height="420rpx" class="common-media__video" @error="error => { message = error.code === 'UNSUPPORTED' ? '请更新原生基座后使用网络视频' : '视频加载失败，请检查地址与网络'; }" />
+    <MzText v-if="mode === 'video' && networkSrc" class="common-media__note">{{ isSample ? videoSample.caption + '。' : '' }}不会自动播放或上传文件。</MzText>
     <MzVideo v-if="mode === 'video' && embedded && embeddedVisible && videoFileId" ref="embeddedPlayer" video-id="common-media-preview" :title="fileName" controls-mode="custom" height="420rpx" class="common-media__video" @ready="loadEmbedded" @fullscreenchange="value => { message = value.fullScreen ? '已进入全屏，继续当前播放' : '已退出全屏，保留当前播放状态'; }" />
-    <MzText v-if="mode === 'video' && (networkVisible || embeddedVisible)" class="common-media__note">轻点画面显隐控制栏，拖动进度定位；点击倍速或静音切换。暂停时保留控制栏，微信使用原生控件。</MzText>
+    <MzText v-if="mode === 'video' && (networkSrc || embeddedVisible)" class="common-media__note">轻点画面显隐控制栏，拖动进度定位；点击倍速或静音切换。暂停时保留控制栏，微信使用原生控件。</MzText>
     <MzText v-if="mode === 'video' && videoFacts" class="common-media__note">{{ videoFacts }}</MzText>
     <MzView v-if="mode === 'video' && videoFileId && embedded" class="common-media__row common-media__video-actions"><MzButton v-if="!embeddedVisible || embeddedFullscreen || standaloneVideo" variant="outline" size="small" :disabled="busy || loadingVideo" @tap="embeddedVisible ? fullscreen() : restoreEmbedded()">{{ !embeddedVisible ? '回到页面内播放' : embeddedFullscreen ? '全屏查看' : '独立播放' }}</MzButton><MzButton v-if="processing.getVideoThumbnail" variant="outline" size="small" :disabled="busy || loadingVideo" @tap="cover">取一张封面</MzButton><MzButton v-if="processing.compressVideo" variant="outline" size="small" :disabled="busy || loadingVideo" @tap="compress">压缩视频</MzButton></MzView>
     <MzImage v-if="mode === 'video' && coverPath" :src="coverPath" mode="aspectFit" class="common-media__cover" alt="视频真实封面" />
