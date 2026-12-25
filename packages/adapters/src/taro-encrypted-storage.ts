@@ -1,4 +1,4 @@
-import {gcm} from '@noble/ciphers/aes';
+import {gcm} from '@noble/ciphers/aes.js';
 import {createGCMEncryptedRuntime} from './encrypted-storage-gcm.mjs';
 import {MizarError} from '../../core/src/errors.ts';
 import type {TaroRuntime} from './taro.ts';

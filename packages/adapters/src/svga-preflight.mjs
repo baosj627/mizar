@@ -1,6 +1,6 @@
 // SVGA 2 schema follows svga/SVGA-Format (Apache-2.0). This bounded preflight
 // replaces unsafe network/path/whole-buffer inflater entrypoints, not the renderer.
-import pako from 'pako';
+import * as pako from 'pako';
 import { inspectImage } from './image-codec.mjs';
 import { fitWideBitmap } from './svga-wide-bitmap.mjs';
 import { readSvgaZip } from './svga-zip.mjs';

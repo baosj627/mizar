@@ -1,6 +1,6 @@
 // In-memory ZIP admission; no filesystem extraction, SDK filename fallback,
 // encryption, symlinks, ZIP64 or unchecked whole-buffer decompression.
-import pako from 'pako';
+import * as pako from 'pako';
 import { SVGA_LIMITS } from './svga-render-limits.mjs';
 const fail = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const crcTable = Array.from({ length: 256 }, (_, value) => { for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ value >>> 1 : value >>> 1; return value >>> 0; });

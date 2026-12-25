@@ -51,6 +51,8 @@ export function ownedWechatAsset(root, resource, plan) {
   return owner ? { source, output: owner.ownerRoot + '/' + source, ownerRoot: owner.ownerRoot } : undefined;
 }
 export function wechatOwnedImageFilename(root, plan, resource) {
+  // Webpack may pass the query to the filename generator before the final graph audit.
+  if (typeof resource === 'string' && resource.includes('?')) throw new Error('WeChat owned images do not support processing queries');
   const result = ownedWechatAsset(root, resource, plan);
   if (!result) throw new Error('The owned image rule received an undeclared asset');
   return result.output;

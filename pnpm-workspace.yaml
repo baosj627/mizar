@@ -10,13 +10,13 @@ publicHoistPattern:
 
 # Match package.json's original npm Vue pins; pnpm does not read npm overrides.
 overrides:
-  '@vue/compiler-core': 3.5.47
-  '@vue/compiler-dom': 3.5.47
-  '@vue/compiler-sfc': 3.5.47
-  '@vue/runtime-core': 3.5.47
-  '@vue/runtime-dom': 3.5.47
-  '@vue/reactivity': 3.5.47
-  '@vue/shared': 3.5.47
+  '@vue/compiler-core': 3.5.48
+  '@vue/compiler-dom': 3.5.48
+  '@vue/compiler-sfc': 3.5.48
+  '@vue/runtime-core': 3.5.48
+  '@vue/runtime-dom': 3.5.48
+  '@vue/reactivity': 3.5.48
+  '@vue/shared': 3.5.48
   # Preserve the actually validated Babel helper/runtime set across installers.
   '@babel/helpers': 7.29.7
   '@babel/runtime': 7.29.7
@@ -29,12 +29,11 @@ overrides:
   '@tarojs/components>swiper': 12.1.2
   'cross-spawn@7': 7.1.1
   'websocket-driver@0.7': 0.8.3
-  'minimist@0.0.8': 0.2.4
   'download@7.1.0>decompress': 'npm:@xhmikosr/decompress@11.1.4'
 
   'shell-quote@1.10.0': 1.12.0
   'ws@6': 6.2.7
-  'ws@8': 8.23.2
+  'ws@8': 8.23.4
   'node-forge@1': 1.4.4
   'qs@6': 6.16.1
   'body-parser@1': 1.20.9
@@ -44,19 +43,59 @@ overrides:
   'joi@17': 17.13.9
   'engine.io@6': 6.6.13
   'markdown-it@14': 14.3.3
-  'glob@10.2.6': 10.5.0
+  # Keep legacy call sites on their tested API; do not override all PostCSS or glob users.
+  '@tarojs/cli>adm-zip': 0.6.1
+  'axios@1': 1.23.0
+  'sockjs>uuid': 11.1.1
+  'serialize-javascript@6': 7.1.6
+  'fast-uri@3': 3.1.9
+  'probe-image-size@7': 7.5.0
+  'semver@5': 5.7.3
+  'semver@6': 6.3.2
+  'semver@7': 7.8.6
+  'postcss-selector-parser@6': 6.1.6
+  'postcss-selector-parser@7': 7.2.1
+  'miniprogram-simulate>postcss': 8.5.35
+  'jsdom@24>parse5': 8.1.1
+  '@tarojs/helper>esbuild': 0.28.2
+  '@tarojs/webpack5-runner>esbuild': 0.28.2
+  # 旧版 Taro 和微信自动化工具的兼容范围，仅覆盖指定调用方。
+  '@tarojs/webpack5-runner@4.3.3>webpack': 5.114.3
+  '@tarojs/taro-loader@4.3.3>webpack': 5.114.3
+  '@tarojs/webpack5-prebundle@4.3.3>webpack': 5.114.3
+  '@tarojs/taro@4.3.3>webpack-dev-server': 5.2.7
+  '@tarojs/webpack5-runner@4.3.3>webpack-dev-server': 5.2.7
+  '@tarojs/webpack5-runner@4.3.3>html-minifier': 5.6.1
+  'miniprogram-automator@0.13.0>jimp': 2.3.1
+  'download-git-repo@3.0.2>git-clone': '-'
+  'download-git-repo@3.0.2>rimraf': '-'
+  'download@7.1.0>got': 11.8.6
+  'latest-version@5.1.0>package-json': 10.0.1
+  '@tarojs/webpack5-runner@4.3.3>webpackbar': 7.0.0
+  'miniprogram-automator@0.13.0>debug': 4.4.3
+  'glob@10': 14.0.6
+  'glob@13': 14.0.6
+  'minimatch@10': 11.0.22
+  'renderkid>css-select': 7.0.0
+  'svgo>css-select': 7.0.0
+  'renderkid>htmlparser2': 12.0.0
+  '@rsbuild/plugin-check-syntax>htmlparser2': 12.0.0
+  'svgo>css-what': 8.1.0
   # 0.7.1 changed its template peer to 0.11.x, but vue-lynx still uses 0.10.x.
   # Pin the compatible release within vue-lynx's declared ^0.7.0 range.
   'vue-lynx@0.5.1>@lynx-js/css-extract-webpack-plugin': 0.7.0
 
-# 旧版 Taro 模板下载器以 CommonJS 调用解压函数，新维护包是 ESM。
 patchedDependencies:
   'download@7.1.0': patches/download@7.1.0.patch
+  'download-git-repo@3.0.2': patches/download-git-repo@3.0.2.patch
+  'latest-version@5.1.0': patches/latest-version@5.1.0.patch
+  'miniprogram-automator@0.13.0': patches/miniprogram-automator@0.13.0.patch
+  '@tarojs/webpack5-runner@4.3.3': patches/@tarojs__webpack5-runner@4.3.3.patch
 
 strictDepBuilds: true
 strictPeerDependencies: true
 allowBuilds:
-  '@swc/core@1.3.96': true
+  '@swc/core@1.3.96 || 1.16.32': true
   'esbuild@0.21.5 || 0.28.2': true
   # Use the published platform-specific binaries, not local source builds.
   '@parcel/watcher': false

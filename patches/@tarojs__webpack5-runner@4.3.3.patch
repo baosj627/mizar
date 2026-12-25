@@ -1,0 +1,139 @@
+diff --git a/dist/index.h5.js b/dist/index.h5.js
+--- a/dist/index.h5.js
++++ b/dist/index.h5.js
+@@ -30,7 +30,7 @@
+ const webpack5_prebundle_1 = __importDefault(require("@tarojs/webpack5-prebundle"));
+ const detect_port_1 = __importDefault(require("detect-port"));
+ const webpack_1 = __importDefault(require("webpack"));
+-const webpack_dev_server_1 = __importDefault(require("webpack-dev-server"));
++const DevServer = require("./utils/devServerV5");
+ const utils_1 = require("./utils");
+ const app_1 = __importDefault(require("./utils/app"));
+ const logHelper_1 = require("./utils/logHelper");
+@@ -110,7 +110,7 @@
+                 const firstEntry = Object.keys(entry)[0];
+                 const pathname = combination.isBuildNativeComp ? `/${firstEntry}.html` : '/';
+                 const devUrl = (0, node_url_1.format)({
+-                    protocol: ((_b = webpackConfig.devServer) === null || _b === void 0 ? void 0 : _b.https) ? 'https' : 'http',
++                    protocol: DevServer.protocol(webpackConfig.devServer),
+                     hostname: (0, utils_1.formatOpenHost)((_c = webpackConfig.devServer) === null || _c === void 0 ? void 0 : _c.host),
+                     port: (_d = webpackConfig.devServer) === null || _d === void 0 ? void 0 : _d.port,
+                     pathname: routerMode === 'browser' ? routerBasename : pathname
+@@ -121,7 +121,7 @@
+                 if (config.withoutBuild)
+                     return;
+                 const compiler = (0, webpack_1.default)(webpackConfig);
+-                const server = new webpack_dev_server_1.default(webpackConfig.devServer, compiler);
++                const server = new DevServer(webpackConfig.devServer, compiler);
+                 prebundle === null || prebundle === void 0 ? void 0 : prebundle.postCompilerStart(compiler);
+                 (0, logHelper_1.bindDevLogger)(compiler, devUrl);
+                 compiler.hooks.emit.tapAsync('taroBuildDone', (compilation, callback) => __awaiter(this, void 0, void 0, function* () {
+diff --git a/dist/plugins/MiniPlugin.js b/dist/plugins/MiniPlugin.js
+--- a/dist/plugins/MiniPlugin.js
++++ b/dist/plugins/MiniPlugin.js
+@@ -55,7 +55,8 @@
+ exports.baseCompName = 'comp';
+ exports.customWrapperName = 'custom-wrapper';
+ const PLUGIN_NAME = 'TaroMiniPlugin';
+ const CHILD_COMPILER_TAG = 'child';
++const pendingTemplates = Symbol('taro.pendingTemplates');
+ exports.STYLE_ISOLATION_APPLY_SHARED = 'apply-shared';
+ exports.STYLE_ISOLATION_SHARED = 'shared';
+ function isLoaderExist(loaders, loaderName) {
+@@ -1201,10 +1202,11 @@
+                     if (!template.isSupportRecursive && !page.isNative) {
+                         config.content.usingComponents[exports.baseCompName] = importBaseCompPath;
+                     }
+                     this.generateConfigFile(compilation, compiler, page.path, config.content);
+                 }
+             });
++            yield this.minifyTemplates(compilation, compiler);
+         });
+     }
+     /** 生成小程序相关文件 */
+     generateMiniFiles(compilation, compiler) {
+@@ -1330,7 +1332,8 @@
+             });
+             this.generateTabBarFiles(compilation, compiler);
+             this.injectCommonStyles(compilation, compiler);
++            yield this.minifyTemplates(compilation, compiler);
+             this.hooks.afterGenerateFiles.call(compilation, compiler);
+             if (this.themeLocation) {
+                 this.generateDarkModeFile(compilation, compiler);
+             }
+@@ -1382,16 +1385,30 @@
+     generateTemplateFile(compilation, compiler, filePath, templateFn, ...options) {
+         var _a;
+         const { RawSource } = compiler.webpack.sources;
+-        let templStr = templateFn(...options);
+-        const fileTemplName = this.getTemplatePath(this.getComponentName(filePath));
+-        if ((_a = this.options.combination.config.minifyXML) === null || _a === void 0 ? void 0 : _a.collapseWhitespace) {
+-            const minify = require('html-minifier').minify;
+-            templStr = minify(templStr, {
+-                collapseWhitespace: true,
+-                keepClosingSlash: true
+-            });
+-        }
+-        compilation.assets[fileTemplName] = new RawSource(templStr);
++        const templStr = templateFn(...options);
++        const fileTemplName = this.getTemplatePath(this.getComponentName(filePath));
++        const source = new RawSource(templStr);
++        compilation.assets[fileTemplName] = source;
++        // Taro 的分包钩子是同步的。记录当前编译产生的模板，在异步的生成阶段等待压缩完成。
++        if ((_a = this.options.combination.config.minifyXML) === null || _a === void 0 ? void 0 : _a.collapseWhitespace) {
++            (compilation[pendingTemplates] ??= new Map()).set(fileTemplName, source);
++        }
++    }
++    async minifyTemplates(compilation, compiler) {
++        const templates = compilation[pendingTemplates];
++        if (!templates) return;
++        delete compilation[pendingTemplates];
++        const { minify } = await import('html-minifier');
++        const { RawSource } = compiler.webpack.sources;
++        for (const [name, source] of templates) {
++            if (compilation.assets[name] !== source) continue;
++            const text = await minify(source.source(), {
++                collapseWhitespace: true,
++                keepClosingSlash: true,
++                caseSensitive: true
++            });
++            compilation.assets[name] = new RawSource(text);
++        }
+     }
+     generateXSFile(compilation, compiler, xsPath) {
+         const { RawSource } = compiler.webpack.sources;
+diff --git a/dist/utils/devServerV5.js b/dist/utils/devServerV5.js
+new file mode 100644
+--- /dev/null
++++ b/dist/utils/devServerV5.js
+@@ -0,0 +1,30 @@
++"use strict";
++const Server = require("webpack-dev-server");
++
++// v4 的显式 server 优先于 http2 和 https；Taro 默认仍会传入 https: false。
++function serverType({ server, http2, https }) {
++    if (typeof server === 'string') return server;
++    return server?.type || (http2 ? 'spdy' : https ? 'https' : 'http');
++}
++
++module.exports = class DevServer extends Server {
++    static protocol(options) {
++        return serverType(options) === 'http' ? 'http' : 'https';
++    }
++
++    constructor(config, compiler) {
++        const { server, http2, https, onBeforeSetupMiddleware, onAfterSetupMiddleware, ...rest } = config;
++        const { cacert, ...options } = { ...https, ...server?.options };
++        if (cacert !== undefined && options.ca === undefined) options.ca = cacert;
++        super({ ...rest, server: { type: serverType(config), options } }, compiler);
++        this.beforeSetup = onBeforeSetupMiddleware;
++        this.afterSetup = onAfterSetupMiddleware;
++    }
++
++    // 保持旧回调在中间件实际挂载前后运行，不能一起放进 v5 的 setupMiddlewares 回调。
++    setupMiddlewares() {
++        this.beforeSetup?.call(this.options, this);
++        super.setupMiddlewares();
++        this.afterSetup?.call(this.options, this);
++    }
++};

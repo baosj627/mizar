@@ -1,6 +1,6 @@
 // 旧宿主限制单张图片边长。只在能证明画面等价时压缩透明占位或去掉所有帧都在画布外的列。
 // 不依赖浏览器 Canvas、文件系统或 SDK；原始下载字节及缓存不变。
-import pako from 'pako';
+import * as pako from 'pako';
 import { svgaCrc32 } from './svga-zip.mjs';
 import { SVGA_LIMITS, EMPTY_FRAME } from './svga-render-limits.mjs';
 

@@ -9,10 +9,10 @@ const workspaceText = await readFile(new URL('../pnpm-workspace.yaml', import.me
 const vuePins = Object.fromEntries([
   'compiler-core', 'compiler-dom', 'compiler-sfc', 'runtime-core',
   'runtime-dom', 'reactivity', 'shared'
-].map(name => [`@vue/${name}`, '3.5.47']));
+].map(name => [`@vue/${name}`, '3.5.48']));
 const babelPins = { '@babel/helpers': '7.29.7', '@babel/runtime': '7.29.7', '@babel/runtime-corejs3': '7.29.7' };
 const buildPolicy = {
-  '@swc/core@1.3.96': true,
+  '@swc/core@1.3.96 || 1.16.32': true,
   'esbuild@0.21.5 || 0.28.2': true,
   '@parcel/watcher': false,
   '@tarojs/binding': false,
@@ -105,7 +105,13 @@ function assertPolicy(config, manifest = rootPackage) {
   assert.equal(config.linkWorkspacePackages, true);
   assert.equal(config.hoistWorkspacePackages, true);
   assert.deepEqual(config.publicHoistPattern, ['@mizar/*']);
-  assert.deepEqual(config.patchedDependencies, { 'download@7.1.0': 'patches/download@7.1.0.patch' });
+  assert.deepEqual(config.patchedDependencies, {
+    'download@7.1.0': 'patches/download@7.1.0.patch',
+    'download-git-repo@3.0.2': 'patches/download-git-repo@3.0.2.patch',
+    'latest-version@5.1.0': 'patches/latest-version@5.1.0.patch',
+    'miniprogram-automator@0.13.0': 'patches/miniprogram-automator@0.13.0.patch',
+    '@tarojs/webpack5-runner@4.3.3': 'patches/@tarojs__webpack5-runner@4.3.3.patch'
+  });
   assert.equal(config.strictDepBuilds, true);
   assert.equal(config.strictPeerDependencies, true);
   assert.deepEqual(config.allowBuilds, buildPolicy, 'only audited exact native versions may run scripts');
@@ -119,12 +125,11 @@ function assertPolicy(config, manifest = rootPackage) {
     '@tarojs/components>swiper': '12.1.2',
     'cross-spawn@7': '7.1.1',
     'websocket-driver@0.7': '0.8.3',
-    'minimist@0.0.8': '0.2.4',
     'download@7.1.0>decompress': 'npm:@xhmikosr/decompress@11.1.4',
 
     'shell-quote@1.10.0': '1.12.0',
     'ws@6': '6.2.7',
-    'ws@8': '8.23.2',
+    'ws@8': '8.23.4',
     'node-forge@1': '1.4.4',
     'qs@6': '6.16.1',
     'body-parser@1': '1.20.9',
@@ -134,7 +139,42 @@ function assertPolicy(config, manifest = rootPackage) {
     'joi@17': '17.13.9',
     'engine.io@6': '6.6.13',
     'markdown-it@14': '14.3.3',
-    'glob@10.2.6': '10.5.0',
+    '@tarojs/cli>adm-zip': '0.6.1',
+    'axios@1': '1.23.0',
+    'sockjs>uuid': '11.1.1',
+    'serialize-javascript@6': '7.1.6',
+    'fast-uri@3': '3.1.9',
+    'probe-image-size@7': '7.5.0',
+    'semver@5': '5.7.3',
+    'semver@6': '6.3.2',
+    'semver@7': '7.8.6',
+    'postcss-selector-parser@6': '6.1.6',
+    'postcss-selector-parser@7': '7.2.1',
+    'miniprogram-simulate>postcss': '8.5.35',
+    'jsdom@24>parse5': '8.1.1',
+    '@tarojs/helper>esbuild': '0.28.2',
+    '@tarojs/webpack5-runner>esbuild': '0.28.2',
+    '@tarojs/webpack5-runner@4.3.3>webpack': '5.114.3',
+    '@tarojs/taro-loader@4.3.3>webpack': '5.114.3',
+    '@tarojs/webpack5-prebundle@4.3.3>webpack': '5.114.3',
+    '@tarojs/taro@4.3.3>webpack-dev-server': '5.2.7',
+    '@tarojs/webpack5-runner@4.3.3>webpack-dev-server': '5.2.7',
+    '@tarojs/webpack5-runner@4.3.3>html-minifier': '5.6.1',
+    'miniprogram-automator@0.13.0>jimp': '2.3.1',
+    'download-git-repo@3.0.2>git-clone': '-',
+    'download-git-repo@3.0.2>rimraf': '-',
+    'download@7.1.0>got': '11.8.6',
+    'latest-version@5.1.0>package-json': '10.0.1',
+    '@tarojs/webpack5-runner@4.3.3>webpackbar': '7.0.0',
+    'miniprogram-automator@0.13.0>debug': '4.4.3',
+    'glob@10': '14.0.6',
+    'glob@13': '14.0.6',
+    'minimatch@10': '11.0.22',
+    'renderkid>css-select': '7.0.0',
+    'svgo>css-select': '7.0.0',
+    'renderkid>htmlparser2': '12.0.0',
+    '@rsbuild/plugin-check-syntax>htmlparser2': '12.0.0',
+    'svgo>css-what': '8.1.0',
     'vue-lynx@0.5.1>@lynx-js/css-extract-webpack-plugin': '0.7.0'
   }, 'only the reviewed parent-specific peer providers may change');
   assert.ok(!Object.hasOwn(config.overrides, 'postcss'), 'do not globally replace the application PostCSS');
@@ -157,18 +197,18 @@ test('workspace, Vue pins, targeted peer providers, and lifecycle allowlist are 
 
 test('original renderer and compiler pins cannot silently drift during package-manager migration', () => {
   const dependencies = {
-    '@lynx-js/web-core': '0.29.0', '@tarojs/components': '4.3.3', '@tarojs/runtime': '4.3.3',
-    '@tarojs/shared': '4.3.3', '@tarojs/taro': '4.3.3', 'lunar-javascript': '1.7.7',
-    vue: '3.5.47', 'vue-lynx': '0.5.1'
+    '@lynx-js/web-core': '0.31.0', '@tarojs/components': '4.3.3', '@tarojs/runtime': '4.3.3',
+    '@tarojs/shared': '4.3.3', '@tarojs/taro': '4.3.3', 'lunar-javascript': '1.7.9',
+    vue: '3.5.48', 'vue-lynx': '0.5.1'
   };
   const development = {
-    '@babel/core': '7.29.7', '@lynx-js/rspeedy': '0.14.5', '@rsbuild/core': '1.7.3',
+    '@babel/core': '7.29.7', '@lynx-js/rspeedy': '0.14.5', '@rsbuild/core': '1.7.6',
     '@rsbuild/plugin-sass': '1.5.3', '@rsbuild/plugin-vue': '1.2.9', '@rspack/core': '1.7.12',
-    '@tarojs/cli': '4.3.3', '@tarojs/plugin-framework-vue3': '4.3.3', '@tarojs/plugin-platform-weapp': '4.3.3',
-    '@tarojs/webpack5-runner': '4.3.3', '@types/node': '22.19.7', '@vue/babel-plugin-jsx': '1.5.0',
-    '@vue/compiler-dom': '3.5.47', '@vue/compiler-sfc': '3.5.47', 'babel-preset-taro': '4.3.3',
-    json5: '2.2.3', 'magic-string': '0.30.21', 'miniprogram-automator': '0.12.1',
-    postcss: '8.5.35', sass: '1.93.2', typescript: '5.9.3', 'vue-tsc': '3.1.3', webpack: '5.91.0'
+    '@swc/core': '1.16.32', '@tarojs/cli': '4.3.3', '@tarojs/plugin-framework-vue3': '4.3.3', '@tarojs/plugin-platform-weapp': '4.3.3',
+    '@tarojs/webpack5-runner': '4.3.3', '@types/node': '22.20.8', '@vue/babel-plugin-jsx': '1.5.0',
+    '@vue/compiler-dom': '3.5.48', '@vue/compiler-sfc': '3.5.48', 'babel-preset-taro': '4.3.3',
+    json5: '2.2.3', 'magic-string': '1.5.3', 'miniprogram-automator': '0.13.0',
+    postcss: '8.5.35', sass: '1.109.0', typescript: '5.9.3', 'vue-tsc': '3.4.4', webpack: '5.114.3'
   };
   for (const [name, version] of Object.entries(dependencies)) assert.equal(rootPackage.dependencies[name], version, name);
   for (const [name, version] of Object.entries(development)) assert.equal(rootPackage.devDependencies[name], version, name);
@@ -214,17 +254,17 @@ test('the real root type-only template import has a direct pinned provider rathe
 test('root tooling and copied SDK assets have explicit pins matching the actual adapter owner', async () => {
   const directTools = {
     '@lynx-js/template-webpack-plugin': '0.11.2', '@lynx-js/tasm': '0.0.39',
-    esbuild: '0.21.5', cssnano: '6.1.2', 'vue-loader': '17.4.2', terser: '5.51.4',
-    '@vue/runtime-core': '3.5.47', acorn: '8.18.0', pngjs: '3.4.0',
+    esbuild: '0.28.2', cssnano: '7.1.9', 'vue-loader': '17.4.2', terser: '5.51.4',
+    '@vue/runtime-core': '3.5.48', acorn: '8.19.2', pngjs: '7.0.0',
     '@lynx-js/web-elements': '0.12.22', '@tarojs/helper': '4.3.3',
-    saxes: '6.0.0', xmlchars: '2.2.0', ws: '8.23.2'
+    saxes: '6.0.0', xmlchars: '2.2.0', ws: '8.23.4'
   };
   for (const [name, version] of Object.entries(directTools)) assert.equal(rootPackage.devDependencies[name], version, name);
   const adapter = JSON.parse(await readFile(new URL('../packages/adapters/package.json', import.meta.url), 'utf8'));
   const bundler = await readFile(new URL('../lynx.config.ts', import.meta.url), 'utf8');
   const copied = {
-    '@mediapipe/tasks-vision': '0.10.32', '@noble/ciphers': '1.3.0', jsqr: '1.4.0',
-    leaflet: '1.9.4', pako: '2.1.0', svga: '2.1.1'
+    '@mediapipe/tasks-vision': '0.10.32', '@noble/ciphers': '2.5.0', jsqr: '1.4.0',
+    leaflet: '1.9.4', pako: '3.0.3', svga: '2.1.1'
   };
   for (const [name, version] of Object.entries(copied)) {
     assert.equal(adapter.dependencies[name], version, `adapter-owned ${name}`);
@@ -250,7 +290,7 @@ test('typecheck source preparation declares both renderer outputs without requir
 test('configuration guard rejects broad approval, workspace registry drift and global peer/hoist workarounds', () => {
   const mutations = [
     candidate => { candidate.allowBuilds['@swc/core'] = true; },
-    candidate => { delete candidate.allowBuilds['@swc/core@1.3.96']; candidate.allowBuilds['@swc/core@^1.3.96'] = true; },
+    candidate => { delete candidate.allowBuilds['@swc/core@1.3.96 || 1.16.32']; candidate.allowBuilds['@swc/core@^1.3.96'] = true; },
     candidate => { candidate.allowBuilds['esbuild@0.21.5 || 0.28.2'] = 'true'; },
     candidate => { candidate.allowBuilds['@tarojs/cli'] = true; },
     candidate => { candidate.strictDepBuilds = false; },

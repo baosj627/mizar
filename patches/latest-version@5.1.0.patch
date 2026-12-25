@@ -1,0 +1,9 @@
+diff --git a/index.js b/index.js
+--- a/index.js
++++ b/index.js
+@@ -2,4 +2,3 @@
+-const packageJson = require('package-json');
+-
+ const lastestVersion = async (packageName, options) => {
++	const {default: packageJson} = await import('package-json');
+ 	const {version} = await packageJson(packageName.toLowerCase(), options);
