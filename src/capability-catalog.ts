@@ -23,7 +23,7 @@ export const capabilities = [
   { id: 'system', title: '系统操作', api: 'mz.openSystemSettings', summary: '系统设置、应用跳转、短信与邮件' },
   { id: 'haptics', title: '振动与触感', api: 'mz.vibratePattern', summary: '查询硬件，再体验不同触感' },
   { id: 'accessibility', title: '无障碍体验', api: 'mz.getAccessibilityInfo', summary: '读屏、播报与文字大小' },
-  { id: 'animation', title: '动画播放', api: 'mz.createSvgaContext', summary: '播放、暂停和控制示例动画' },
+  { id: 'animation', title: 'SVGA 动画播放', api: 'mz.createSvgaContext', summary: '加载无声示例，直接重播、倒放或定位到指定帧' },
   { id: 'updates', title: '资源与应用更新', api: 'mz.getBundleUpdateState', summary: '查看资源状态与更新流程' },
 ] as const;
 export type Capability = (typeof capabilities)[number];
