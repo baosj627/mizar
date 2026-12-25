@@ -31,17 +31,16 @@ QR-only fallback support must not be described as universal barcode decoding.
   App-only authenticated same-install backups reuse those SDKs' single-store
   backup/restore and existing OS-vault providers in an isolated private purpose;
   no new cryptographic library, key escrow, cloud export or SDK license is added.
-  MMKV's existing CFB is not described as AEAD. Scope and evidence boundaries:
-  `docs/encrypted-storage-maintenance.md`.
+  MMKV's existing CFB is not described as AEAD.
 - SVGA integration/version/platform differences and full upstream licenses are
   retained in `hosts/LICENSE-SVGA-*`, `packages/adapters/SVGA-LICENSE.txt` and
   `packages/ui/src/vendor/svga-weapp/NOTICE.md`. Source vendor modifications are
-  bounded ownership/decoding/platform adaptation, not a new commercial SDK.
+  bounded ownership/decoding/platform adaptation.
 - `pako 2.1.0` provides bounded zlib preflight; its MIT/Zlib distribution license
   remains in the pinned package and is copied alongside built vendor notices.
 - `leaflet 1.9.4` retains its BSD-2-Clause license in local map distributions.
-  TianDiTu is an application-configured service, not bundled private map data,
-  and the old provider.json/Key is intentionally excluded.
+  TianDiTu is an application-configured service; no private map data or
+  application service key is bundled.
 - MediaPipe Tasks/BlazeFace retain Apache-2.0 license/model card under
   `assets/mizar-face`; H5 ships local WASM/model, Android ships the same model.
   Detection is local geometric output, not identity/liveness certification.

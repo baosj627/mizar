@@ -876,10 +876,10 @@
     "id": "svga",
     "name": "MzSvga",
     "component": "MzSvga",
-    "title": "专用验证场景待补充",
-    "available": false,
-    "mode": "unavailable",
-    "note": "需 animationId、动画会话和素材，请在项目中体验播放。"
+    "title": "无声动画 · 首次加载与直接重播",
+    "available": true,
+    "mode": "interactive",
+    "note": ""
   },
   {
     "id": "tab-host",
