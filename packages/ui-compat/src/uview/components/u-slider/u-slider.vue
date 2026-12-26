@@ -150,9 +150,9 @@ const rootStyle = computed(() => {
     // Lynx 的 overflow 默认是 hidden,不显式放开会裁掉滑块圆点与数值气泡
     overflow: 'visible',
     width: '100%',
-    height: $u.addUnit(props.height),
-    borderRadius: '999px',
-    backgroundColor: props.inactiveColor,
+    // 触摸区域至少容纳整个圆点，轨道粗细不参与命中测试。
+    height: $u.addUnit(props.blockWidth),
+    minHeight: $u.addUnit(props.height),
   }
   // 气泡/边界值显示在上方或下方时,给根节点留出空间(与源码一致的 80rpx)
   if (
@@ -167,13 +167,21 @@ const rootStyle = computed(() => {
   ) {
     base.marginBottom = $u.addUnit(80)
   }
-  return $u.toStyle([base, props.disabled ? { opacity: '0.5' } : {}, props.customStyle])
+  return $u.toStyle([base, props.customStyle])
 })
+
+// 禁用态分别淡化轨道和圆点，避免原生端对整个手势层做透明合成时裁掉两端。
+const trackStyle = computed(() => ({
+  height: $u.addUnit(props.height),
+  backgroundColor: props.inactiveColor,
+  opacity: props.disabled ? 0.5 : 1,
+}))
 
 /** 进度条(已选中部分)样式 */
 const gapStyle = computed(() => ({
   width: percent.value + '%',
-  height: '100%',
+  height: $u.addUnit(props.height),
+  opacity: props.disabled ? 0.5 : 1,
   backgroundColor: props.activeColor,
   borderRadius: '999px',
   // 拖动期间去掉过渡,松手/外部赋值时才做宽度动画
@@ -192,14 +200,13 @@ const blockStyle = computed(() =>
   ]),
 )
 
-/**
- * 默认圆点的外框尺寸。Lynx 里绝对定位的 button-wrap 宽度受已选进度条(gap)宽度约束,
- * 进度很小时圆点会被压成一条竖线、0 时完全看不见;给外框定宽高后圆点始终完整,
- * translate(50%) 也按圆点宽度居中到进度末端。自定义插槽尺寸未知,不设。
- */
-const buttonWrapStyle = computed(() =>
-  slots.default ? {} : { width: $u.addUnit(props.blockWidth), height: $u.addUnit(props.blockWidth) },
-)
+// 圆点相对整条轨道定位，0% 时也不依赖宽度为零的进度节点。
+const buttonWrapStyle = computed(() => ({
+  left: percent.value + '%',
+  transition: dragging.value ? 'none' : 'left 0.2s',
+  opacity: props.disabled ? 0.5 : 1,
+  ...(slots.default ? {} : { width: $u.addUnit(props.blockWidth), height: $u.addUnit(props.blockWidth) }),
+}))
 
 /** 量轨道尺寸的定时器(布局稳定后再量一次) */
 let measureTimers: ReturnType<typeof setTimeout>[] = []
@@ -421,21 +428,20 @@ onUnmounted(() => {
       >{{ endLabel }}</MzCompatText
     >
 
-    <!-- 已选中的进度部分 -->
-    <MzCompatView class="u-slider__gap" :style="gapStyle">
-      <MzCompatView class="u-slider__button-wrap" :style="buttonWrapStyle">
-        <slot v-if="slots.default" />
-        <MzCompatView v-else class="u-slider__button" :style="blockStyle" />
+    <MzCompatView class="u-slider__track" :style="trackStyle" />
+    <MzCompatView class="u-slider__gap" :style="gapStyle" />
+    <MzCompatView class="u-slider__button-wrap" :style="buttonWrapStyle">
+      <slot v-if="slots.default" />
+      <MzCompatView v-else class="u-slider__button" :style="blockStyle" />
 
-        <!-- 当前数值气泡 -->
-        <MzCompatView
-          v-if="showValue"
-          class="u-slider__value"
-          :class="`u-slider__value--${valuePosition}`"
-        >
-          <MzCompatText class="u-slider__value-text">{{ displayValue }}</MzCompatText>
-          <MzCompatView class="u-slider__value-arrow" :class="`u-slider__value-arrow--${valuePosition}`" />
-        </MzCompatView>
+      <!-- 当前数值气泡 -->
+      <MzCompatView
+        v-if="showValue"
+        class="u-slider__value"
+        :class="`u-slider__value--${valuePosition}`"
+      >
+        <MzCompatText class="u-slider__value-text">{{ displayValue }}</MzCompatText>
+        <MzCompatView class="u-slider__value-arrow" :class="`u-slider__value-arrow--${valuePosition}`" />
       </MzCompatView>
     </MzCompatView>
   </MzCompatView>
@@ -443,6 +449,15 @@ onUnmounted(() => {
 
 <style>
 /* 微信递归模板透传 class，不透传 scoped 属性。内部样式统一限定在 u-slider__ 前缀。 */
+
+.u-slider__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 999px;
+}
 
 .u-slider__gap {
   display: flex;
@@ -459,9 +474,8 @@ onUnmounted(() => {
   justify-content: center;
   position: absolute;
   top: 50%;
-  right: 0;
   overflow: visible;
-  transform: translate(50%, -50%);
+  transform: translate(-50%, -50%);
 }
 
 .u-slider__button {
