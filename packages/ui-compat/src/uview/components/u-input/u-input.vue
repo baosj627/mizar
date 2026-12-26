@@ -76,8 +76,8 @@ import MzCompatText from '../../../primitives/MzCompatText.vue';
  * - focus 用原生 input / textarea 的 focus UI 方法实现(挂载时或变为 true 时延时聚焦),
  *   并 expose focus() / blur() 供父组件主动唤起、收起键盘;
  * - fixed / auto-height / cursor-spacing / selection-start / selection-end /
- *   show-confirmbar / adjust-position / confirm-hold 均为 uni 专属能力,
- *   prop 保留(API 1:1)但 Lynx 无对应实现,不生效;placeholder-style 照常透传,
+ *   show-confirmbar / adjust-position / confirm-hold 在 Lynx 下无对应实现,
+ *   微信支持 adjust-position 和 textarea 的 show-confirmbar;placeholder-style 照常透传,
  *   Lynx 原生 input 未开放 placeholder 样式定制,可能不生效;
  * - blur 后延时 100ms 收起清除图标的 setTimeout 在 onUnmounted 中清理;
  * - #ifdef 条件编译(头条小程序 lastValue 兼容)、uni.xxx API 全部去除。
@@ -90,6 +90,14 @@ import UIcon from '../u-icon/u-icon.vue'
 import { useNativeInputValue } from '../../libs/use-native-input-value'
 
 const props = defineProps(InputProps)
+
+// 微信原生属性名是 show-confirm-bar，兼容层保留上游的 showConfirmbar。
+const keyboardAttrs = computed(() => ({
+    // #ifdef MP-WEIXIN
+    'adjust-position': props.adjustPosition,
+    ...(props.type === 'textarea' ? { 'show-confirm-bar': props.showConfirmbar } : {}),
+    // #endif
+}))
 
 const emit = defineEmits(['update:modelValue', 'input', 'input-detail', 'blur', 'focus', 'confirm', 'click', 'clear'])
 
@@ -596,7 +604,7 @@ defineExpose({ onFormItemError, focus: focusInput, blur: blurInput })
     >
         <MzCompatTextarea
             v-if="type === 'textarea'"
-            
+            v-bind="keyboardAttrs"
             ref="nativeInput"
             class="u-input__input u-input__textarea"
             :style="getStyle"
@@ -617,7 +625,7 @@ defineExpose({ onFormItemError, focus: focusInput, blur: blurInput })
         <!-- select / idcard 等 Lynx 不支持的 type 会退化为 text,见 nativeInputType -->
         <MzCompatInput
             v-else
-            
+            v-bind="keyboardAttrs"
             ref="nativeInput"
             class="u-input__input"
             :type="nativeInputType"
