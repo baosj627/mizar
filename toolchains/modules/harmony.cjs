@@ -220,10 +220,12 @@ function prepareHarmonyModuleProjection(root, suppliedPlan) {
         if (new RegExp(`\\b(?:from|import)\\s*['\"](?:[^'\"]*/)?(?:${names})(?:\\.(?:d\\.ets|ets|ts|js))?['\"]`).test(text)) fail(`disabled ${module} still has an application source consumer`);
       }
     }
-    const rust = require('../../scripts/rust-plugins.mjs');
-    for (const plugin of rust.rustPluginPlan(root, 'harmony')) {
+    const { rustPlan } = require('../../hosts/harmony/hvigor/mizar-rust.cjs');
+    for (const plugin of rustPlan(root, writes).plugins) {
       if (!plugin.rust || !plan.enabled[plugin.module]) continue;
-      rust.excludeHarmonySources(writes, plugin);
+      for (const name of plugin.exclude) {
+        if (!writes.delete(name)) throw new Error('未找到要替代的鸿蒙实现：' + name);
+      }
       require('../../plugins/' + plugin.id + '/native/harmony/project.cjs').project(root, writes);
     }
     const previousFiles = new Set(previous?.files || []);

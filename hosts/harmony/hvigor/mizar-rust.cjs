@@ -1,19 +1,33 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const rust = require('../../../scripts/rust-plugins.mjs');
+const { execFileSync } = require('node:child_process');
 
-// The first active plugin prepares all enabled archives for this projection.
-// Never reuse an earlier build's files, even if its workspace path is identical.
-const prepared = new WeakSet();
+// DevEco 的 Node 18 / Hvigor 会把 require 的 .mjs 当成 CommonJS 转译。
+// 保持投影同步，在独立 Node 进程中加载 ESM，路径和参数不经过 shell。
+const projections = new WeakMap();
+function runRust(root, command, ...abis) {
+  return execFileSync(process.execPath, [path.join(__dirname, 'mizar-rust-plan.mjs'), root, command, ...abis], {
+    cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', command === 'plan' ? 'pipe' : 'inherit', 'inherit']
+  });
+}
+
+function rustPlan(root, writes) {
+  if (!projections.has(writes)) {
+    projections.set(writes, { plugins: JSON.parse(runRust(root, 'plan')), prepared: false });
+  }
+  return projections.get(writes);
+}
+
 function stage(root, writes, id, shortName, arkFile, arkDir = 'module') {
-  if (!rust.rustPluginEnabled(root, id, 'harmony')) return false;
+  const plan = rustPlan(root, writes);
+  if (!plan.plugins.some(plugin => plugin.id === id && plugin.rust)) return false;
   const options = JSON.parse(writes.get('build-profile.json5')).buildOption;
   const abis = options.externalNativeOptions?.abiFilters ||
     ['arm64-v8a', 'x86_64'].filter(abi => !options.nativeLib?.filter?.excludes?.includes(abi + '/**'));
-  if (!prepared.has(writes)) {
-    rust.buildRustPlugins(root, 'harmony', { abis });
-    prepared.add(writes);
+  if (!plan.prepared) {
+    runRust(root, 'build', ...abis);
+    plan.prepared = true;
   }
   function copy(from, to) {
     const file = path.resolve(root, from);
@@ -58,4 +72,4 @@ function advertise(writes, operation) {
   writes.set(file, Buffer.from(replace(writes.get(file).toString(), marker, next + marker)));
 }
 
-module.exports = { stage, replace, advertise };
+module.exports = { rustPlan, stage, replace, advertise };

@@ -72,6 +72,30 @@ function fixture(t) {
   return { root, base, cli, cache: join(root, '.cache/mizar-rust') };
 }
 
+test('Hvigor CommonJS projection loads Rust without requiring ES modules or a global Node', t => {
+  const { root } = fixture(t);
+  for (const file of ['hosts/harmony/entry/src', 'hosts/harmony/entry/build-profile.json5',
+    'hosts/harmony/entry/hvigorfile.ts', 'hosts/harmony/entry/oh-package.json5',
+    'hosts/harmony/hvigor/mizar-rust-work.h', 'plugins/request/native/harmony', 'plugins/tasks/native/harmony']) {
+    cpSync(file, join(root, file), { recursive: true, filter: name => !name.endsWith('rawfile') });
+  }
+  const project = `
+    require.extensions['.mjs'] = () => { throw new Error('Hvigor cannot require ESM'); };
+    const { prepareHarmonyModuleProjection } = require('./toolchains/modules/harmony.cjs');
+    const receipt = prepareHarmonyModuleProjection(process.argv[1]);
+    process.stdout.write(JSON.stringify(receipt.files.filter(file => file.endsWith('.a'))));
+  `;
+  function run(selection) {
+    const env = { ...process.env, PATH: root, MIZAR_RUST_PREBUILT_ONLY: '1', MIZAR_RUST_PLUGINS: selection };
+    const result = spawnSync(process.execPath, ['-e', project, root], { env, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  }
+  assert.equal(run('none'), '[]');
+  assert.match(run('runtime-policy'), /arm64-v8a\/libmizar_policy\.a/);
+  assert.equal(run('none'), '[]');
+});
+
 test('all 48 as-shipped artifacts work from a cold offline checkout with empty PATH', t => {
   const { root, cache, cli } = fixture(t);
   const ids = [original, 'svga-processing', 'file-processing', 'runtime-policy', 'decimal-processing', 'geo-processing'];
