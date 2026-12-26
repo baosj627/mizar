@@ -13,10 +13,13 @@ const rowHeight = computed(() => designPx(48));
 const visibleRows = 3;
 const spacerHeight = computed(() => rowHeight.value * (visibleRows - 1) / 2);
 const selectedIndex = computed(() => props.options.findIndex(option => option.value === props.modelValue));
-const initialTop = Math.max(0, selectedIndex.value) * rowHeight.value;
+// MzScroll reads its initial offset only at mount. Keep the viewport (not an
+// empty scroll owner) while async columns and the restored path are loading.
+const ready = computed(() => !props.loading && props.options.length > 0);
+const initialTop = computed(() => Math.max(0, selectedIndex.value) * rowHeight.value);
 const scroller = ref<MzScrollHandle>();
 let alive = true, hidden = false, touching = false, gestureScrolled = false, moving = false;
-let offset = initialTop, commandTarget: number | undefined, emittedValue: string | undefined;
+let offset = initialTop.value, commandTarget: number | undefined, emittedValue: string | undefined;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 const canInteract = () => alive && !hidden && !props.disabled && !props.loading;
 
@@ -87,14 +90,20 @@ function tapOption(option: RegionOption) {
   const index = props.options.findIndex(item => item.value === option.value);
   clearTimer(); touching = false; commandTarget = undefined; select(index);
 }
-watch(() => [JSON.stringify(props.options.map(option => [option.value, !!option.disabled])), props.disabled, props.loading, rowHeight.value], () => {
+const optionKey = computed(() => JSON.stringify(props.options.map(option => [option.value, !!option.disabled])));
+watch([ready, optionKey, rowHeight, () => props.disabled, () => props.modelValue], (
+  [active, key, height, disabled, value], [wasActive, oldKey, oldHeight, wasDisabled]
+) => {
+  if (active && wasActive && key === oldKey && height === oldHeight && disabled === wasDisabled && value === emittedValue) {
+    emittedValue = undefined;
+    return;
+  }
   resetInteraction();
-  void nextTick(() => { if (alive && !hidden) align(); });
-});
-watch(() => props.modelValue, value => {
-  if (value === emittedValue) { emittedValue = undefined; return; }
-  resetInteraction();
-  void nextTick(() => { if (alive && !hidden) align(); });
+  if (!active || !wasActive) {
+    offset = initialTop.value;
+    return;
+  }
+  void nextTick(() => { if (alive && !hidden && !touching && ready.value) align(); });
 });
 onHide(() => { hidden = true; resetInteraction(); });
 onShow(() => { hidden = false; void nextTick(align); });
@@ -105,7 +114,7 @@ onUnmounted(() => { alive = false; resetInteraction(); });
   <MzView class="mz-wheel-column" :aria-label="label">
     <MzView class="mz-wheel-column__viewport" :style="{ height: rowHeight * visibleRows + 'px' }">
       <MzView class="mz-wheel-column__selection" :class="{ 'mz-wheel-column__selection--first': first, 'mz-wheel-column__selection--last': last }" :style="{ top: spacerHeight + 'px', height: rowHeight + 'px' }" />
-      <MzScroll ref="scroller" class="mz-wheel-column__scroll" :show-scrollbar="false" :scroll-bar-enable="false" :initial-scroll-top="initialTop" :style="{ height: rowHeight * visibleRows + 'px', flex: '0 0 auto' }" @scroll="scroll" @touchstart="touchStart" @touchend="touchEnd" @touchcancel="touchEnd">
+      <MzScroll v-if="ready" ref="scroller" class="mz-wheel-column__scroll" :show-scrollbar="false" :scroll-bar-enable="false" :initial-scroll-top="initialTop" :style="{ height: rowHeight * visibleRows + 'px', flex: '0 0 auto' }" @scroll="scroll" @touchstart="touchStart" @touchend="touchEnd" @touchcancel="touchEnd">
         <MzView class="mz-wheel-column__content">
           <MzView class="mz-wheel-column__spacer" :style="{ height: spacerHeight + 'px' }" />
           <MzView v-for="option in options" :key="option.value" class="mz-wheel-column__option" :class="{ 'mz-wheel-column__option--active': option.value === modelValue, 'mz-wheel-column__option--disabled': disabled || option.disabled }" :style="{ height: rowHeight + 'px' }" role="radio" :aria-checked="option.value === modelValue ? 'true' : 'false'" :aria-disabled="disabled || loading || option.disabled ? 'true' : undefined" :aria-label="option.label + (option.description ? '，' + option.description : '')" :accessibility-label="option.label + (option.description ? '，' + option.description : '')" @tap="tapOption(option)">
@@ -119,7 +128,7 @@ onUnmounted(() => { alive = false; resetInteraction(); });
           <MzView class="mz-wheel-column__spacer" :style="{ height: spacerHeight + 'px' }" />
         </MzView>
       </MzScroll>
-      <MzView v-if="loading || !options.length" class="mz-wheel-column__status"><MzText class="mz-wheel-column__status-text">{{ loading ? '加载中…' : '暂无选项' }}</MzText></MzView>
+      <MzView v-else class="mz-wheel-column__status"><MzText class="mz-wheel-column__status-text">{{ loading ? '加载中…' : '暂无选项' }}</MzText></MzView>
     </MzView>
   </MzView>
 </template>

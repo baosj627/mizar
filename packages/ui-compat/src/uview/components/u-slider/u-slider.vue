@@ -32,8 +32,7 @@ import MzCompatText from '../../../primitives/MzCompatText.vue';
  * @example <USlider v-model="value" />
  *
  * Lynx 适配(与 uview-pro 0.6.15 源码的差异清单):
- * 1. 根节点样式全部内联进 rootStyle:Lynx 组件根元素挂的是父级作用域的 l-css-id,
- *    本组件 scoped 里的 .u-slider / .u-slider--disabled 匹配不到根节点。
+ * 1. 根节点样式全部内联进 rootStyle,避免依赖组件根节点的 CSS 作用域。
  *    其中 overflow:'visible' 是必须的——Lynx 中 overflow 默认为 hidden,
  *    否则滑块圆点与数值气泡会被轨道裁掉。
  * 2. 源码用 $u.getRect('.u-slider') 拿轨道尺寸;Lynx 无 uni 的 createSelectorQuery,
@@ -140,7 +139,6 @@ const trackPx = computed(() => (rect.value.width > 0 ? rect.value.width : fallba
 const rectReady = computed(() => rect.value.width > 0)
 
 /**
- * 根节点样式:Lynx 中组件根元素属于父级 CSS 作用域,scoped 类样式对根节点不生效,
  * 轨道的布局/配色/圆角/禁用态全部内联;customStyle 放最后,允许使用方覆盖。
  */
 const rootStyle = computed(() => {
@@ -443,10 +441,8 @@ onUnmounted(() => {
   </MzCompatView>
 </template>
 
-<style scoped>
-/* .u-slider / .u-slider--disabled 根节点样式全部内联在 rootStyle 里:
-   Lynx 组件根元素属于父级 CSS 作用域,本组件 scoped 类样式对根节点不生效。
-   保留类名,便于使用方在父作用域中覆盖样式。 */
+<style>
+/* 微信递归模板透传 class，不透传 scoped 属性。内部样式统一限定在 u-slider__ 前缀。 */
 
 .u-slider__gap {
   display: flex;
