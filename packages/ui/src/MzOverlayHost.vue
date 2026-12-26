@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, shallowRef } from '@mizar/vue';
+import { onBeforeUnmount, shallowRef, useOptionalPageContext } from '@mizar/vue';
 import { MzView, MzText, MzButton } from '@mizar/ui-platform';
 import type { OverlayController } from './overlays.ts';
 import MzLaunchScreenSurface from './MzLaunchScreenSurface.vue';
@@ -10,9 +10,22 @@ import MzMediaCropScreen from './MzMediaCropScreen.vue';
 import { useUiAnimation } from './use-ui-animation.ts';
 const loadingAnimation = useUiAnimation('mz-loading-breathe', 1050, 'ease-in-out');
 const props = defineProps<{ controller: OverlayController }>();
+// 小程序保留的页面共用弹层控制器，只有可见页能启动解码。App/H5 的全局宿主没有页面上下文。
+const page = useOptionalPageContext();
 const state = shallowRef(props.controller.getSnapshot());
-const stop = props.controller.subscribe(value => { state.value = value; });
-onUnmounted(() => { const crop = props.controller.getSnapshot().mediaCrop; if (crop) props.controller.cancelMediaCrop(crop.id); stop(); });
+const stop = props.controller.subscribe(value => {
+  state.value = value.mediaCrop && page && !page.visible ? { ...value, mediaCrop: null } : value;
+});
+function cancelOwnedCrop() {
+  const crop = state.value.mediaCrop;
+  if (crop) props.controller.cancelMediaCrop(crop.id);
+}
+const stopHide = page?.on('hide', cancelOwnedCrop);
+const stopUnload = page?.on('unload', cancelOwnedCrop);
+onBeforeUnmount(() => {
+  stop(); stopHide?.(); stopUnload?.();
+  cancelOwnedCrop();
+});
 </script>
 <template>
   <MzLaunchScreenSurface v-if="state.launch" :key="state.launch.id" :screen="state.launch" @close="controller.closeLaunch" @ready="controller.markLaunchRendered" @pending="controller.markLaunchRenderPending" />

@@ -78,8 +78,15 @@ export function createAvatarCropController(api: Services, config: () => CropConf
       task = queue.submit(async context => {
         context.throwIfCancelled(); if (!current(version)) throw failure('CANCELLED', '裁切任务已取消');
         activeWork++;
-        try { await work(context.signal, () => current(version) && !context.cancelled); }
-        finally { activeWork--; closeLifetime(); }
+        try {
+          const valid = () => current(version) && !context.cancelled;
+          // 小程序的旋转探测也独占画布。普通读图和裁剪只需等它结束，不要求支持旋转。
+          if (operation !== 'choose' && transformProbe) {
+            await transformProbe;
+            if (!valid()) return;
+          }
+          await work(context.signal, valid);
+        } finally { activeWork--; closeLifetime(); }
       });
       await task.result;
       return current(version);

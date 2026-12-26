@@ -38,7 +38,18 @@ const busy = computed(() => ['reading', 'cropping'].includes(snapshot.value?.sta
 const ready = computed(() => snapshot.value?.status === 'ready' && !!snapshot.value.preview && !!snapshot.value.rect);
 function current() { return alive && !lifetime.getStats().disposed && props.controller.getSnapshot().mediaCrop?.id === props.screen.id; }
 function changed(value: MzImageCropSnapshot) { if (alive) snapshot.value = value; }
-function failed(event: MzImageCropError) { if (alive && event.operation !== 'release') error.value = String((event.error as { message?: unknown })?.message ?? '图片暂时无法处理，请重试'); }
+function failed(event: MzImageCropError) {
+  if (!alive || event.operation === 'release') return;
+  const failure = event.error as { code?: string; message?: unknown } | null;
+  const message = typeof failure?.message === 'string' ? failure.message : '';
+  if (failure?.code === 'RESOURCE_EXHAUSTED' && message === 'Another image operation is still running') {
+    error.value = '上一张图片仍在处理中，请稍后重新读取';
+  } else if (failure?.code === 'TIMEOUT') {
+    error.value = '图片处理超时，请重新读取';
+  } else {
+    error.value = /[\u4e00-\u9fff]/.test(message) ? message : '图片暂时无法处理，请重新读取或更换图片';
+  }
+}
 function confirmed(receipt: MzImageCropReceipt) {
   if (!current()) return;
   const image = receipt.take(); if (!image) return;
