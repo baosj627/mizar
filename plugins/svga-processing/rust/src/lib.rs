@@ -2,6 +2,8 @@
 use mizar_kernel::{disjoint, region, MIB};
 mizar_kernel::native_boundary!();
 mod movie;
+mod prepare;
+mod media;
 
 const LIMIT: usize = 8 * MIB;
 const ENCODED: usize = LIMIT.div_ceil(3) * 4;

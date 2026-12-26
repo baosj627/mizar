@@ -2,6 +2,11 @@ import { image } from '@kit.ImageKit';
 import { colorSpaceManager } from '@kit.ArkGraphics2D';
 import * as nativeImage from 'libmizar_image.so';
 
+export async function drawQr(canvas: image.PixelMap, cells: string, modules: number,
+  x: number, y: number, size: number): Promise<boolean | null> {
+  return await nativeImage.qr(canvas, cells, modules, x, y, size);
+}
+
 // Only private, non-shared buffers cross this boundary. The owning pixel job
 // retains both until the worker resolves, including late cancellation.
 export async function filterPixels(input: ArrayBuffer, output: ArrayBuffer, width: number, height: number,

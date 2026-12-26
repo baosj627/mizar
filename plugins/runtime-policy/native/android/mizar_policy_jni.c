@@ -2,6 +2,17 @@
 #include <jni.h>
 #define API(name) JNIEXPORT jint JNICALL Java_org_mizar_playground_MizarPolicy_##name
 
+API(storageJson)(JNIEnv *env, jclass cls, jstring text) {
+    (void)cls;
+    jsize n = text ? (*env)->GetStringLength(env, text) : 0;
+    if (n < 4096 || n > 1048576) return 0;
+    const jchar *units = (*env)->GetStringChars(env, text, NULL);
+    if (!units) return 0;
+    int valid = mizar_policy_storage_json(units, (size_t)n);
+    (*env)->ReleaseStringChars(env, text, units);
+    return valid;
+}
+
 API(plan)(JNIEnv *env, jclass cls, jint flags, jint timeout) {
     (void)env; (void)cls;
     return mizar_policy_network(flags, timeout);

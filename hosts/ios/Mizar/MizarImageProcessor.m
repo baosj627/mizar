@@ -144,7 +144,25 @@ static NSDictionary *ImageComposition(NSDictionary *args, NSError **error) {
         [copied addObject:@{@"x":point[@"x"], @"y":point[@"y"]}];
       }
       item = [@{@"type":@"path", @"points":[copied copy], @"color":[layer[@"color"] copy], @"lineWidth":layer[@"lineWidth"]} mutableCopy];
-    } else if ([type isEqual:@"pathCommands"]) {
+    }
+#if MIZAR_RUST_IMAGE
+    else if ([type isEqual:@"qrMatrix"]) {
+      if (!ImageKeys(layer, @[@"type", @"cells", @"modules", @"size", @"x", @"y"]) ||
+          !ImageInteger(layer[@"modules"], 1, 185)) return nil;
+      NSInteger modules = [layer[@"modules"] integerValue];
+      if (!ImageInteger(layer[@"size"], MAX(16, modules), 1024)) return nil;
+      NSInteger size = [layer[@"size"] integerValue];
+      NSString *cells = layer[@"cells"];
+      if (!ImageInteger(layer[@"x"], 0, width.integerValue - size) ||
+          !ImageInteger(layer[@"y"], 0, height.integerValue - size) ||
+          ![cells isKindOfClass:NSString.class] || cells.length != (NSUInteger)(modules * modules) ||
+          [cells rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"01"].invertedSet].location != NSNotFound) return nil;
+      if (++images > 8) { *error = ImageError(@"RESOURCE_EXHAUSTED", @"Composition exceeds 8 image placements."); return nil; }
+      item = [@{@"type":@"qrMatrix", @"cells":[cells copy], @"modules":@(modules), @"size":@(size),
+                @"x":layer[@"x"], @"y":layer[@"y"]} mutableCopy];
+    }
+#endif
+    else if ([type isEqual:@"pathCommands"]) {
       if (!ImageKeys(layer, @[@"type", @"commands", @"color", @"lineWidth", @"transform", @"fillRule", @"opacity", @"strokeStyle"]) || !ImageColor(layer[@"color"]) || !ImageCoordinate(layer[@"lineWidth"], 0.5, 64) || (layer[@"fillRule"] != nil && ![@[@"nonzero", @"evenodd"] containsObject:layer[@"fillRule"]])) return nil;
       NSArray *commands = layer[@"commands"]; if (![commands isKindOfClass:NSArray.class] || !commands.count || commands.count > 256) return nil;
       commandCount += commands.count; if (commandCount > 1024) { *error = ImageError(@"RESOURCE_EXHAUSTED", @"Composition exceeds 1024 curve commands."); return nil; }
@@ -499,6 +517,18 @@ static size_t ImageWrite(void *info, const void *buffer, size_t count) {
         CGContextSetAlpha(context, layer[@"opacity"] == nil ? 1 : [layer[@"opacity"] doubleValue]);
         NSArray *matrix = layer[@"transform"]; if (matrix) CGContextConcatCTM(context, CGAffineTransformMake([matrix[0] doubleValue], [matrix[1] doubleValue], [matrix[2] doubleValue], [matrix[3] doubleValue], [matrix[4] doubleValue], [matrix[5] doubleValue]));
         if ([layer[@"type"] isEqual:@"image"]) { if (![self composeImageLayer:layer task:task context:context error:error]) return nil; }
+#if MIZAR_RUST_IMAGE
+        else if ([layer[@"type"] isEqual:@"qrMatrix"]) {
+          NSString *cells = layer[@"cells"];
+          CGContextFlush(context);
+          size_t stride = CGBitmapContextGetBytesPerRow(context);
+          if (mizar_image_qr_rgba8((const uint8_t *)cells.UTF8String, cells.length, [layer[@"modules"] unsignedIntValue],
+              CGBitmapContextGetData(context), stride * height, (uint32_t)width, (uint32_t)height, stride,
+              [layer[@"x"] unsignedIntValue], [layer[@"y"] unsignedIntValue], [layer[@"size"] unsignedIntValue])) {
+            *error = ImageError(@"UNSUPPORTED", @"QR rasterizer unavailable."); return nil;
+          }
+        }
+#endif
         else if ([layer[@"type"] isEqual:@"rect"]) {
           ImageApplyColor(context, layer[@"color"], NO); CGContextFillRect(context, CGRectMake([layer[@"x"] doubleValue], [layer[@"y"] doubleValue], [layer[@"width"] doubleValue], [layer[@"height"] doubleValue]));
         } else if ([layer[@"type"] isEqual:@"text"]) ImageDrawText(context, layer);

@@ -1,5 +1,8 @@
 export class MizarPolicy {
   static readonly available: boolean = false;
+  static storageJson(value: string): boolean {
+    return false;
+  }
   static network(flags: number, timeoutMs: number): number {
     return -1;
   }

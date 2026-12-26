@@ -18,7 +18,7 @@ const plugins = {
   },
   'svga-processing': {
     mode: 'enhancement', module: 'svga', crate: 'mizar_svga',
-    android: { source: 'mizar_svga_jni.c', libs: [] }, iosFlag: 'MIZAR_RUST_SVGA'
+    android: { source: 'mizar_svga_jni.c', libs: ['z'] }, iosFlag: 'MIZAR_RUST_SVGA'
   },
   'file-processing': {
     mode: 'enhancement', module: 'nativeTasks', crate: 'mizar_file',
@@ -146,7 +146,7 @@ export function rustIOSFlags(ids, registry = plugins, root) {
     flags.push('MIZAR_RUST_EXTRA_CPP=' + extra.map(p => registry[p.id].iosFlag + '=1').join(' '));
     flags.push('MIZAR_RUST_EXTRA_LIBS=' + extra.map(p =>
       '"$(SRCROOT)/../../.cache/mizar-rust/ios/$(PLATFORM_NAME)/' + p.library + '"').join(' ') +
-      (ids.includes('file-processing') ? ' -lz' : ''));
+      (ids.includes('file-processing') || ids.includes('svga-processing') ? ' -lz' : ''));
   }
   const exclude = plan.flatMap(p => p.exclude);
   if (root && exclude.length) {

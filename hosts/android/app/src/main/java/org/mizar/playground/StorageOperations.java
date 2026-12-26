@@ -20,16 +20,22 @@ final class StorageOperations {
     }
 
     private final Factory factory;
+    private final java.util.function.Predicate<String> fastJson;
 
     StorageOperations(Factory factory) {
+        this(factory, text -> false);
+    }
+
+    StorageOperations(Factory factory, java.util.function.Predicate<String> fastJson) {
         this.factory = factory;
+        this.fastJson = fastJson;
     }
 
     Map<String, Object> get(String key) {
         if (!validKey(key)) return invalid();
         try {
             String value = factory.open().get(key);
-            if (value != null && !StorageMigration.validJson(value)) return storageError("Stored value is not valid JSON.");
+            if (value != null && !fastJson.test(value) && !StorageMigration.validJson(value)) return storageError("Stored value is not valid JSON.");
             return BridgeResult.success(value);
         } catch (RuntimeException error) {
             return storageError("Persistent storage read failed.");
@@ -37,7 +43,7 @@ final class StorageOperations {
     }
 
     Map<String, Object> set(String key, String jsonString) {
-        if (!validKey(key) || !StorageMigration.validJson(jsonString)) return invalid();
+        if (!validKey(key) || (!fastJson.test(jsonString) && !StorageMigration.validJson(jsonString))) return invalid();
         try {
             if (!factory.open().set(key, jsonString)) {
                 return storageError("Persistent storage commit failed.");

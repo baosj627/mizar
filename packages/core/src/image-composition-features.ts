@@ -32,6 +32,7 @@ export interface ImageCompositionCapabilities {
   /** Separate actual worker protocol, not inferred from text drawing. */
   measureText?: boolean;
   globalAlpha?: boolean; strokeStyle?: boolean;
+  qrMatrix?: boolean;
   registeredFonts: false; coordinateSpace: 'image-pixels'; maxLayers: 64; maxTextLength: 1024; maxPathCommands: 1024;
 }
 export interface ImageCompositionFeaturePort { getImageCompositionCapabilities?(): Promise<unknown> }
@@ -39,16 +40,21 @@ export interface ImageCompositionFeatureAPI { getImageCompositionCapabilities():
 export function validateImageCompositionCapabilities(input: unknown): ImageCompositionCapabilities {
   const keys = ['version', 'rect', 'image', 'path', 'text', 'pathCommands', 'transform', 'registeredFonts', 'coordinateSpace', 'maxLayers', 'maxTextLength', 'maxPathCommands'];
   let raw: Record<string, unknown>;
-  try { raw = sandboxFields(input, [...keys, 'pathFill', 'multipleContours', 'evenOddFill', 'measureText', 'globalAlpha', 'strokeStyle']); } catch { throw new MizarError('MEDIA_ERROR', 'Malformed composition capability receipt'); }
-  if (keys.some(key => !Object.prototype.hasOwnProperty.call(raw, key)) || raw.version !== 1 || raw.registeredFonts !== false || raw.coordinateSpace !== 'image-pixels' || raw.maxLayers !== 64 || raw.maxTextLength !== 1024 || raw.maxPathCommands !== 1024 || ['rect', 'image', 'path', 'text', 'pathCommands', 'transform'].some(key => typeof raw[key] !== 'boolean') || ['pathFill', 'multipleContours', 'evenOddFill', 'measureText', 'globalAlpha', 'strokeStyle'].some(key => Object.prototype.hasOwnProperty.call(raw, key) && typeof raw[key] !== 'boolean') || raw.pathFill === true && raw.pathCommands !== true || raw.multipleContours === true && raw.pathCommands !== true || raw.evenOddFill === true && raw.pathFill !== true || raw.strokeStyle === true && raw.path !== true) throw new MizarError('MEDIA_ERROR', 'Malformed composition capability receipt');
-  const optional: { pathFill?: boolean; multipleContours?: boolean; evenOddFill?: boolean; measureText?: boolean; globalAlpha?: boolean; strokeStyle?: boolean } = {};
-  for (const key of ['pathFill', 'multipleContours', 'evenOddFill', 'measureText', 'globalAlpha', 'strokeStyle'] as const) if (Object.prototype.hasOwnProperty.call(raw, key)) optional[key] = raw[key] as boolean;
+  const optionalKeys = ['pathFill', 'multipleContours', 'evenOddFill', 'measureText', 'globalAlpha', 'strokeStyle', 'qrMatrix'] as const;
+  try { raw = sandboxFields(input, [...keys, ...optionalKeys]); } catch { throw new MizarError('MEDIA_ERROR', 'Malformed composition capability receipt'); }
+  if (keys.some(key => !Object.prototype.hasOwnProperty.call(raw, key)) || raw.version !== 1 || raw.registeredFonts !== false || raw.coordinateSpace !== 'image-pixels' || raw.maxLayers !== 64 || raw.maxTextLength !== 1024 || raw.maxPathCommands !== 1024 || ['rect', 'image', 'path', 'text', 'pathCommands', 'transform'].some(key => typeof raw[key] !== 'boolean') || raw.pathFill === true && raw.pathCommands !== true || raw.multipleContours === true && raw.pathCommands !== true || raw.evenOddFill === true && raw.pathFill !== true || raw.strokeStyle === true && raw.path !== true) throw new MizarError('MEDIA_ERROR', 'Malformed composition capability receipt');
+  const optional: Partial<Record<typeof optionalKeys[number], boolean>> = {};
+  for (const key of optionalKeys) if (Object.prototype.hasOwnProperty.call(raw, key)) {
+    if (typeof raw[key] !== 'boolean') throw new MizarError('MEDIA_ERROR', 'Malformed composition capability receipt');
+    optional[key] = raw[key] as boolean;
+  }
   return Object.freeze({ version: 1, rect: raw.rect as boolean, image: raw.image as boolean, path: raw.path as boolean, text: raw.text as boolean, pathCommands: raw.pathCommands as boolean, transform: raw.transform as boolean, ...optional, registeredFonts: false, coordinateSpace: 'image-pixels', maxLayers: 64, maxTextLength: 1024, maxPathCommands: 1024 });
 }
 
 /** Same exact admission for direct composition and all Canvas raster paths. */
 export function requiredImageCompositionFeatures(layers: readonly ImageCompositionLayer[]) {
   return {
+    qrMatrix: layers.some(layer => layer.type === 'qrMatrix'),
     text: layers.some(layer => layer.type === 'text'),
     pathCommands: layers.some(layer => layer.type === 'pathCommands'),
     pathFill: layers.some(layer => layer.type === 'pathCommands' && layer.fillRule !== undefined),

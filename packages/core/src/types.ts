@@ -401,6 +401,7 @@ export interface SaveImageToPhotosAlbumOptions extends ImageInfoOptions {}
 export interface SaveImageToPhotosAlbumResult { saved: true }
 export interface CompositionPoint { x: number; y: number }
 export type ImageCompositionLayer =
+  | { type: 'qrMatrix'; cells: string; modules: number; x: number; y: number; size: number; transform?: never; opacity?: never }
   | { type: 'rect'; x: number; y: number; width: number; height: number; color: string; transform?: CompositionAffine; opacity?: number }
   | { type: 'image'; fileId: string; x: number; y: number; width: number; height: number; fit?: 'contain' | 'cover' | 'stretch'; transform?: CompositionAffine; opacity?: number }
   | { type: 'path'; points: readonly CompositionPoint[]; color: string; lineWidth: number; transform?: CompositionAffine; opacity?: number; strokeStyle?: CompositionStrokeStyle }

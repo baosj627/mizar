@@ -11,7 +11,8 @@ import { MizarSvgaAudio, SvgaAudioPacket } from './MizarSvgaAudio';
 import { MizarSvgaMatte } from './MizarSvgaMatte';
 import { installSvgaRendererCompatibility } from './MizarSvgaRenderer';
 
-interface SvgaCommand { action: string; generation: number; inflatedBase64?: string; autoPlay?: boolean; loops?: number; reverse?: boolean; clear?: boolean; frame?: number; play?: boolean; audio?:SvgaAudioPacket;muted?:boolean;volume?:number }
+interface SvgaCommand { action: string; generation: number; sourceBase64?: string; inflatedBase64?: string; autoPlay?: boolean; loops?: number; reverse?: boolean; clear?: boolean; frame?: number; play?: boolean; audio?:SvgaAudioPacket;muted?:boolean;volume?:number }
+interface SvgaPrepared { info: Object; audio: SvgaAudioPacket }
 interface SvgaViewError { code: string; message: string }
 interface SvgaResult { data?: Object; error?: SvgaViewError }
 interface SvgaStateDetail { generation: number; state?: string; frame?: number;code?:string;message?:string }
@@ -48,8 +49,18 @@ export class MizarSvgaView extends UIBase {
   private removalJob: Promise<void> | undefined = undefined;
   constructor(context: IContext, param?: Object) {
     super(context, param);
-    this.controller.onFinished((): void => { this.audio?.pause().catch((error:Error):void=>{this.soundError(error);});if (!this.retired) this.sendCustomEvent('svgastate', { generation: this.generation, state: 'finished' } as SvgaStateDetail, 'detail'); });
-    this.controller.onFrame((frame: number): void => { if (!this.retired) { this.audio?.frame(frame).catch((error:Error):void=>{this.soundError(error);});this.sendCustomEvent('svgastate', { generation: this.generation, frame: frame } as SvgaStateDetail, 'detail'); } });
+    this.controller.onFinished((): void => {
+      if (this.retired || (this.decoding && !this.movie)) return;
+      const owner = this.audio;
+      owner?.pause().catch((error:Error):void=>{if (this.audio === owner) this.soundError(error);});
+      this.sendCustomEvent('svgastate', { generation: this.generation, state: 'finished' } as SvgaStateDetail, 'detail');
+    });
+    this.controller.onFrame((frame: number): void => {
+      if (this.retired || (this.decoding && !this.movie)) return;
+      const owner = this.audio;
+      owner?.frame(frame).catch((error:Error):void=>{if (this.audio === owner) this.soundError(error);});
+      this.sendCustomEvent('svgastate', { generation: this.generation, frame: frame } as SvgaStateDetail, 'detail');
+    });
   }
   override update(props: Object, events?: EventHandlerArray[]): void { super.update(props, events); this.revision++; this.builderNode?.update(this); }
   override layout(x: number, y: number, width: number, height: number, paddingLeft: number, paddingTop: number,
@@ -129,10 +140,10 @@ export class MizarSvgaView extends UIBase {
   override dispose(): void { this.removed(); super.dispose(); }
   override invokeMethod(method: string, params: Object, callback: (code: number, res: Object) => void): boolean {
     if (method !== 'mizarSvga') return false;
-    const reply = (code?: string): void => {
+    const reply = (code?: string, info?: Object): void => {
       const result: SvgaResult = {};
       if (code) { const error: SvgaViewError = { code: code, message: 'Native SVGA command failed.' }; result.error = error; }
-      else result.data = new Object();
+      else result.data = info ?? new Object();
       callback(LynxUIMethodConstants.SUCCESS, result);
     };
     const args = params as SvgaCommand;
@@ -149,8 +160,12 @@ export class MizarSvgaView extends UIBase {
     if (args.action === 'stop') { this.controller.stopAnimation(args.clear !== false);if(this.audio)this.audio.pause().then(():void=>{reply();},(_error:Error):void=>{reply('MEDIA_ERROR');});else reply();return true; }
     if (!this.ready) { reply('RESOURCE_EXHAUSTED'); return true; }
     if (args.action === 'load') {
-      if (this.decoding || typeof args.inflatedBase64 !== 'string' || args.inflatedBase64.length > 4 * Math.ceil(MizarSvgaView.sceneBytes / 3)) { reply(this.decoding ? 'RESOURCE_EXHAUSTED' : 'INVALID_ARGUMENT'); return true; }
-      this.load(args,receipt).then((): void => { reply(); }, (_error: Error): void => { reply(this.retired || this.generation !== args.generation || receipt!==this.commandReceipt ? 'CANCELLED' : 'MEDIA_ERROR'); }); return true;
+      const encoded = args.sourceBase64 ?? args.inflatedBase64;
+      if (this.decoding || typeof encoded !== 'string' || encoded.length > 4 * Math.ceil(MizarSvgaView.sceneBytes / 3)) { reply(this.decoding ? 'RESOURCE_EXHAUSTED' : 'INVALID_ARGUMENT'); return true; }
+      this.load(args,receipt).then((info: Object | undefined): void => { reply(undefined, info); }, (error: Error): void => {
+        reply(this.retired || this.generation !== args.generation || receipt!==this.commandReceipt ? 'CANCELLED' :
+          error?.message === 'SVGA_PORTABLE' ? 'SVGA_PORTABLE' : 'MEDIA_ERROR');
+      }); return true;
     }
     if (!this.movie) { reply('INVALID_ARGUMENT'); return true; }
     if(!['play','pause','seek','audio'].includes(args.action)){reply('UNSUPPORTED');return true;}
@@ -168,7 +183,10 @@ export class MizarSvgaView extends UIBase {
       else throw new Error('Unknown SVGA action');
     }catch(error){throw error as Error;}
   }
-  private async load(args: SvgaCommand,receipt:number): Promise<void> {
+  private async prepareSource(encoded: string): Promise<Uint8Array | undefined> {
+    return undefined; // SVGA preparation hook
+  }
+  private async load(args: SvgaCommand,receipt:number): Promise<Object | undefined> {
     // Claim before the first await so simultaneous scenes cannot allocate
     // unbounded base64 snapshots or decoded buffers while waiting for workers.
     if (!this.leased) { if (MizarSvgaView.slots >= 4) throw new Error('SVGA entity budget exceeded'); MizarSvgaView.slots++; this.leased = true; }
@@ -176,11 +194,32 @@ export class MizarSvgaView extends UIBase {
     let candidate: MovieEntity | undefined = undefined;
     let sounds:MizarSvgaAudio|undefined=undefined;
     try {
-      const data = new util.Base64Helper().decodeSync(args.inflatedBase64 as string);
+      // Retire the previous owner before awaiting Rust, not after its reply.
+      const previous: MovieEntity | undefined = this.movie;
+      this.movie = undefined;
+      this.controller.stopAnimation(true);
+      if (this.audio) { this.pendingSounds.add(this.audio); this.audio = undefined; }
+      if (this.matte) { this.matte.detach(); this.pendingMattes.add(this.matte); this.matte = undefined; }
+      if (previous || this.pendingSounds.size || this.pendingMattes.size || this.pendingPixels.size) {
+        await this.releaseMovie(previous);
+        if (this.retired || this.generation !== args.generation || receipt !== this.commandReceipt) throw new Error('SVGA load was replaced');
+      }
+      let data: Uint8Array;
+      let info: Object | undefined = undefined;
+      if (args.sourceBase64 !== undefined) {
+        const packet = await this.prepareSource(args.sourceBase64);
+        if (!packet || packet.length < 5) throw new Error('SVGA_PORTABLE');
+        const end = 4 + new DataView(packet.buffer, packet.byteOffset, 4).getUint32(0, true);
+        if (end >= packet.length || end > 2097152) throw new Error('Invalid SVGA packet');
+        const prepared = JSON.parse(new util.TextDecoder('utf-8').decodeToString(packet.subarray(4, end))) as SvgaPrepared;
+        args.audio = prepared.audio;
+        info = prepared.info;
+        data = packet.subarray(end);
+      } else {
+        data = new util.Base64Helper().decodeSync(args.inflatedBase64 as string);
+      }
       if (this.retired || this.generation !== args.generation || receipt !== this.commandReceipt) throw new Error('Late SVGA decode');
       if (!data.length || data.length > MizarSvgaView.sceneBytes) throw new Error('SVGA protobuf exceeds its byte budget');
-      this.controller.stopAnimation(true); const previous: MovieEntity | undefined = this.movie; this.movie = undefined;if(this.audio){this.pendingSounds.add(this.audio);this.audio=undefined;}if(this.matte){this.matte.detach();this.pendingMattes.add(this.matte);this.matte=undefined;}await this.releaseMovie(previous);
-      if (this.retired || this.generation !== args.generation || receipt!==this.commandReceipt) throw new Error('SVGA load was replaced');
       const native: NativeResponse = deserialize(data); candidate = JSON.parse(native.str) as MovieEntity; candidate.images = native.images;
       if (!candidate.params || candidate.params.viewBoxWidth < 1 || candidate.params.viewBoxWidth > 2048 || candidate.params.viewBoxHeight < 1 || candidate.params.viewBoxHeight > 2048 || candidate.params.frames < 1 || candidate.params.frames > 1200 || !Number.isInteger(candidate.params.fps) || candidate.params.fps<1 || candidate.params.fps>60 || candidate.sprites.length > 640 || candidate.sprites.length * candidate.params.frames > 100000 || candidate.audios?.length > 0 || Object.keys(candidate.images).length > 512) throw new Error('Invalid SVGA scene');
       let pixels: number = 0;
@@ -197,6 +236,7 @@ export class MizarSvgaView extends UIBase {
       const renderer=this.controller.player.renderer;if(renderer)installSvgaRendererCompatibility(renderer);
       if(this.movie.sprites.some((sprite:SpriteEntity):boolean=>!!sprite.matteKey))this.matte=new MizarSvgaMatte(this.controller.player,this.movie,(error:Error):void=>{this.soundError(error);});
       this.audio=sounds;sounds=undefined;if(args.autoPlay!==false){await this.audio?.start(0);if(this.retired||this.generation!==args.generation||receipt!==this.commandReceipt)throw new Error('Late SVGA playback');this.controller.startAnimation(false);}else this.controller.stepToFrame(0,false);
+      return info;
     } finally {
       try { if(sounds)this.pendingSounds.add(sounds);if (candidate) await this.releaseMovie(candidate);else if(sounds)await this.drainPixels(); }
       finally { this.decoding = false; this.releaseSlotIfSettled(); }

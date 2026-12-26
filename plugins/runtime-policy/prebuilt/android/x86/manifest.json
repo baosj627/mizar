@@ -5,8 +5,8 @@
   "key": "x86",
   "binary": "libmizar_policy.so",
   "rustVersion": "1.101.0",
-  "input": "f4ee9ecc6c58063badb6eb0bd57a79576693100c1424bb09b080c54214cc433a",
-  "size": 16000,
-  "sha256": "d196024a127b4302e3c4df91a566f0268c5eecebcd516b3dde91054361227580",
-  "gzipSha256": "954225345110078328f2cdf0edceefe217f57cfefcdf41882218e2268d736e73"
+  "input": "9648aff1e8f78f57ce80f3807e36b6db1c5670f0e40c2e9be8ad6e65bacdfabb",
+  "size": 18544,
+  "sha256": "13ef9f24247cf9fb5f2ad562754eaf211e64fa01725b9dd11bcad65b2835891b",
+  "gzipSha256": "5b90752251b4ab9ef9a9f2a18e734ab83e57e708ac6e532915c9666307e7667d"
 }

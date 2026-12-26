@@ -5,6 +5,7 @@ import { MzView, MzText } from '@mizar/ui-platform';
 import { cssLength } from './length.ts';
 import type { MzLength } from './length.ts';
 import { qrCodeMatrix } from './qrcode.ts';
+import { qrMatrixBlocks } from './qr-blocks.ts';
 import type { MzQRCodeErrorCorrectionLevel } from './qrcode.ts';
 
 const props = withDefaults(defineProps<{
@@ -45,19 +46,7 @@ const presentation = computed(() => {
 // render on every target without a canvas, image request or file permission.
 const blocks = computed(() => {
   const matrix = presentation.value.matrix;
-  if (!matrix) return [];
-  const total = matrix.count + quietZone * 2;
-  const result: { key: string; left: string; top: string; width: string; height: string }[] = [];
-  const percent = (units: number) => `${units / total * 100}%`;
-  for (let y = 0; y < matrix.count; y++) {
-    for (let x = 0; x < matrix.count;) {
-      if (!matrix.modules[y]![x]) { x++; continue; }
-      const start = x;
-      while (x < matrix.count && matrix.modules[y]![x]) x++;
-      result.push({ key: `${y}-${start}`, left: percent(start + quietZone), top: percent(y + quietZone), width: percent(x - start), height: percent(1) });
-    }
-  }
-  return result;
+  return matrix ? qrMatrixBlocks(matrix.modules, quietZone) : [];
 });
 watch(() => presentation.value.error, error => { if (error) emit('error', error); }, { immediate: true });
 </script>

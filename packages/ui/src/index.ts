@@ -208,6 +208,7 @@ export { default as MzRollingText } from './MzRollingText.vue';
 export { default as MzTextEllipsis } from './MzTextEllipsis.vue';
 export { default as MzWatermark } from './MzWatermark.vue';
 export { default as MzQRCode } from './MzQRCode.vue';
+export { qrMatrixBlocks } from './qr-blocks.ts';
 export type { MzQRCodeErrorCorrectionLevel } from './qrcode.ts';
 export type { MzBarrageItem, MzShareSheetOption, MzShareSheetOptions, MzPopoverAction, MzFloatingBubbleOffset, MzFloatingBubbleAxis, MzFloatingBubbleMagnetic } from './feedback-display.ts';
 export { default as MzProductCard } from './MzProductCard.vue';

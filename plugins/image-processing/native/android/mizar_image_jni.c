@@ -25,6 +25,26 @@ static int rgba8(JNIEnv *env, jobject bitmap, AndroidBitmapInfo *info) {
 }
 
 JNIEXPORT jint JNICALL
+Java_org_mizar_playground_MizarRustImage_qr(JNIEnv *env, jobject self, jobject output,
+    jstring cells, jint modules, jint x, jint y, jint size) {
+    (void)self;
+    AndroidBitmapInfo dst;
+    if (!output || !cells || modules < 1 || modules > 185 ||
+        (*env)->GetStringUTFLength(env, cells) != modules * modules || !rgba8(env, output, &dst)) return 1;
+    const char *matrix = (*env)->GetStringUTFChars(env, cells, NULL);
+    if (!matrix) return 1;
+    jint status = 1;
+    void *bytes = NULL;
+    if (AndroidBitmap_lockPixels(env, output, &bytes) == ANDROID_BITMAP_RESULT_SUCCESS) {
+        status = mizar_image_qr_rgba8((const uint8_t *)matrix, modules * modules, modules,
+            bytes, (size_t)dst.stride * dst.height, dst.width, dst.height, dst.stride, x, y, size);
+        if (AndroidBitmap_unlockPixels(env, output) != ANDROID_BITMAP_RESULT_SUCCESS) status = -1;
+    }
+    (*env)->ReleaseStringUTFChars(env, cells, matrix);
+    return status;
+}
+
+JNIEXPORT jint JNICALL
 Java_org_mizar_playground_MizarRustImage_blit(JNIEnv *env, jobject self, jobject source, jobject output,
     jdouble x, jdouble y, jdouble width, jdouble height, jdouble opacity, jdoubleArray matrix,
     jboolean crop, jboolean opaque) {

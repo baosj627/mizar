@@ -5,8 +5,8 @@
   "key": "x86_64",
   "binary": "libmizar_image.so",
   "rustVersion": "1.101.0",
-  "input": "fc4dfe08a567012ef8b3aa859c11ed4cb31826f96f3a085875172343fcd11da5",
-  "size": 19464,
-  "sha256": "e56008b393d66edd005e7f88e2553a632a045f357e1cc8ed15f6df7254365d81",
-  "gzipSha256": "311f2b359206d9f9014a244b380cb0a535a9e7f9cd9425b7ced84da6f753154f"
+  "input": "9c547a9c3ee7d003564c73caf3744ac77895963d917d2ea033ab71ee29d9feb6",
+  "size": 21456,
+  "sha256": "015375afaa984cf12af6ece43b9962ea8154a0ca8fb3124c272cbb3b60800b14",
+  "gzipSha256": "2f9f41f7f8627c489e1e790fec5f65e4a08d10ae4ad41b6fc43669d3d6a82ea5"
 }

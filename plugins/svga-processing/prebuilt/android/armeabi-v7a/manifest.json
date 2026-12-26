@@ -5,8 +5,8 @@
   "key": "armeabi-v7a",
   "binary": "libmizar_svga.so",
   "rustVersion": "1.101.0",
-  "input": "3cf84e4b639e62ddabf057c3fed22b7872c82675067747f9b0940ae357ea107e",
-  "size": 6860,
-  "sha256": "72c2b21e34933ce69491836c8cb738c5bc206b36d8bd748aa7f3a216dcf81c2e",
-  "gzipSha256": "6d18007006118dc0a61c99c0602c93512ebf4783f7df6696f3655ffa82a4c56c"
+  "input": "3f0bad57ba644ff0642efa967c446f62826e4bb4bcf82d42dfea1e8a6f0fd1d0",
+  "size": 23640,
+  "sha256": "93ed2a3fcca36808c2f58986a0f54c353bcd7b1cd1ee1ea399d89f117ec2869b",
+  "gzipSha256": "7e175c6e570a0b0baa5eaee435116666338c0ec95b92709750e0b690d9869f8c"
 }

@@ -93,7 +93,7 @@ public final class MizarRuntimeModule extends LynxModule {
         delivery = context instanceof LynxContext ? HOST_BRIDGES.delivery((LynxContext)context) : new BridgeResult.Delivery();
         Context appContext = context.getApplicationContext();
         // Keep initialization/migration failures inside the existing STORAGE_ERROR envelope.
-        storage = new StorageOperations(() -> MizarMmkvStorage.open(appContext));
+        storage = new StorageOperations(() -> MizarMmkvStorage.open(appContext), MizarPolicy::fastStorageJson);
         encryptedStorage=new MizarMmkvStorage.EncryptedOwner(appContext);
         requests = new org.mizar.request.CronetRequestEngine(appContext);
         nativeTasks = new org.mizar.tasks.AndroidNativeTasks(appContext.getFilesDir());
@@ -206,6 +206,12 @@ public final class MizarRuntimeModule extends LynxModule {
             if (Build.VERSION.SDK_INT >= 26) operations.add("openAppInstallSettings");
         }
         if (BuildConfig.MIZAR_MODULE_SVGA) operations.add("svgaPlayback");
+        if (BuildConfig.MIZAR_MODULE_SVGA) {
+            try {
+                Class.forName("org.mizar.playground.MizarRustSvga", false, getClass().getClassLoader());
+                operations.add("svgaPrepareV1");
+            } catch (ClassNotFoundException | LinkageError | SecurityException unavailable) { /* Optional. */ }
+        }
         android.app.Activity bundleActivity = ContextUtils.getActivity(mContext);
         if (!disposed && mContext instanceof LynxContext && bundleActivity instanceof MainActivity && !bundleActivity.isDestroyed() && !bundleActivity.isFinishing()) {
             operations.add("exitApp"); if (bundleActivity.isTaskRoot()) operations.add("minimizeApp");
@@ -239,6 +245,8 @@ public final class MizarRuntimeModule extends LynxModule {
                 if (screenReaderEvents.available()) operations.addAll(MizarScreenReaderEvents.OPERATIONS);
             }
             if (BuildConfig.MIZAR_MODULE_IMAGE_PROCESSING) operations.add("getImageCompositionCapabilities");
+            if (BuildConfig.MIZAR_MODULE_IMAGE_PROCESSING && MizarImagePixels.OPERATIONS.contains("filterImagePixels"))
+                operations.add("composeQrMatrixV1");
             operations.addAll(MizarImagePixels.OPERATIONS);
             operations.addAll(MizarWifiJoin.OPERATIONS);
             if (MizarWifiLocal.supported()) operations.addAll(MizarWifiLocal.OPERATIONS);

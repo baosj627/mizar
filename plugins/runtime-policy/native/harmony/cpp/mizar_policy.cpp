@@ -1,5 +1,6 @@
 #include "mizar_policy.h"
 #include "napi/native_api.h"
+#include <memory>
 
 namespace {
 napi_value Number(napi_env env, int result) {
@@ -11,6 +12,15 @@ template<size_t N>
 bool Args(napi_env env, napi_callback_info info, napi_value (&args)[N]) {
     size_t n = N;
     return napi_get_cb_info(env, info, &n, args, nullptr, nullptr) == napi_ok && n == N;
+}
+napi_value StorageJson(napi_env env, napi_callback_info info) {
+    napi_value args[1]; size_t n = 0, actual = 0;
+    if (!Args(env,info,args) || napi_get_value_string_utf16(env,args[0],nullptr,0,&n) != napi_ok ||
+        n < 4096 || n > 1048576) return Number(env,0);
+    std::unique_ptr<char16_t[]> units(new(std::nothrow) char16_t[n+1]);
+    if (!units || napi_get_value_string_utf16(env,args[0],units.get(),n+1,&actual) != napi_ok ||
+        actual != n) return Number(env,0);
+    return Number(env,mizar_policy_storage_json(reinterpret_cast<const uint16_t*>(units.get()),n));
 }
 napi_value Network(napi_env env, napi_callback_info info) {
     napi_value args[2]; int32_t flags, timeout;
@@ -43,12 +53,13 @@ napi_value Cache(napi_env env, napi_callback_info info) {
 }
 napi_value Init(napi_env env, napi_value exports) {
     napi_property_descriptor methods[] = {
+        {"storageJson",nullptr,StorageJson,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"network",nullptr,Network,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"compare",nullptr,Compare,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"segments",nullptr,Segments,nullptr,nullptr,nullptr,napi_default,nullptr},
         {"cache",nullptr,Cache,nullptr,nullptr,nullptr,napi_default,nullptr}
     };
-    return napi_define_properties(env,exports,4,methods) == napi_ok ? exports : nullptr;
+    return napi_define_properties(env,exports,sizeof(methods)/sizeof(methods[0]),methods) == napi_ok ? exports : nullptr;
 }
 napi_module module = {1,0,nullptr,Init,"mizar_policy",nullptr,{0}};
 }

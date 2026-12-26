@@ -207,6 +207,7 @@ final class MizarImageProcessor {
         }
     }
     interface Resizer {
+        int qr(Bitmap output, String cells, int modules, int x, int y, int size);
         boolean resize(Bitmap source, Bitmap output);
         int blit(Bitmap source, Bitmap output, double x, double y, double width, double height,
                  double opacity, double[] transform, boolean crop, boolean opaque);
@@ -360,6 +361,8 @@ final class MizarImageProcessor {
             return MizarDeviceFragment.map("id", task.resourceId, "path", Uri.fromFile(task.output).toString(), "size", task.output.length(), "name", task.output.getName(), "mimeType", "png".equals(task.format) ? "image/png" : "image/jpeg", "type", "image", "width", outWidth, "height", outHeight);
     }
     private static final class ComposeLayer {
+        String cells;
+        int modules;
         String type, fileId, fit;
         double x, y, width, height, lineWidth, opacity = 1;
         int color;
@@ -428,7 +431,20 @@ final class MizarImageProcessor {
                 layer.transform = new double[6];
                 for (int c = 0; c < 6; c++) { Object value = matrix.get(c); if (!(value instanceof Number)) throw new JSONException("Invalid transform"); double n = ((Number)value).doubleValue(); if (Double.isNaN(n) || Double.isInfinite(n) || Math.abs(n) > (c < 4 ? 16 : 8192)) throw new JSONException("Invalid transform"); layer.transform[c] = n; }
             }
-            if ("path".equals(type)) {
+            if ("qrMatrix".equals(type)) {
+                MizarSystemActions.keys(raw, new String[]{"type", "cells", "modules", "x", "y", "size"});
+                if (++imageCount > 8) throw new Failure("RESOURCE_EXHAUSTED", "Too many image layers.");
+                layer.type = "qrMatrix";
+                layer.modules = integer(raw, "modules", 0, 1, 185);
+                layer.width = integer(raw, "size", 0, Math.max(16, layer.modules), 1024);
+                layer.x = integer(raw, "x", -1, 0, spec.width - (int)layer.width);
+                layer.y = integer(raw, "y", -1, 0, spec.height - (int)layer.width);
+                if (!(raw.opt("cells") instanceof String) || layer.modules < 1 || layer.width < 16 ||
+                        layer.x < 0 || layer.y < 0) throw new JSONException("Incomplete QR layer");
+                layer.cells = raw.getString("cells");
+                if (layer.cells.length() != layer.modules * layer.modules || !layer.cells.matches("[01]+"))
+                    throw new JSONException("Invalid QR matrix");
+            } else if ("path".equals(type)) {
                 MizarSystemActions.keys(raw, new String[]{"type", "points", "color", "lineWidth", "transform", "opacity", "strokeStyle"}); layer.type = "path";
                 if (raw.has("strokeStyle")) layer.strokeStyle = compositionStroke(raw.getJSONObject("strokeStyle"));
                 layer.color = composeColor(raw.opt("color")); layer.lineWidth = coordinate(raw, "lineWidth", 64);
@@ -551,6 +567,13 @@ final class MizarImageProcessor {
                 try {
                 if (layer.transform != null) { double[] m = layer.transform; Matrix affine = new Matrix(); affine.setValues(new float[]{(float)m[0], (float)m[2], (float)m[4], (float)m[1], (float)m[3], (float)m[5], 0, 0, 1}); canvas.concat(affine); }
                 if ("image".equals(layer.type)) { composeImageLayer(task, canvas, output, layer, budget); continue; }
+                if ("qrMatrix".equals(layer.type)) {
+                    Resizer backend = OptionalResize.BACKEND;
+                    if (backend == null) throw new Failure("UNSUPPORTED", "QR rasterizer unavailable.");
+                    int status = backend.qr(output, layer.cells, layer.modules, (int)layer.x, (int)layer.y, (int)layer.width);
+                    if (status != 0) throw new Failure(status < 0 ? "MEDIA_ERROR" : "UNSUPPORTED", "QR composition failed.");
+                    continue;
+                }
                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG); paint.setColor(layer.color); paint.setAlpha((int)Math.round(Color.alpha(layer.color) * layer.opacity));
                 if ("rect".equals(layer.type)) canvas.drawRect((float)layer.x, (float)layer.y, (float)(layer.x + layer.width), (float)(layer.y + layer.height), paint);
                 else if ("text".equals(layer.type)) {

@@ -10,7 +10,11 @@ function projectProcessor(source) {
         task.check();
         if (drawn) return;
       }`);
-  return "import { resizeJpeg, cropPixels, blitLayer } from './MizarRustImage';\n" + next.replace(marker, `        if (task.action === 'cropImage' && orientation === 1 && fit === 1 && (format === 'png' || mime === 'image/jpeg')) {
+  const withQr = replace(next, '// MIZAR_QR_MATRIX_HOOK', `const drawn = await drawQr(output, layer.cells!, layer.modules!, layer.x!, layer.y!, layer.size!);
+          if (drawn === null) { task.cleanupUnknown = true; throw new MizarImageError('MEDIA_ERROR', 'Native QR cleanup not acknowledged.'); }
+          task.check();
+          if (drawn) continue;`);
+  return "import { resizeJpeg, cropPixels, blitLayer, drawQr } from './MizarRustImage';\n" + withQr.replace(marker, `        if (task.action === 'cropImage' && orientation === 1 && fit === 1 && (format === 'png' || mime === 'image/jpeg')) {
           pixels = await cropPixels(source, width, height, rect.x, rect.y, outWidth, outHeight,
             (): void => task.check(), (map: image.PixelMap): Promise<boolean> => this.releasePixels(task, map),
             (): void => { task.cleanupUnknown = true; throw new MizarImageError('MEDIA_ERROR', 'Native crop cleanup not acknowledged.'); });
@@ -42,5 +46,6 @@ function project(root, writes) {
     writes.set(base + file, Buffer.from(transform(writes.get(base + file).toString())));
   }
   advertise(writes, 'filterImagePixels');
+  advertise(writes, 'composeQrMatrixV1');
 }
 module.exports = { project, projectProcessor, projectPixels };

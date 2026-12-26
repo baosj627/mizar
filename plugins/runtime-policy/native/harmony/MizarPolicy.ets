@@ -2,6 +2,9 @@ import policy from 'libmizar_policy.so';
 
 export class MizarPolicy {
   static readonly available: boolean = true;
+  static storageJson(value: string): boolean {
+    return policy.storageJson(value) === 1;
+  }
   static network(flags: number, timeoutMs: number): number {
     return policy.network(flags, timeoutMs);
   }

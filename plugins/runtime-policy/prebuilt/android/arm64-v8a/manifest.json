@@ -5,8 +5,8 @@
   "key": "arm64-v8a",
   "binary": "libmizar_policy.so",
   "rustVersion": "1.101.0",
-  "input": "6e48e94aefdb6ce1465c3d847098b69739bc1d78eb063af50b83bbad68a186ad",
-  "size": 13464,
-  "sha256": "9c860888c4cfb3e7210c2f1fef2f230016ebb2d565cd7470273a0652c449edab",
-  "gzipSha256": "b2e40681f58f7cb31b8bbb481d9b42ff18429151a1c59d4ff8a20efe4a481f80"
+  "input": "8523d3b759e549a48942f95db2d77a9bdfb9e88374d14e76284a14419a3f2f41",
+  "size": 15696,
+  "sha256": "b9d46ab488472d9b3fa3f4069353401da65ed3185ae944c5399f9d68b0119d29",
+  "gzipSha256": "b924783bdd66d74f6a905de834dacb87478c10a7cea49ba511f33ddb405fc42a"
 }

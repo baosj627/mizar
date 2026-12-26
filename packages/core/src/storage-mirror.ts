@@ -23,31 +23,51 @@ export function createStorageMirrorFactory(port:Port) {
       if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor,'value') || typeof descriptor.value !== 'string' || !descriptor.value.trim() || sandboxUtf8Size(descriptor.value)>4096) throw failure('INVALID_ARGUMENT','Mirror keys must be data strings');
       keys.push(descriptor.value);
     }
-    if (new Set(keys).size !== keys.length || sandboxUtf8Size(JSON.stringify(keys))>1024*1024) throw failure('INVALID_ARGUMENT','Mirror keys must be unique and bounded');
+    const selected = new Set(keys);
+    if (selected.size !== keys.length || sandboxUtf8Size(JSON.stringify(keys))>1024*1024) throw failure('INVALID_ARGUMENT','Mirror keys must be unique and bounded');
     if (disposed) throw failure('CANCELLED','Storage mirror factory disposed');
-    const values = new Map<string,string>(); let closed=false, tail:Promise<unknown>=Promise.resolve();
+    type Entry = {json:string; bytes:number};
+    let values = new Map<string,Entry>(), total = 0, closed=false, tail:Promise<unknown>=Promise.resolve();
     const active = () => {if (disposed || closed) throw failure('CANCELLED','Storage mirror disposed');};
-    const select = (key:string) => {active();if (!keys.includes(key)) throw failure('INVALID_ARGUMENT','Key was not selected for this mirror');};
+    const select = (key:string) => {active();if (!selected.has(key)) throw failure('INVALID_ARGUMENT','Key was not selected for this mirror');};
+    const checked = (bytes:number) => {
+      if (bytes>1024*1024) throw failure('RESOURCE_EXHAUSTED','Storage mirror exceeds 1 MiB');
+      return bytes;
+    };
     const snapshot = (value:unknown) => {
       let json:string|undefined;try {json=JSON.stringify(value);}catch {throw failure('INVALID_ARGUMENT','Mirror values must be JSON serializable');}
       if (json===undefined) throw failure('INVALID_ARGUMENT','Mirror values must be JSON serializable');
-      if (sandboxUtf8Size(json)>1024*1024) throw failure('RESOURCE_EXHAUSTED','Storage mirror exceeds 1 MiB');return json;
+      return {json, bytes:checked(sandboxUtf8Size(json))};
     };
-    const validate = (next:Map<string,string>) => {let bytes=0;for(const [key,json] of next) bytes+=sandboxUtf8Size(key)+sandboxUtf8Size(json);if(bytes>1024*1024) throw failure('RESOURCE_EXHAUSTED','Storage mirror exceeds 1 MiB');};
     const queued = <T>(work:()=>Promise<T>):Promise<T> => {
       active();const task=tail.catch(()=>{}).then(async()=>{active();return work();});tail=task;return task;
     };
     async function hydrate() {
-      const next = new Map<string,string>();
-      for(const key of keys) {active();const value=await port.getStorage(key);active();next.set(key,snapshot(value));validate(next);}
-      active();values.clear();for(const [key,json] of next) values.set(key,json);
+      const next = new Map<string,Entry>();
+      let bytes = 0;
+      for (const key of keys) {
+        active(); const value = await port.getStorage(key); active();
+        const entry = snapshot(value);
+        bytes = checked(bytes + sandboxUtf8Size(key) + entry.bytes);
+        next.set(key, entry);
+      }
+      active(); values = next; total = bytes;
+    }
+    function commit(key:string, entry:Entry, remove:boolean) {
+      return queued(async () => {
+        // Compute inside the queue: a prior write or refresh can still change the budget.
+        const bytes = checked(total - values.get(key)!.bytes + entry.bytes);
+        if (remove) await port.removeStorage(key);
+        else await port.setStorage(key, JSON.parse(entry.json));
+        active(); values.set(key,entry); total = bytes;
+      });
     }
     const mirror:StorageMirror = {
-      getSync<T>(key:string):T|null {select(key);if(!values.has(key)) throw failure('STORAGE_ERROR','Mirror hydration is incomplete');return JSON.parse(values.get(key)!) as T|null;},
-      setStorage(key,value) {try {select(key);const json=snapshot(value);return queued(async()=>{const next=new Map(values);next.set(key,json);validate(next);await port.setStorage(key,JSON.parse(json));active();values.set(key,json);});}catch(error){return Promise.reject(error);}},
-      removeStorage(key) {try {select(key);return queued(async()=>{await port.removeStorage(key);active();values.set(key,'null');});}catch(error){return Promise.reject(error);}},
+      getSync<T>(key:string):T|null {select(key);return JSON.parse(values.get(key)!.json) as T|null;},
+      setStorage(key,value) {try {select(key);return commit(key,snapshot(value),false);}catch(error){return Promise.reject(error);}},
+      removeStorage(key) {try {select(key);return commit(key,{json:'null',bytes:4},true);}catch(error){return Promise.reject(error);}},
       refresh() {try{return queued(hydrate);}catch(error){return Promise.reject(error);}},
-      dispose() {if(closed)return;closed=true;values.clear();keys.length=0;owners.delete(mirror);},
+      dispose() {if(closed)return;closed=true;values.clear();selected.clear();keys.length=0;owners.delete(mirror);},
     };
     owners.add(mirror);
     try {await queued(hydrate);active();return mirror;}catch(error){mirror.dispose();throw error;}

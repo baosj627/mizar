@@ -1,5 +1,8 @@
 import { image } from '@kit.ImageKit';
 
+export const qr: (canvas: image.PixelMap, cells: string, modules: number, x: number, y: number,
+  size: number) => Promise<boolean | null>;
+
 /** New crop map or true for a composited layer; false means untouched. Null means uncertain cleanup. */
 export const blit: (input: image.PixelMap, canvas: image.PixelMap | undefined,
   spec: number[]) => Promise<image.PixelMap | boolean | null>;

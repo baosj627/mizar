@@ -18,6 +18,10 @@ public final class MizarPolicy {
   }
 
   static boolean available() { return AVAILABLE; }
+  static boolean fastStorageJson(String text) {
+    return AVAILABLE && text != null && text.length() >= 4096 && text.length() <= 1048576 && storageJson(text) == 1;
+  }
+  private static native int storageJson(String text);
   static int compare(String a, String b) { return AVAILABLE ? versions(a, b) : -2; }
   static native int segments(int[] ranges, int limit);
   static native int cache(double[] records, double ttl, double skew, int maximum);

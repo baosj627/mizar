@@ -5,8 +5,8 @@
   "key": "iphoneos",
   "binary": "libmizar_policy.a",
   "rustVersion": "1.101.0",
-  "input": "8834c5e10b12f87be35bc6a3cb9529b2cd478ad9eca7815fb40de8c1c63538d3",
-  "size": 12648,
-  "sha256": "dd1ca6261d18b7464154a7cbf374342782e8415e8256e1a648df0097bf560c73",
-  "gzipSha256": "cafff69dcdcc875db1ef00bb94591c9621937900fc2b6b6270c837cff587915c"
+  "input": "c54169d55880af266c828ac12bd8b7704acc85d0b41a2a79f298df9f20ce3d36",
+  "size": 15104,
+  "sha256": "03305cec44d0e7f10276de700ffd15a12e78b78056b64f41c75cc0ad6ebffa61",
+  "gzipSha256": "fa8fb5325f995d7773d3eeb652bec049d37f5ad79bdaed71438d666d79edb45c"
 }

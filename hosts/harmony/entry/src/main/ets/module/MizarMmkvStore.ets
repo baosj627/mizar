@@ -7,6 +7,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { MMKV, MMKVConfig, MMKVLogLevel, MMKVRecoverStrategic } from '@tencent/mmkv';
 import { mizarMmkvRootDirectory } from './MizarMmkvRootDirectory';
 import { isMizarMmkvFileValid } from './MizarMmkvFileValidation';
+import { MizarPolicy } from './MizarPolicy';
 import {util} from '@kit.ArkTS';
 import {cryptoFramework} from '@kit.CryptoArchitectureKit';
 
@@ -66,7 +67,7 @@ function inspectionUtf8Bytes(value: string): number {
 
 function validJson(value: string | undefined): string {
   if (typeof value !== 'string') throw new Error('Stored value is not a JSON string');
-  JSON.parse(value);
+  if (value.length < 4096 || value.length > 1048576 || !MizarPolicy.storageJson(value)) JSON.parse(value);
   return value;
 }
 function validLegacyKey(key: string): boolean {

@@ -370,6 +370,7 @@ export function createLynxAdapter(options: LynxAdapterOptions = {}): MizarAdapte
     cancelBackgroundDownload: (wire, guard) => backgroundDownloads.cancelBackgroundDownload!(wire, guard),
     claimBackgroundDownload: (wire, guard) => backgroundDownloads.claimBackgroundDownload!(wire, guard),
     releaseBackgroundDownload: (wire, guard) => backgroundDownloads.releaseBackgroundDownload!(wire, guard),
+    supportsSvgaPreparation: () => !disposed && operations.has('svgaPrepareV1'),
     async readManagedFile(input) {
       active(); await ready; active();
       if (!caller || !operations.has('readManagedFile')) throw new MizarError('UNSUPPORTED', 'Bounded managed-file reading is not declared by this host');
@@ -443,7 +444,15 @@ export function createLynxAdapter(options: LynxAdapterOptions = {}): MizarAdapte
     readUploadSnapshot: uploadSnapshots.readUploadSnapshot,
     releaseUploadSnapshot: uploadSnapshots.releaseUploadSnapshot,
     cancelUploadSnapshotPrepare: uploadSnapshots.cancelUploadSnapshotPrepare,
-    async getImageCompositionCapabilities(){active();await ready;active();if(!caller||!operations.has('getImageCompositionCapabilities'))throw new MizarError('UNSUPPORTED','No actual composition feature declaration');const result=await caller.call('invoke',['getImageCompositionCapabilities','{}']);active();return validateImageCompositionCapabilities(result);},
+    async getImageCompositionCapabilities() {
+      active(); await ready; active();
+      if (!caller || !operations.has('getImageCompositionCapabilities')) throw new MizarError('UNSUPPORTED', 'No actual composition feature declaration');
+      const result = await caller.call('invoke', ['getImageCompositionCapabilities', '{}']); active();
+      const caps = validateImageCompositionCapabilities(result);
+      // Keep v1 host receipts unchanged: older page bundles reject unknown fields.
+      return caps.image && operations.has('composeImage') && operations.has('composeQrMatrixV1')
+        ? Object.freeze({ ...caps, qrMatrix: true }) : caps;
+    },
     getConnectedWifi: wifi.getConnectedWifi,
     getWifiList: wifi.getWifiList,
     scanWifi: wifi.scanWifi,

@@ -19,7 +19,7 @@ export interface SvgaPreparation { visual?: SvgaVisual }
 export interface SvgaViewPort { command(payload: Record<string, unknown>, preparation?: SvgaPreparation): Promise<unknown>; dispose(): void; setAudioFiles?(files: SvgaAudioFilePort): void }
 export interface SvgaSnapshot { state: string; info?: SvgaInfo; frame?: number; error?: MizarError }
 export interface SvgaBinding { viewId: string; attach(port: SvgaViewPort): void; observe(value: unknown): void; stop(): Promise<void>; unbind(): void }
-export interface SvgaFilePort { readManagedFile(options: { fileId: string; maxBytes: number; purpose?: 'svga' }): Promise<unknown>; createSvgaAudioFiles?(): SvgaAudioFilePort }
+export interface SvgaFilePort { readManagedFile(options: { fileId: string; maxBytes: number; purpose?: 'svga' }): Promise<unknown>; createSvgaAudioFiles?(): SvgaAudioFilePort; supportsSvgaPreparation?(): boolean }
 let sequence = 0;
 const id = (value: unknown) => { if (typeof value !== 'string' || !/^[A-Za-z0-9_.:-]{1,80}$/.test(value)) throw new MizarError('INVALID_ARGUMENT', 'animationId must be 1..80 ASCII identifier characters'); return value; };
 const validInfo = (value: unknown): SvgaInfo => { const info = value as SvgaInfo; if (!info || !Number.isFinite(info.width) || !Number.isFinite(info.height) || info.width < 1 || info.width > 2048 || info.height < 1 || info.height > 2048 || !Number.isInteger(info.frames) || info.frames < 1 || info.frames > 1200 || !Number.isInteger(info.fps) || info.fps < 1 || info.fps > 60 || !Number.isInteger(info.sprites) || info.sprites < 1 || info.sprites > 640 || !Number.isInteger(info.images) || info.images < 0 || info.images > 512 || info.audios !== undefined && (!Number.isInteger(info.audios) || info.audios < 1 || info.audios > 4)) throw new MizarError('MEDIA_ERROR', 'SVGA backend returned invalid metadata'); return { width: info.width, height: info.height, frames: info.frames, fps: info.fps, sprites: info.sprites, images: info.images,...(info.audios ? {audios:info.audios} : {}) }; };
@@ -90,6 +90,7 @@ export function createSvgaAPI(adapter?: Partial<SvgaFilePort>, sources?: SvgaSou
                 try {
                   const loaded = validInfo(await send('load', {
                     base64: bytes, autoPlay: options.autoPlay !== false, loops: options.loops ?? 0,
+                    ...(adapter?.supportsSvgaPreparation?.() ? { nativePrepare: true } : {}),
                     muted: options.muted === true, volume: options.volume ?? 1,
                   }, revision, scratch));
                   const visual = scratch?.visual;

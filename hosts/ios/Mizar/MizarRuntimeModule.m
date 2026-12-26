@@ -28,6 +28,7 @@
 #import "MizarMediaRecovery.h"
 #import "MizarSandboxFiles.h"
 #import "MizarMmkvStorage.h"
+#import "MizarStorageMigration.h"
 #if MIZAR_MODULE_MAP
 #import "MizarMapOwner.h"
 #endif
@@ -2785,6 +2786,9 @@ static NSDictionary *MizarFailure(NSString *code, NSString *message) {
     if ([self.system backGestureController]) [operations addObject:@"configureBackGesture"]; // Internal Shell negotiation, not a business API.
 #if MIZAR_MODULE_SVGA
     [operations addObject:@"svgaPlayback"];
+#if MIZAR_RUST_SVGA
+    [operations addObject:@"svgaPrepareV1"];
+#endif
 #endif
     [operations addObjectsFromArray:@[@"getHostAppInfo", @"openURL", @"makePhoneCall", @"composeEmail", @"openSystemSettings", @"getBatteryInfo", @"setKeepScreenOn", @"chooseFile", @"readManagedFile", @"saveImageToPhotosAlbum"]];
 #if MIZAR_MODULE_CAMERA
@@ -2861,6 +2865,7 @@ static NSDictionary *MizarFailure(NSString *code, NSString *message) {
     if(self.viewport)[operations addObjectsFromArray:@[@"getImagePixelCapabilities",@"readImagePixels",@"writeImagePixels",@"cancelImagePixels"]];
 #if MIZAR_RUST_IMAGE
     if(self.viewport)[operations addObject:@"filterImagePixels"];
+    if(self.viewport)[operations addObject:@"composeQrMatrixV1"];
 #endif
 #endif
     if(self.viewport&&[self.system networkEventView])[operations addObjectsFromArray:MizarWebViewOwner.operations];
@@ -2972,7 +2977,7 @@ reply(@{@"data":@{@"version":@"2", @"storage":storageAvailable ? @"persistent" :
     callback(MizarFailure(@"INVALID_ARGUMENT", @"Storage key must be a non-empty string of at most 512 characters."));
     return;
   }
-  if (mode == 1 && (![value isKindOfClass:NSString.class] || ![NSJSONSerialization JSONObjectWithData:[value dataUsingEncoding:NSUTF8StringEncoding] options:NSJSONReadingFragmentsAllowed error:NULL])) {
+  if (mode == 1 && ![MizarStorageMigration validJSON:value]) {
     callback(MizarFailure(@"INVALID_ARGUMENT", @"Storage value must be valid JSON."));
     return;
   }

@@ -2,6 +2,7 @@
 use core::{cmp::Ordering, slice};
 use mizar_kernel::region;
 mod network;
+mod storage;
 mizar_kernel::native_boundary!();
 
 #[no_mangle]

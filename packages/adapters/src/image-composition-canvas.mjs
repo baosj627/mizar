@@ -23,7 +23,7 @@ export function prepareCompositionCanvas(canvas, options) {
   const context = canvas.getContext('2d');
   if (!context || ['setTransform', 'clearRect', 'fillRect', 'save', 'restore', 'beginPath', 'rect', 'clip', 'drawImage', 'moveTo', 'lineTo', 'stroke', 'arc', 'fill'].some(name => typeof context[name] !== 'function')) throw imageFailure('UNSUPPORTED', 'Composition requires a complete 2D canvas');
   const features = compositionCanvasCapabilities(context);
-  if (options.layers.some(layer => layer.type === 'text' && !features.text || layer.type === 'pathCommands' && (!features.pathCommands || layer.fillRule === 'evenodd' && !features.evenOddFill) || layer.opacity !== undefined && !features.globalAlpha || layer.strokeStyle !== undefined && !features.strokeStyle)) throw imageFailure('UNSUPPORTED', 'This canvas does not implement the requested composition layer');
+  if (options.layers.some(layer => layer.type === 'qrMatrix' || layer.type === 'text' && !features.text || layer.type === 'pathCommands' && (!features.pathCommands || layer.fillRule === 'evenodd' && !features.evenOddFill) || layer.opacity !== undefined && !features.globalAlpha || layer.strokeStyle !== undefined && !features.strokeStyle)) throw imageFailure('UNSUPPORTED', 'This canvas does not implement the requested composition layer');
   context.setTransform(1, 0, 0, 1, 0, 0); context.globalAlpha = 1; context.globalCompositeOperation = 'source-over';
   context.clearRect(0, 0, options.width, options.height);
   if (options.format === 'jpeg') { context.fillStyle = '#ffffff'; context.fillRect(0, 0, options.width, options.height); }

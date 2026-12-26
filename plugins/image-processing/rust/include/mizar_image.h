@@ -17,6 +17,13 @@ int32_t mizar_image_resize_rgba8(const uint8_t *src, size_t src_len,
  * 4 brightness, 5 contrast (amount in [-1,1]). Returns 0 on success. */
 int32_t mizar_image_filter_rgba8(uint8_t *pixels, size_t len, uint32_t kind, double amount);
 
+/* Opaque, square QR matrix, including caller-supplied quiet zone, in an
+ * exclusively locked RGBA8 canvas. ASCII '0' white, '1' black in row order.
+ * Nonzero status never modifies the destination. */
+int32_t mizar_image_qr_rgba8(const uint8_t *cells, size_t len, uint32_t modules,
+    uint8_t *dst, size_t dst_len, uint32_t dst_w, uint32_t dst_h, size_t dst_stride,
+    uint32_t x, uint32_t y, uint32_t size);
+
 /* Private, locked, non-overlapping sRGB RGBA8 buffers. crop=1 copies the
  * indicated source rectangle into the whole destination. Otherwise the
  * rectangle places an unscaled image under the supplied canvas affine.

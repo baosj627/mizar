@@ -2,6 +2,23 @@
 #include "mizar_svga.h"
 
 JNIEXPORT jbyteArray JNICALL
+Java_org_mizar_playground_MizarRustSvga_prepare(JNIEnv *env, jobject self, jstring encoded) {
+    (void)self;
+    if (!encoded) return NULL;
+    jsize n = (*env)->GetStringLength(env, encoded);
+    if (n < 8 || n > 11184812 || (n % 4) || n != (*env)->GetStringUTFLength(env, encoded)) return NULL;
+    const char *src = (*env)->GetStringUTFChars(env, encoded, NULL);
+    if (!src) return NULL;
+    MizarSvgaBytes data = mizar_svga_prepare(src, (size_t)n);
+    (*env)->ReleaseStringUTFChars(env, encoded, src);
+    if (!data.data) return NULL;
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)data.size);
+    if (result) (*env)->SetByteArrayRegion(env, result, 0, (jsize)data.size, (const jbyte *)data.data);
+    free(data.data);
+    return result;
+}
+
+JNIEXPORT jbyteArray JNICALL
 Java_org_mizar_playground_MizarRustSvga_decode(JNIEnv *env, jobject self, jstring encoded) {
     (void)self;
     if (!encoded) return NULL;

@@ -5,8 +5,8 @@
   "key": "arm64-v8a",
   "binary": "libmizar_svga.so",
   "rustVersion": "1.101.0",
-  "input": "c5933bc5003aea3c966c3744a9809c0825644e1bbd808d574842ba7d9ed7c745",
-  "size": 8920,
-  "sha256": "5f6e4ba698d4e3808eb99e6777d2fbb98aa413f93c48722bce0528fe9d92eaed",
-  "gzipSha256": "1836d55e84893646dca78af972b17128bdd300ec24c4b43d0ee07c185334109f"
+  "input": "f85cc05632e75a02beb32d5ff689bf0f1df4354a8f936b01f35c4d5e17e69983",
+  "size": 31448,
+  "sha256": "535d0e45efc351c3371d282e2e1800def58174cd8f6cd26e106fac3f261d9d4f",
+  "gzipSha256": "a1ab0d5a8507806439bab8bc660d2d6a07a1a502e4c66c0cb448ad12ba201b13"
 }

@@ -21,12 +21,16 @@ function command(payload: Record<string, unknown>, scratch?: SvgaPreparation): P
   if (disposed && payload.action !== 'dispose') return Promise.reject(new MizarError('CANCELLED', 'SVGA element was disposed'));
   currentGeneration = payload.generation;
   let info: unknown;
+  let portable: Record<string, unknown> | undefined;
   if (payload.action === 'load') {
     try {
-      const { base64, ...options } = payload;
+      const { base64, nativePrepare, ...options } = payload;
       if (__MIZAR_TARGET__ !== 'web' && scratch?.visual) {
         info = scratch.visual.info;
         payload = { ...options, ...scratch.visual, audio: { assets: [], cues: [] } };
+      } else if (__MIZAR_TARGET__ !== 'web' && nativePrepare === true) {
+        portable = { ...options, base64 };
+        payload = { ...options, sourceBase64: base64 };
       } else {
         const prepared = preflightSvga(svgaBytes(base64), __MIZAR_TARGET__ === 'web' ? 'compressed' : 'inflated');
         info = prepared.info;
@@ -56,9 +60,15 @@ function command(payload: Record<string, unknown>, scratch?: SvgaPreparation): P
     let settled = false; const timer = setTimeout(() => fail(new MizarError('TIMEOUT', 'SVGA renderer did not settle')), 600000);
     function fail(error: unknown) { if (!settled) { settled = true; clearTimeout(timer); reject(error); } }
     try { const query = lynx.createSelectorQuery().select('#' + props.viewId).invoke({ method: 'mizarSvga', params: payload,
-      fail, success(value) { if (settled) return; const envelope = value as { error?: { code?: string; message?: string }; data?: unknown }; if (envelope?.error) { fail(Object.assign(new Error(envelope.error.message), { code: envelope.error.code })); return; } settled = true; clearTimeout(timer); resolve(payload.action === 'load' ? info : undefined); } }); query.exec(); } catch (error) { fail(error); }
+      fail, success(value) { if (settled) return; const envelope = value as { error?: { code?: string; message?: string }; data?: unknown }; if (envelope?.error) { fail(Object.assign(new Error(envelope.error.message), { code: envelope.error.code })); return; } settled = true; clearTimeout(timer); resolve(portable ? envelope?.data : payload.action === 'load' ? info : undefined); } }); query.exec(); } catch (error) { fail(error); }
   });
-  return payload.action === 'load' ? invokeSvgaAfterMount(invoke, () => !disposed && payload.generation === currentGeneration) : invoke();
+  if (payload.action !== 'load') return invoke();
+  const current = () => !disposed && payload.generation === currentGeneration;
+  return invokeSvgaAfterMount(invoke, current).catch(error => {
+    // Only a pre-decoder miss can fall back. Never replay a renderer operation.
+    if (portable && current() && error?.code === 'SVGA_PORTABLE') return command(portable, scratch);
+    throw error;
+  });
 }
 const port: SvgaViewPort = { command, dispose() { if (disposed) return; disposed = true; void command({ action: 'dispose', generation: 2147483647 }).catch(() => {}); } };
 onMounted(() => emit('ready', port)); onUnmounted(() => { port.dispose(); webCaller?.dispose(); });

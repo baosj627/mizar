@@ -99,7 +99,8 @@ LYNX_UI_METHOD(mizarSvga) {
     callback(kUIMethodSuccess, @{@"data":NSNull.null}); return;
   }
   if (player.decoding) { callback(kUIMethodSuccess, SvgaFailure(@"RESOURCE_EXHAUSTED", @"Previous native SVGA decoding is active.")); return; }
-  NSString *encoded = params[@"inflatedBase64"];
+  BOOL prepare = params[@"sourceBase64"] != nil;
+  NSString *encoded = prepare ? params[@"sourceBase64"] : params[@"inflatedBase64"];
   if (![encoded isKindOfClass:NSString.class] || !encoded.length || encoded.length > 4 * ((MizarSvgaSceneBytes + 2) / 3)) { callback(kUIMethodSuccess, SvgaFailure(@"INVALID_ARGUMENT", @"Invalid bounded protobuf.")); return; }
   [player stopAnimation]; [player clear]; player.videoItem = nil;
   if(![player releaseAudio]){callback(kUIMethodSuccess,SvgaFailure(@"MEDIA_ERROR",@"Owned sound cleanup needs retry."));return;}
@@ -110,10 +111,28 @@ LYNX_UI_METHOD(mizarSvga) {
   MizarSvgaAudio *sounds=[MizarSvgaAudio new];player.pendingAudio=sounds;__weak MizarSvgaPlayer *weakPlayer=player;sounds.failure=^(NSString *message){dispatch_async(dispatch_get_main_queue(),^{[weakPlayer audioFailed:message];});};
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
     NSData *data = nil;
+    NSDictionary *metadata = nil;
 #if MIZAR_RUST_SVGA
-    data = MizarRustSvgaScene(encoded, MizarSvgaSceneBytes);
+    if (prepare) {
+      MizarSvgaBytes packet = mizar_svga_prepare(encoded.UTF8String, encoded.length);
+      if (packet.size > 4) {
+        uint32_t length = 0;
+        memcpy(&length, packet.data, sizeof(length));
+        NSUInteger end = 4 + (NSUInteger)CFSwapInt32LittleToHost(length);
+        if (end <= 2097152 && end < packet.size) {
+          NSData *json = [NSData dataWithBytesNoCopy:packet.data+4 length:end-4 freeWhenDone:NO];
+          metadata = [NSJSONSerialization JSONObjectWithData:json options:0 error:nil];
+          if (metadata) {
+            uint8_t *owned = packet.data;
+            data = [[NSData alloc] initWithBytesNoCopy:owned+end length:packet.size-end deallocator:^(void *bytes, NSUInteger len) { free(owned); }];
+            packet.data = NULL;
+          }
+        }
+      }
+      free(packet.data);
+    } else data = MizarRustSvgaScene(encoded, MizarSvgaSceneBytes);
 #endif
-    if (!data) data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+    if (!prepare && !data) data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
     NSError *error = nil; SVGAProtoMovieEntity *proto = data.length && data.length <= MizarSvgaSceneBytes ? [SVGAProtoMovieEntity parseFromData:data error:&error] : nil; __block BOOL valid = proto && !error && proto.params.viewBoxWidth >= 1 && proto.params.viewBoxWidth <= 2048 && proto.params.viewBoxHeight >= 1 && proto.params.viewBoxHeight <= 2048 && proto.params.frames >= 1 && proto.params.frames <= 1200 && proto.params.fps>=1 && proto.params.fps<=60 && proto.spritesArray.count <= 640 && proto.spritesArray.count * proto.params.frames <= 100000 && proto.images.count <= 512 && !proto.audiosArray.count;
     NSUInteger layerFrames = 0;
     for (SVGAProtoSpriteEntity *sprite in proto.spritesArray) {
@@ -129,11 +148,18 @@ LYNX_UI_METHOD(mizarSvga) {
     }];
     // cacheDir is nil: visual protobuf only; bounded audio lives in owned data players.
     SVGAVideoEntity *entity = valid ? MizarSvgaMakeVisualEntity(proto) : nil;
-    if(entity&&![sounds prepare:params[@"audio"] fps:proto.params.fps frames:proto.params.frames muted:[params[@"muted"]boolValue] volume:params[@"volume"]?[params[@"volume"]floatValue]:1 error:&error])entity=nil;
+    if(entity&&![sounds prepare:(prepare ? metadata[@"audio"] : params[@"audio"]) fps:proto.params.fps frames:proto.params.frames muted:[params[@"muted"]boolValue] volume:params[@"volume"]?[params[@"volume"]floatValue]:1 error:&error])entity=nil;
+    BOOL portable = prepare && !metadata;
+    NSDictionary *info = metadata[@"info"];
     dispatch_async(dispatch_get_main_queue(), ^{
       player.decoding = NO;
-      if (!entity || player.retired || player.generation != generation) { BOOL ok=[player releaseAudio];if(ok&&player.leased){player.leased=NO;MizarSvgaSlots--;[MizarSvgaQuarantine removeObject:player];}callback(kUIMethodSuccess,SvgaFailure(ok&&entity?@"CANCELLED":@"MEDIA_ERROR",@"Late/invalid scene or unsettled sound released; failed audio lease retained."));return; }
-      player.audio=sounds;player.pendingAudio=nil;player.videoItem = entity; player.loops = (int)MAX(0, MIN(1000, loops)); if(autoPlay){if(![sounds start:0 reverse:NO]){callback(kUIMethodSuccess,SvgaFailure(@"MEDIA_ERROR",@"SVGA embedded sound failed to play."));return;}[player startAnimation];}else [player stepToFrame:0 andPlay:NO];callback(kUIMethodSuccess,@{@"data":NSNull.null});
+      if (!entity || player.retired || player.generation != generation) {
+        BOOL ok=[player releaseAudio];
+        if(ok&&player.leased){player.leased=NO;MizarSvgaSlots--;[MizarSvgaQuarantine removeObject:player];}
+        NSString *code = !ok ? @"MEDIA_ERROR" : player.retired || player.generation != generation ? @"CANCELLED" : portable ? @"SVGA_PORTABLE" : @"MEDIA_ERROR";
+        callback(kUIMethodSuccess,SvgaFailure(code,@"Late/invalid scene or unsettled sound released; failed audio lease retained."));return;
+      }
+      player.audio=sounds;player.pendingAudio=nil;player.videoItem = entity; player.loops = (int)MAX(0, MIN(1000, loops)); if(autoPlay){if(![sounds start:0 reverse:NO]){callback(kUIMethodSuccess,SvgaFailure(@"MEDIA_ERROR",@"SVGA embedded sound failed to play."));return;}[player startAnimation];}else [player stepToFrame:0 andPlay:NO];callback(kUIMethodSuccess,@{@"data":info ?: NSNull.null});
     });
   });
 }

@@ -4,6 +4,7 @@ use mizar_kernel::rgba_extent as extent;
 mizar_kernel::native_boundary!();
 mod blit;
 mod filter;
+mod qr;
 
 // Pixel centres, 32 fractional bits. Downscaling guarantees nonnegative origins.
 #[inline]

@@ -8,6 +8,10 @@
 
 ## 复测
 
+存储：Android、iOS、Harmony 的大 JSON 读写可直接校验 UTF-16 内容，不为校验再创建
+一棵对象树。仅返回“确认有效”或“交由原解析器判定”；不改变 MMKV 的键和持久化格式。
+短内容、不常见转义、深层嵌套等继续由原生路径处理。
+
 ```sh
 node scripts/rust-plugins.mjs test
 node --test tests/rust-prebuilt.test.mjs

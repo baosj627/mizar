@@ -1,4 +1,5 @@
 #import "MizarStorageMigration.h"
+#import "MizarPolicy.h"
 
 static NSString *const MigrationMarker = @"legacy-storage-v1";
 static void MigrationFailed(void) {
@@ -7,6 +8,20 @@ static void MigrationFailed(void) {
 @implementation MizarStorageMigration
 + (BOOL)validJSON:(NSString *)value {
   if (![value isKindOfClass:NSString.class]) return NO;
+#if MIZAR_RUST_POLICY
+  if (value.length >= 4096 && value.length <= 1048576) {
+    const UniChar *units = CFStringGetCharactersPtr((__bridge CFStringRef)value);
+    unichar *buffer = NULL;
+    if (!units) {
+      buffer = malloc(value.length * sizeof(unichar));
+      if (buffer) [value getCharacters:buffer range:NSMakeRange(0, value.length)];
+      units = buffer;
+    }
+    BOOL valid = units && mizar_policy_storage_json(units, value.length) == 1;
+    free(buffer);
+    if (valid) return YES;
+  }
+#endif
   NSData *bytes = [value dataUsingEncoding:NSUTF8StringEncoding];
   return bytes && [NSJSONSerialization JSONObjectWithData:bytes options:NSJSONReadingFragmentsAllowed error:NULL] != nil;
 }

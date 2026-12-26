@@ -104,6 +104,15 @@ export function snapshotComposition(input) {
     const layer = record(value);
     if (layer.type === 'path') return path(layer, bounds, undefined, budget);
     if (layer.type === 'pathCommands') return commands(layer, bounds, budget);
+    if (layer.type === 'qrMatrix') {
+      record(layer, ['type', 'cells', 'modules', 'x', 'y', 'size']);
+      const { cells, modules, x, y, size } = layer;
+      if (++budget.images > 8) exhausted('At most 8 image layers are allowed');
+      if (![modules, x, y, size].every(Number.isInteger) || modules < 1 || modules > 185 ||
+          x < 0 || y < 0 || size < Math.max(16, modules) || size > 1024 || x + size > bounds.width || y + size > bounds.height ||
+          typeof cells !== 'string' || cells.length !== modules * modules || /[^01]/.test(cells)) invalid('Invalid bounded QR matrix');
+      return Object.freeze({ type: 'qrMatrix', cells, modules, x, y, size });
+    }
     if (!['image', 'rect', 'text'].includes(layer.type)) invalid('Unsupported composition layer type');
     record(layer, layer.type === 'image' ? ['type', 'fileId', 'x', 'y', 'width', 'height', 'fit', 'transform', 'opacity'] : layer.type === 'text' ? ['type', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'color', 'align', 'fontFamily', 'transform', 'opacity'] : ['type', 'x', 'y', 'width', 'height', 'color', 'transform', 'opacity']);
     const { x, y, width, height } = layer;

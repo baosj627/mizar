@@ -26,10 +26,10 @@ Rust 是原生宿主的可选后端，保留现有 JS 接口并按能力声明�
 
 | 开关 | 必需模块 | 启用后的边界 |
 | --- | --- | --- |
-| [image-processing](image-processing/README.md) | imageProcessing | 图片缩放、滤镜、整数裁剪、直角旋转、图片水印和原尺寸拼接；保持旧接口，避免整幅图经 Base64 往返页面。 |
-| [svga-processing](../docs/svga.md) | svga | 加速宿主收到的规范化视觉数据解码并检查结构；不替代资源预检、音频或渲染器。 |
+| [image-processing](image-processing/README.md) | imageProcessing | 图片缩放、滤镜、整数裁剪、直角旋转、图片水印、原尺寸拼接和[二维码矩阵直绘](../docs/image-composition.md)；避免整幅图经 Base64 往返页面。 |
+| [svga-processing](../docs/svga.md) | svga | 对常见 2.x 压缩源进行解包、预算检查和时间轴规范化；保留原视觉解码入口、平台渲染器和音频播放。 |
 | [file-processing](../docs/native-tasks.md) | nativeTasks | 新增 `mz.hashManagedFile`，一次读取计算 SHA-256 和 CRC32；`mz.transformManagedFile` 支持受管文件 gzip、gunzip、分片合并。断点校验只算 SHA-256。 |
-| [runtime-policy](runtime-policy/README.md) | nativeTasks | 热更新版本与增量范围校验、图片缓存过期与容量、只读连接策略。无 JS 入口，不控制请求重放。 |
+| [runtime-policy](runtime-policy/README.md) | nativeTasks | 热更新版本与增量范围校验、图片缓存过期与容量、只读连接策略、[存储 JSON 快速校验](../docs/storage.md)。无 JS 入口，不控制请求重放。 |
 | [decimal-processing](../docs/decimal.md) | nativeTasks | `mz.decimal.sumAsync` 大批量精确求和；超出可表示范围使用 JS 精确计算，不自动舍入。 |
 | [geo-processing](../docs/geo.md) | nativeTasks | `mz.geo.simplifyAsync` 复杂轨迹压缩；不读定位、权限、业务属性或地图服务。 |
 

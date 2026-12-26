@@ -5,8 +5,8 @@
   "key": "iphonesimulator",
   "binary": "libmizar_policy.a",
   "rustVersion": "1.101.0",
-  "input": "74c22029e2e01f74fe5a663aa85ac9ccd04f4b29c3bdd05f98e1f7eca0feaa9b",
-  "size": 26416,
-  "sha256": "0ecf1ca29019f45b007e11b5a6938f28c8c0742ef5d92a4b9ed3619d92d9ae7f",
-  "gzipSha256": "420b48099d8a463b317967441db445a1d26f590878c15cdef9cf5b2e199e3003"
+  "input": "722310f9cb922ad0674adb1198126b60274f0afca9b52dd3bd606b91b2c12bf5",
+  "size": 31432,
+  "sha256": "f12f40e81650270b34f9ccfda9af00d04010f0ca83a31539d929c8ce7098e46f",
+  "gzipSha256": "0c96827ce9c7e74c001d85fc6a3d85ca2eeecc2a4633422d8466c33f12b491e7"
 }

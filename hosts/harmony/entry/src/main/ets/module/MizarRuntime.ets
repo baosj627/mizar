@@ -23,6 +23,7 @@ import { TransferProgress } from './MizarTransfer';
 import { MizarRequest, MizarRequestError, RequestStreamEvent } from './MizarRequest';
 import { MizarNativeTasks } from './MizarNativeTasks';
 import { MizarNativeTaskError } from './MizarTaskPolicy';
+import { MizarPolicy } from './MizarPolicy';
 import { MizarWindowGrey, MizarWindowGreyError } from './MizarWindowGrey';
 import { MizarBundleBridge } from './MizarBundleBridge';
 import { MizarBundleBridgeError } from './MizarBundleResumePolicy';
@@ -474,7 +475,7 @@ export class MizarRuntime extends LynxModule {
     if (mode === 1) {
       try {
         if (value === null) throw new Error('Invalid JSON value');
-        JSON.parse(value);
+        if (value.length < 4096 || value.length > 1048576 || !MizarPolicy.storageJson(value)) JSON.parse(value);
       } catch (_) {
         callback({ data: null, error: { code: 'INVALID_ARGUMENT', message: 'Storage value must be valid JSON.' } });
         return;

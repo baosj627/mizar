@@ -1,6 +1,20 @@
 # SVGA 动画 · 播放缓存
 
-三端 App 可选 [svga-processing](../plugins/rust.md)。它处理通过既有预检并完成规范化的视觉 MovieEntity（Base64 解码及动画参数、纹理、图层和帧边界检查）。未识别的布局交回原有解码和校验流程，不重放播放器命令。ZIP、解压、资源预算、音频时序与渲染保持不变；解码耗时不代表整段动画的帧率。
+## 三端 App 的预处理路径
+
+启用 `svga-processing` 并重打宿主后，页面通过 `svgaPrepareV1` 能力协商，
+将压缩源交给本地预处理器。常见 2.x zlib 和单 `movie.binary` ZIP 在内存解包，
+解析 protobuf、校验图层和媒体预算，输出规范化画面、音轨、时间轴及元数据；
+最终解码、渲染和音频播放仍由平台负责。相同的入口支持 URL 缓存与受管文件。
+
+旧宿主、未开启插件的项目仍走原解析器。需要 1.x 转换、蒙版、路径、特殊图层名
+或缩放等兼容处理时，只允许在渲染前收到 `SVGA_PORTABLE` 后回退；真实播放失败、
+超时或被取消不会重新播放。H5 和小程序不需要 Rust。
+复测：`MIZAR_RUST_PARITY=1 node --experimental-strip-types --test tests/svga-native-preflight.test.mjs`。
+
+原先的 [svga-processing](../plugins/rust.md) 视觉解码入口继续接收已经规范化的 MovieEntity，检查动画参数、纹理、图层和帧边界。它与新的压缩源预处理入口分开协商，不能由旧入口推断新入口可用。预处理耗时不代表首帧时间或整段动画的帧率。
+
+## 无声动画复用
 
 Android、iOS、Harmony App 的同一运行时最多复用一份已被播放器接受的无声动画预处理结果。
 原始与规范化 Base64 合计不超过 524288 个字符；只匹配完全相同的内容，不按地址或文件名复用。

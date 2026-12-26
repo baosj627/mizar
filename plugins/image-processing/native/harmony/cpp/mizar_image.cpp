@@ -195,6 +195,47 @@ napi_value Blit(napi_env env, napi_callback_info info) {
     return mizar::Queue<BlitJob, 3>(env, info, "mizar_image_blit");
 }
 
+struct QrJob : mizar::Work {
+    Pixels dst;
+    char cells[185 * 185 + 1];
+    size_t length = 0;
+    uint32_t modules = 0, x = 0, y = 0, size = 0;
+    int status = kFallback;
+
+    bool Bind(napi_env env, napi_value* args) {
+        double left, top;
+        return Dimension(env, args[2], modules) && modules <= 185 &&
+            Dimension(env, args[5], size) && size <= 1024 &&
+            napi_get_value_double(env, args[3], &left) == napi_ok && left >= 0 && left <= 4096 &&
+            napi_get_value_double(env, args[4], &top) == napi_ok && top >= 0 && top <= 4096 &&
+            (x = static_cast<uint32_t>(left)) == left && (y = static_cast<uint32_t>(top)) == top &&
+            napi_get_value_string_utf8(env, args[1], nullptr, 0, &length) == napi_ok &&
+            length == modules * modules &&
+            napi_get_value_string_utf8(env, args[1], cells, sizeof(cells), &length) == napi_ok &&
+            dst.Bind(env, args[0]);
+    }
+
+    void Run() {
+        if (dst.Lock() && dst.alpha == PIXELMAP_ALPHA_TYPE_PREMULTIPLIED) {
+            status = mizar_image_qr_rgba8(reinterpret_cast<const uint8_t*>(cells), length, modules,
+                static_cast<uint8_t*>(dst.bytes), dst.capacity, dst.width, dst.height, dst.stride, x, y, size);
+        }
+        if (!dst.Unlock()) status = kCleanupUnknown;
+    }
+
+    napi_value Finish(napi_env env, bool success) {
+        if (!dst.Release(env) || (!success && status == 0)) status = kCleanupUnknown;
+        napi_value value = nullptr;
+        if (status == kCleanupUnknown) napi_get_null(env, &value);
+        else napi_get_boolean(env, status == 0, &value);
+        return value;
+    }
+};
+
+napi_value Qr(napi_env env, napi_callback_info info) {
+    return mizar::Queue<QrJob, 6>(env, info, "mizar_image_qr");
+}
+
 // Match the existing PixelMap EXIF and unpremultiplication rules. A private,
 // tightly packed result avoids the ArkTS per-channel loop and base64 roundtrip.
 struct FilterJob : mizar::Work {
@@ -262,9 +303,10 @@ napi_value Init(napi_env env, napi_value exports) {
     napi_property_descriptor methods[] = {
         {"resize", nullptr, Resize, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"blit", nullptr, Blit, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"qr", nullptr, Qr, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"filter", nullptr, Filter, nullptr, nullptr, nullptr, napi_default, nullptr}
     };
-    return napi_define_properties(env, exports, 3, methods) == napi_ok ? exports : nullptr;
+    return napi_define_properties(env, exports, sizeof(methods) / sizeof(methods[0]), methods) == napi_ok ? exports : nullptr;
 }
 napi_module module = {1, 0, nullptr, Init, "mizar_image", nullptr, {0}};
 } // namespace

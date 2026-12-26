@@ -82,7 +82,7 @@ export function createImageProcessingAPI(adapter: MizarAdapter | undefined) {
     const initialRemaining = Math.min(options.timeout, options.timeout - (Date.now() - started));
     if (initialRemaining <= 0) return Promise.reject(new MizarError('TIMEOUT', 'Image processing timed out'));
     const layers = operation === 'composeImage' ? (options as ComposeImageOptions).layers : [];
-    const advanced = layers.some(layer => layer.type === 'text' || layer.type === 'pathCommands' || layer.transform !== undefined || layer.opacity !== undefined || layer.type === 'path' && layer.strokeStyle !== undefined);
+    const advanced = layers.some(layer => layer.type === 'qrMatrix' || layer.type === 'text' || layer.type === 'pathCommands' || layer.transform !== undefined || layer.opacity !== undefined || layer.type === 'path' && layer.strokeStyle !== undefined);
     return new Promise((resolve, reject) => {
       let settled = false;
       const cleanup = () => { clearTimeout(timer); cancels.delete(cancel); options.signal?.removeEventListener('abort', cancel); };

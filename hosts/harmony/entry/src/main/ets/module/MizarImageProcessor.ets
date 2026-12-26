@@ -12,7 +12,7 @@ export interface ImageRect { x: number; y: number; width: number; height: number
 interface ComposePoint { x: number; y: number }
 interface ComposeCommand { op: string; x?: number; y?: number; cpx?: number; cpy?: number; cp1x?: number; cp1y?: number; cp2x?: number; cp2y?: number }
 interface ComposeStroke { lineCap?: string; lineJoin?: string; miterLimit?: number; lineDash?: number[]; dashOffset?: number }
-interface ComposeLayer { type: string; x?: number; y?: number; width?: number; height?: number; color?: string; fileId?: string; fit?: string; points?: ComposePoint[]; lineWidth?: number; transform?: number[]; text?: string; align?: string; fontFamily?: string; fontSize?: number; commands?: ComposeCommand[]; fillRule?: string; opacity?: number; strokeStyle?: ComposeStroke }
+interface ComposeLayer { type: string; x?: number; y?: number; width?: number; height?: number; color?: string; fileId?: string; fit?: string; points?: ComposePoint[]; lineWidth?: number; transform?: number[]; text?: string; align?: string; fontFamily?: string; fontSize?: number; commands?: ComposeCommand[]; fillRule?: string; opacity?: number; strokeStyle?: ComposeStroke; cells?: string; modules?: number; size?: number }
 interface CompositionCapabilities { version: number; rect: boolean; image: boolean; path: boolean; text: boolean; pathCommands: boolean; transform: boolean; pathFill: boolean; multipleContours: boolean; evenOddFill: boolean; measureText: boolean; globalAlpha: boolean; strokeStyle: boolean; registeredFonts: boolean; coordinateSpace: string; maxLayers: number; maxTextLength: number; maxPathCommands: number }
 export interface ImageArgs { requestId: string; fileId?: string; timeout?: number; maxWidth?: number; maxHeight?: number; quality?: number; format?: string; rect?: ImageRect; scanType?: string[]; width?: number; height?: number; background?: string; layers?: ComposeLayer[]; text?: string; fontSize?: number; fontFamily?: string }
 interface TextMeasurementReceipt { physicalEnded: boolean; errorCode?: string; width?: number; ascent?: number; descent?: number; fontSize?: number; fontFamily?: string; coordinateSpace?: string; source?: string }
@@ -271,6 +271,16 @@ export class MizarImageProcessor {
           if (points > 4096) throw new MizarImageError('RESOURCE_EXHAUSTED', 'Composition exceeds 4096 anchors and controls.'); curve.commands!.push(item);
         }
         result.layers!.push(curve);
+      } else if (layer.type === 'qrMatrix') {
+        this.keys(layer, ['type', 'cells', 'modules', 'x', 'y', 'size']);
+        if (++images > 8) throw new MizarImageError('RESOURCE_EXHAUSTED', 'Composition exceeds 8 image placements.');
+        const modules = this.integer(layer.modules!, 1, 185);
+        const size = this.integer(layer.size!, Math.max(16, modules), 1024);
+        if (typeof layer.cells !== 'string' || layer.cells.length !== modules * modules || /[^01]/.test(layer.cells)) {
+          throw new MizarImageError('INVALID_ARGUMENT', 'Invalid QR matrix.');
+        }
+        result.layers!.push({ type: 'qrMatrix', cells: layer.cells, modules: modules, size: size,
+          x: this.integer(layer.x!, 0, width - size), y: this.integer(layer.y!, 0, height - size) });
       } else if (layer.type === 'rect' || layer.type === 'image' || layer.type === 'text') {
         this.keys(layer, layer.type === 'rect' ? ['type', 'x', 'y', 'width', 'height', 'color', 'transform', 'opacity'] : layer.type === 'text' ? ['type', 'text', 'x', 'y', 'width', 'height', 'fontSize', 'color', 'align', 'fontFamily', 'transform', 'opacity'] : ['type', 'x', 'y', 'width', 'height', 'fileId', 'fit', 'transform', 'opacity']);
         const x = this.finite(layer.x, 0, width), y = this.finite(layer.y, 0, height), w = this.finite(layer.width, 0, 4096), h = this.finite(layer.height, 0, 4096);
@@ -558,6 +568,10 @@ export class MizarImageProcessor {
         try {
         if (layer.transform) { const m = layer.transform, matrix = new drawing.Matrix(); matrix.setMatrix([m[0], m[2], m[4], m[1], m[3], m[5], 0, 0, 1]); canvas.concatMatrix(matrix); }
         if (layer.type === 'image') await this.composeImageLayer(task, canvas, layer, output);
+        else if (layer.type === 'qrMatrix') {
+          // MIZAR_QR_MATRIX_HOOK
+          throw new MizarImageError('UNSUPPORTED', 'QR rasterizer unavailable.');
+        }
         else if (layer.type === 'rect') {
           const brush = new drawing.Brush(); brush.setAntiAlias(true); brush.setColor(this.drawColor(layer.color!, layer.opacity)); canvas.attachBrush(brush);
           canvas.drawRect({ left: layer.x!, top: layer.y!, right: layer.x! + layer.width!, bottom: layer.y! + layer.height! });
