@@ -54,8 +54,10 @@ export async function readIOSDevBaseIdentity(root, { appId, environment = 'devel
     if (!info.isFile() || info.isSymbolicLink() || info.size > 4 * 1024 * 1024) throw new Error('iOS development source identity cannot read a nonordinary or oversized file.');
     entries.push([path, sha((await readFile(file, 'utf8')).replaceAll('\r\n', '\n'))]);
   }
-  // Android/Harmony 的首次启动配置不进入 iOS 基座，也不应制造 iOS 指纹变化。
-  const iosConfiguration = Object.fromEntries(Object.entries(nativeConfiguration).filter(([key]) => key !== 'privacy'));
+  // iOS 不打包 Android/Harmony 专属配置和首次启动门禁；其余共享配置仍参与校验。
+  const iosConfiguration = Object.fromEntries(Object.entries(nativeConfiguration).filter(
+    ([key]) => key !== 'privacy' && key !== 'android' && key !== 'harmony',
+  ));
   return Object.freeze({ schema: 1, platform: 'ios', appId, environment,
     moduleFingerprint: readModulePlan(root).fingerprint,
     nativeFingerprint: sha(JSON.stringify({ schema: 1, entries, native: canonical(iosConfiguration) })) });
