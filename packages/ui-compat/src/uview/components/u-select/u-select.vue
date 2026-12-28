@@ -583,6 +583,8 @@ function onColumnScroll(index: number, e: any) {
 
 /** 关闭选择器 */
 function close() {
+  // 父级收起或已确认后，退场完成的 close 不能再次回写。
+  if (!props.modelValue) return
   emit('update:modelValue', false)
 }
 
@@ -591,6 +593,7 @@ function close() {
  * @param event confirm | cancel
  */
 function getResult(event: 'confirm' | 'cancel') {
+  if (!props.modelValue) return
   emit(event, selectValue.value.slice())
   // 如果是用户确认,则保存已确认的下标,作为下次打开时的默认值
   if (event === 'confirm') savedSelector.value = defaultSelector.value.slice()

@@ -108,8 +108,6 @@ const showDrawer = ref(false)
 const reduced = useReducedMotion()
 const light = useLightMotion()
 const motion = computed(() => popupMotion(showDrawer.value, reduced.value || light.value, props.duration))
-/** modelValue 的变化是发生在内部还是外部(源码同名标记,避免 close 事件触发两次) */
-const closeFromInner = ref(false)
 
 /** 展开动画的启动定时器(节点插入后再改 transform,过渡才生效) */
 let openTimer: ReturnType<typeof setTimeout> | null = null
@@ -290,10 +288,9 @@ watch(
     if (props.mode === 'inline') return
     if (val) {
       open()
-    } else if (!closeFromInner.value) {
+    } else {
       close()
     }
-    closeFromInner.value = false
   },
 )
 
@@ -333,20 +330,20 @@ function rootTap() {
 /** 关闭弹窗 */
 function close() {
   // 遮罩及根容器的兜底有可能收到同一次 tap；一次收起只通知一次，也不重置动画。
-  if (props.mode === 'inline' || closeTimer !== null) return
-  // 标记关闭发生在内部,否则回写 modelValue 会让 watch 再执行一遍 close,导致 close 事件触发两次
-  closeFromInner.value = true
+  if (props.mode === 'inline' || !visibleSync.value || closeTimer !== null) return
   change('showDrawer', 'visibleSync', false)
+  // 父级已收起时只执行退场。回写 false 会被上层当成用户取消，清掉待确认的表单。
+  if (props.popup && props.modelValue) emit('update:modelValue', false)
 }
 
 /** Page hide/transport failure must release the portal without a stale timer reopening it. */
 function dismissPortal() {
   if (!visibleSync.value) return
+  const notify = props.popup && props.modelValue && closeTimer === null
   clearTimers()
-  closeFromInner.value = true
   showDrawer.value = false
   visibleSync.value = false
-  if (props.popup) emit('update:modelValue', false)
+  if (notify) emit('update:modelValue', false)
   emit('close')
 }
 function portalUnavailable(error: unknown) { dismissPortal(); emit('unavailable', error) }
@@ -373,10 +370,6 @@ function open() {
  */
 function change(param1: 'showDrawer' | 'visibleSync', param2: 'visibleSync' | 'showDrawer', status: boolean) {
   if (props.mode === 'inline') return
-  // popup 为 false 时意味着是 picker / actionSheet 等组件在套用本组件,此时不回写 v-model
-  if (props.popup === true) {
-    emit('update:modelValue', status)
-  }
   const reversing = closeTimer !== null
   clearTimers()
   ;(param1 === 'showDrawer' ? showDrawer : visibleSync).value = status

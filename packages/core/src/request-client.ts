@@ -261,9 +261,18 @@ export function createRequestClient(api: Pick<Mizar, 'request'> & Partial<Pick<M
     let response: RequestResponse;
     let cached = key ? cache.get(key) : undefined;
     if (!cached && key && cacheEnabled && persistent && maxEntries > 0) {
-      cached = await persistent.read(call.context.scope, key, () => live(call) && cacheLive(call));
+      const sequence = cacheSequences.get(key);
+      const stored = await persistent.read(call.context.scope, key, () => live(call) && cacheLive(call));
       if (!live(call)) return;
-      if (cached) { cache.set(key, cached); while (cache.size > maxEntries) cache.delete(cache.keys().next().value!); }
+      // A refresh may have populated (or already evicted) a newer entry during the disk read.
+      if (cacheLive(call)) {
+        cached = cache.get(key);
+        if (!cached && stored && cacheSequences.get(key) === sequence) {
+          cached = stored;
+          cache.set(key, cached);
+          while (cache.size > maxEntries) cache.delete(cache.keys().next().value!);
+        }
+      }
     }
     const now = Date.now();
     const age = cached ? Math.max(0, now - cached.created) : 0;
@@ -274,7 +283,9 @@ export function createRequestClient(api: Pick<Mizar, 'request'> & Partial<Pick<M
     if (cached && withinAge) observe(call, input, cached.response, { source: 'cache', changed: false, networkSkipped: skipNetwork, skipReason, age, updatedAt: cached.created });
     if (!live(call)) return;
     if (skipNetwork && cached) {
-      cache.delete(key!); cache.set(key!, cached); response = copyResponse(cached.response);
+      // The cache observer may have synchronously invalidated this generation.
+      if (key && cacheLive(call) && cache.get(key) === cached) { cache.delete(key); cache.set(key, cached); }
+      response = copyResponse(cached.response);
     } else {
       // Policy and epoch are part of in-flight identity: one caller's timeout/retry or
       // invalidated generation must never silently control a later caller's request.

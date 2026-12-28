@@ -803,6 +803,8 @@ function getTimestamp(): number {
 
 /** 关闭 picker 弹窗 */
 function close() {
+  // 父级收起或已确认后，退场完成的 close 不能再次回写。
+  if (!props.modelValue) return
   emit('update:modelValue', false)
 }
 
@@ -811,6 +813,7 @@ function close() {
  * @param event 事件名 confirm | cancel
  */
 function getResult(event: 'confirm' | 'cancel') {
+  if (!props.modelValue) return
   let result: any = {}
   // 只返回用户在 params 中配置了为 true 的字段
   if (props.mode === 'time') {

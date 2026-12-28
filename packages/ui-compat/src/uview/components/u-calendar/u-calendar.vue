@@ -823,6 +823,8 @@ function dateClick(dayIdx: number) {
 
 /** 关闭弹窗(源码 close) */
 function close() {
+  // 父级收起或已确认后，退场完成的 close 不能再次回写。
+  if (!props.modelValue) return
   emit('input', false)
   emit('update:modelValue', false)
 }
@@ -832,6 +834,7 @@ function close() {
  * @param show true 表示"只回调不关闭"(切换年月 / 页面模式 / 打卡模式),false 表示点了确定按钮
  */
 function btnFix(show: boolean) {
+  if (!show && !props.isPage && !props.modelValue) return
   // 页面模式下不关闭,弹窗模式下关闭
   if (!show && !props.isPage) close()
 
