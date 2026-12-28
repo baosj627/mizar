@@ -15,7 +15,10 @@ export interface MzVirtualListProps<T = unknown> {
 /** 声明式列表允许不传 items，逐项使用 MzVirtualListItem；与数据模式共享原生回收机制。 */
 export type MzVirtualListSurfaceProps<T = unknown> = MzVirtualListProps<T> & { virtual?: boolean };
 /** 内部旧嵌入窗口保持显式数据与行高；不用于 App 主滚动。 */
-export type MzVirtualListWindowProps<T = unknown> = MzVirtualListProps<T> & { items: readonly T[]; itemHeight: number | readonly number[] | 'auto' };
+export type MzVirtualListWindowProps<T = unknown> = MzVirtualListProps<T> & {
+  items: readonly T[]; itemHeight: number | readonly number[] | 'auto';
+  resetInitialAnchor?: boolean;
+};
 export interface VirtualRange { start: number; end: number; totalHeight: number }
 /** 组件 ref 的滚动适配契约；返回 true 仅表示命令已派发。 */
 export interface VirtualListScrollOptions { alignTo?: 'top' | 'bottom'; offset?: number; animated?: boolean }

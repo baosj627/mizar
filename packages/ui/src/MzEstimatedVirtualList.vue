@@ -77,10 +77,13 @@ function restoreAnchor(saved: ReturnType<NonNullable<typeof layout>['anchor']>) 
     if (Math.abs(currentTarget - observedTop()) >= .5 && owner.scrollTo({ top: currentTarget, animated: false })) { pendingTop = currentTarget; applyRange(); }
   });
 }
+let initialAnchorReset = false;
 function reconcile(reset = false) {
   revision++; cancel?.();
   try {
-    const saved = anchor();
+    // 首批数据之前的页脚不是可恢复的阅读位置。后续测高和历史前插仍按真实行保位。
+    const saved = props.resetInitialAnchor && !initialAnchorReset ? null : anchor();
+    if (props.resetInitialAnchor) initialAnchorReset = true;
     if (layout) layout.reconcile(props.items, props.estimatedItemHeight!, props.itemKey, props.overscan, reset);
     else layout = createEstimatedVirtualListMeasurements(props.items, props.estimatedItemHeight!, props.itemKey, props.overscan);
     const keys = new Set(layout.keys); for (const key of ids.keys()) if (!keys.has(key)) ids.delete(key);

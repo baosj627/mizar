@@ -15,7 +15,8 @@ function createListRuntime(host) {
     const platformAttrs = new Set([
         'item-key', 'estimated-main-axis-size-px', 'estimated-height-px',
         'estimated-height', 'reuse-identifier', 'full-span', 'sticky-top',
-        'sticky-bottom', 'recyclable', 'mizar-list-token', 'mizar-lazy', 'mizar-list-row-token', 'mizar-list-visible-confirmation'
+        'sticky-bottom', 'recyclable', 'mizar-list-token', 'mizar-list-reset-anchor',
+        'mizar-lazy', 'mizar-list-row-token', 'mizar-list-visible-confirmation'
     ]);
 
     function rowLifecycle(bgId) {
@@ -164,7 +165,7 @@ function createListRuntime(host) {
 
     function createListElement(id) {
         const state = { items: [], reported: [], byId: new Map(), signs: new Map(), nativeSigns: new Map(), pins: new Set(),
-            structureDirty: false, dirtyInfo: new Set(), token: '', disposed: false };
+            structureDirty: false, dirtyInfo: new Set(), token: '', anchorRevision: 0, resetAnchor: false, disposed: false };
         lists.set(id, state);
         const atIndex = (list, listID, index, operationID) => {
             if (state.disposed || state.retiring) return;
@@ -240,6 +241,16 @@ function createListRuntime(host) {
     }
 
     function setPlatformInfoProp(id, key, value) {
+        if (key === 'mizar-list-reset-anchor') {
+            const state = lists.get(id);
+            if (state && Number.isSafeInteger(value) && value > state.anchorRevision) {
+                state.anchorRevision = value;
+                state.resetAnchor = true;
+                // 属性和行插入的顺序不固定；即使只有属性也要在本批消费，不能误伤下次前插。
+                dirtyLists.add(id);
+            }
+            return;
+        }
         if (key === 'mizar-list-visible-confirmation') {
             const row = rowLifecycles.get(id), previous = row?.delivered, state = row?.owner;
             // BG 已用完整可见快照确认这一个候选仍可见。精确匹配 token + 最近 false 序号，不能确认后来的回收周期。
@@ -351,6 +362,8 @@ function createListRuntime(host) {
         for (const id of pending) {
             const state = lists.get(id);
             if (!state) continue;
+            const resetAnchor = state.resetAnchor;
+            state.resetAnchor = false;
             const list = host.elements.get(id);
             if (!list) continue;
             if (!state.structureDirty) {
@@ -381,6 +394,9 @@ function createListRuntime(host) {
                 return { ...item, info: { 'item-key': String(position), ...platformInfo.get(item.bgId) } };
             });
             const kept = retainedIds(state.reported, next);
+            // 首批数据前插时，不让旧尾部占位成为原生保位锚点。仅重报数据源，
+            // 沿用下方 move 的节点身份、绑定代次和 enqueue 机制，不拆实际子树。
+            if (resetAnchor && kept.size && !kept.has(next[0].bgId)) kept.clear();
             const old = new Map(state.reported.map(item => [item.bgId, item]));
             const removeAction = [];
             const insertAction = [];

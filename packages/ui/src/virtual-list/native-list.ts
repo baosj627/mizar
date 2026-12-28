@@ -6,8 +6,11 @@ export const compatVirtualListKey = 'mizar.ui-compat.private.virtual-list';
 export interface CompatVirtualRow { id: string; itemKey: string; vnode: VNode; estimate?: number }
 export function compatBoolean(value: unknown) { return value === true || value === '' || value === 'true'; }
 
+/** 只在等待首批内容期间记录数据区末端（不含尾部静态单元）。 */
+export interface InitialListBatch { end: number }
+
 /** 只读取行 VNode 元数据，绝不调用行 slot；图片、格式化、卡片子树仍按可见窗口创建。 */
-export function compatListRows(input: unknown, previous?: CompatVirtualRow[]): CompatVirtualRow[] | undefined {
+export function compatListRows(input: unknown, previous?: CompatVirtualRow[], batch?: InitialListBatch): CompatVirtualRow[] | undefined {
   const result: CompatVirtualRow[] = [], seen = new Set<string>();
   let duplicateSuffix: Map<string, number> | undefined;
   let identical = !!previous;
@@ -16,10 +19,17 @@ export function compatListRows(input: unknown, previous?: CompatVirtualRow[]): C
     if (value == null || typeof value === 'boolean') return true;
     if (!isVNode(value)) return false;
     if (value.type === Comment || value.type === Text && !String(value.children ?? '').trim()) return true;
-    if (value.type === Fragment) return visit(value.children);
+    if (value.type === Fragment) {
+      const start = result.length;
+      if (!visit(value.children)) return false;
+      // 声明式 v-for、手写 Fragment 和 v-if 切换出的整组详情行。空分组不消耗首批机会。
+      if (batch && result.length > start) batch.end = result.length;
+      return true;
+    }
     const type = value.type as { name?: string; __name?: string };
     if (!['MzCompatListItem', 'MzVirtualListItem'].includes(type?.name ?? type?.__name ?? '')) return false;
     const props = value.props ?? {}, index = result.length;
+    if (batch && props.dataRow) batch.end = index + 1;
     const raw = props['item-key'] ?? props.itemKey ?? value.key;
     const itemKey = typeof raw === 'string' || typeof raw === 'number' ? String(raw) : `static-${index}`;
     const base = `${typeof raw}:${itemKey}`;
@@ -43,6 +53,13 @@ export function compatListRows(input: unknown, previous?: CompatVirtualRow[]): C
   }
   if (!visit(input)) return undefined;
   return identical && previous!.length === result.length ? previous : result;
+}
+
+/** 旧单元仅在数据后方幸存时，原生保位会把首屏带到页尾。保留原位表头和正常的前插锚点。 */
+export function shouldResetInitialAnchor(previous: readonly CompatVirtualRow[], next: readonly CompatVirtualRow[], end: number) {
+  if (!previous.length || end <= 0 || end >= next.length || previous[0].id === next[0].id) return false;
+  const old = new Set(previous.map(row => row.id));
+  return next.findIndex(row => old.has(row.id)) >= end;
 }
 
 export function compatListEstimate(rows: readonly CompatVirtualRow[], explicit?: unknown): number {

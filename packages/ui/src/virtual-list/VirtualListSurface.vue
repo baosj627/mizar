@@ -8,7 +8,7 @@ import { scrollNodeId } from '../scroll-owner.ts';
 import MzCompatScroll from './VirtualListScroll.vue';
 import { useCompatElement } from './element.ts';
 import { createCompatListTopController } from './list-scroll-top.ts';
-import { compatListCanVirtualize, compatListEstimate, compatListRows, compatVirtualListKey, type CompatVirtualRow } from './native-list.ts';
+import { compatListCanVirtualize, compatListEstimate, compatListRows, compatVirtualListKey, shouldResetInitialAnchor, type CompatVirtualRow, type InitialListBatch } from './native-list.ts';
 // #ifdef APP
 import { onHide, onShow, onUnload, usePageContext } from '@mizar/vue';
 import { useOptionalWorkBudget } from '../optional-work.ts';
@@ -64,7 +64,10 @@ export default defineComponent({
     function topTouchAttrs(input: Record<string, any>) {
       const result = { ...input }, listener = result.onTouchstart ?? result.bindtouchstart;
       delete result.bindtouchstart;
-      result.onTouchstart = (event: unknown) => { topController.cancel(); call(listener, event); };
+      result.onTouchstart = (event: unknown) => {
+        initialBatch = undefined;
+        topController.cancel(); call(listener, event);
+      };
       return result;
     }
     // #ifdef APP
@@ -101,11 +104,24 @@ export default defineComponent({
     }
     // #endif
     let rows: CompatVirtualRow[] = [], alive = true, initialApplied = false;
+    // 只处理首次异步填充，不在分页、历史消息前插或返回恢复时重新定位。
+    let initialBatch: InitialListBatch | undefined = { end: 0 }, resetAnchor = false;
+    function collectRows(children: unknown) {
+      if (initialBatch && (attrs['scroll-orientation'] === 'horizontal' || Number(attrs['initial-scroll-index'] ?? attrs.initialScrollIndex) > 0
+        || attrs['anchor-priority'] != null || attrs['anchor-align'] != null || attrs['anchor-visibility'] != null)) initialBatch = undefined;
+      const collected = compatListRows(children, rows, initialBatch);
+      if (initialBatch && (!collected || initialBatch.end > 0)) {
+        resetAnchor = !!collected && shouldResetInitialAnchor(rows, collected, initialBatch.end);
+        initialBatch = undefined;
+      }
+      return collected;
+    }
     function publishRange(value: any) { emit('rangeChange', { ...value, total: value.total ?? value.count ?? rows.length }); }
     // #ifdef MP
     const legacyAttrs = useTaroCompatRefresher(() => virtualRows.value ? { ...legacy.renderAttrs(), 'scroll-y': false } : legacy.renderAttrs());
     // #endif
     function invoke(command: Command) {
+      if (command.method.startsWith('scroll')) initialBatch = undefined;
       // #ifdef APP
       // iOS collection 默认路径会过早回执，且已回收首项可能无法定位；使用其双向原生 scroller。
       // Android/Harmony 与新 list-container 不读取此字段，保持各自原生滚动实现。
@@ -144,6 +160,7 @@ export default defineComponent({
     expose({ invoke, scrollToTop: topController.scrollToTop,
       scrollToIndex(index: number, options: { alignTo?: 'top' | 'bottom'; offset?: number; animated?: boolean } = {}) {
         if (!Number.isInteger(index) || index < 0 || index >= rows.length) return false;
+        initialBatch = undefined;
         topController.cancel();
         if (virtualRows.value) return virtualList.value?.scrollToIndex(index, options) ?? false;
         if (!element.value) return false;
@@ -179,19 +196,21 @@ export default defineComponent({
     return () => {
       const children = slots.default?.() ?? [];
       // #ifdef APP
-      const nextRows = compatListRows(children, rows) ?? [];
+      const nextRows = collectRows(children) ?? [];
       if (rows !== nextRows && (rows.length !== nextRows.length || rows.some((row, index) => row.id !== nextRows[index]?.id))) { nativeOffsets.clear(); nativeLayout = undefined; }
       rows = nextRows;
       nativeEnabled.value = compatListCanLazyNative(attrs, props.virtual);
       const nativeAttrs = topTouchAttrs(legacy.renderAttrs()), nativeScroll = nativeAttrs.onScroll ?? nativeAttrs.bindscroll;
       const nativeState = nativeAttrs.onScrollstatechange ?? nativeAttrs.bindscrollstatechange;
       const nativeLayoutchange = nativeAttrs.onLayoutchange ?? nativeAttrs.bindlayoutchange;
+      if (resetAnchor) nativeAttrs['mizar-list-reset-anchor'] = 1;
       delete nativeAttrs.bindscroll; delete nativeAttrs.bindscrollstatechange; delete nativeAttrs.bindlayoutchange;
       return h('list', { ...nativeAttrs, ref: element, 'mizar-list-token': listToken,
         onLayoutchange: (event: any) => { checkNativeVisible(nativeRows.layout()); call(nativeLayoutchange, event); },
         onScroll: (event: any) => {
           const detail = event?.detail ?? {}, horizontal = attrs['scroll-orientation'] === 'horizontal';
           nativeTop = Number(horizontal ? detail.scrollLeft : detail.scrollTop) || 0;
+          if (nativeTop !== 0) initialBatch = undefined;
           const cells = detail.attachedCells;
           if (nativeOffsets.size) nativeOffsets.clear();
           let start = Infinity, end = 0;
@@ -213,6 +232,7 @@ export default defineComponent({
         },
         onScrollstatechange: (event: any) => {
           const state = Number(event?.detail?.state ?? event?.state);
+          if (state === 2 || state === 3) initialBatch = undefined;
           topController.nativeState(state);
           if (optionalWork && listVisible && (state === 1 || state === 2 || state === 3)) optionalWork.scroll(scrollOwner, state !== 1, pageKey);
           if (state === 1) checkNativeVisible(nativeRows.idle());
@@ -221,7 +241,7 @@ export default defineComponent({
       }, children);
       // #endif
       // #ifndef APP
-      const collected = props.virtual !== false ? compatListRows(children, rows) : undefined;
+      const collected = props.virtual !== false ? collectRows(children) : undefined;
       virtualRows.value = !!collected;
       if (!collected) {
         // #ifdef MP
@@ -244,6 +264,7 @@ export default defineComponent({
       forward.onScroll = (event: any) => {
         if (flow) (virtualList.value as any)?.updateScroll(event);
         const layout = virtualList.value?.getLayout(), top = Number(event?.detail?.scrollTop);
+        if (Number.isFinite(top) && top !== 0) initialBatch = undefined;
         if (!layout || !Number.isFinite(top)) { call(scrollListener, event); return; }
         // 保留旧回顶等消费者的字段；只遍历当前窗口，不扫描全部数据。
         const attachedCells = [];
@@ -260,7 +281,7 @@ export default defineComponent({
         onScrollTo: (value: { offset: number; horizontal: boolean; animated: boolean }) => scroller.value?.invoke({ method: 'scrollTo', params: value.horizontal ? { x: value.offset, smooth: value.animated } : { offset: value.offset, smooth: value.animated } }).exec(),
       }) });
       return h(MzCompatScroll, { ...forward, virtual: true, ref: scroller }, { default: () => h(MzVirtualList, {
-        ref: virtualList, items: collected, itemKey: 'id', itemHeight: 'auto', estimatedItemHeight: estimate, measurementKey: props.measurementKey,
+        ref: virtualList, items: collected, itemKey: 'id', itemHeight: 'auto', estimatedItemHeight: estimate, measurementKey: props.measurementKey, resetInitialAnchor: resetAnchor,
         overscan: Math.max(0, Math.min(32, Number(attrs['preload-buffer-count'] ?? 4))),
         onRangeChange: (range: unknown) => { applyInitial(); publishRange(range); },
       }, { default: ({ item }: { item: CompatVirtualRow }) => h(VisibleRow, { key: item.id, row: item }) }) });
