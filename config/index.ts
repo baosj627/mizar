@@ -166,6 +166,12 @@ export default defineConfig({
     compile: { include: [resolve(root, 'mizar.config.ts'), resolve(root, 'src'), resolve(root, 'plugins'), resolve(root, 'packages'), resolve(root, 'toolchains/taro'), resolve(root, 'toolchains/modules'), resolve(root, 'toolchains/runtime-diagnostics.ts'), resolve(root, 'toolchains/overlay-back.ts'), resolve(root, generatedRoot), resolve(root, '.generated/taro')] },
     postcss: { pxtransform: { enable: false } },
     webpackChain(chain) {
+      // Taro 的开发别名指向含模板编译器的 Vue 入口；SFC 已预编译。
+      // 紧凑预览与发行使用同一份运行时，精确匹配以免影响 Vue 子路径。
+      if (!alipay && process.env.NODE_ENV === 'development' && chain.get('mode') === 'production') {
+        chain.resolve.alias.delete('vue');
+        chain.resolve.alias.set('vue$', resolve(root, 'node_modules/vue/dist/vue.runtime.esm-bundler.js'));
+      }
       // Inject at each module use, before even static Pinia/devtools imports.
       // The binding uses webpack's actual service-realm global, not a fake DOM.
       if (alipay) chain.plugin('mizar-alipay-global').use(webpack.ProvidePlugin, [{ globalThis: resolve(root, 'toolchains/taro/alipay-global.cjs') }]);
