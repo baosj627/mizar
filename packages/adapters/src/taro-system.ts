@@ -120,7 +120,8 @@ export function createTaroSystem(taro: TaroRuntime, getWindowInfo: (() => Window
     ...transfers.supported,
     ...location.capabilities,
     getDeviceInfo: !!taro.getDeviceInfo, getSystemInfo: !!taro.getDeviceInfo && !!getWindowInfo,
-    getNetworkType: !!taro.getNetworkType, getClipboardData: !!taro.getClipboardData, setClipboardData: !!taro.setClipboardData,
+    getNetworkType: !!taro.getNetworkType, getClipboardData: !!taro.getClipboardData,
+    setClipboardData: typeof taro.setClipboardData === 'function' && (isAlipayRuntime(taro) || taro.canIUse?.('setClipboardData') !== false),
     onNetworkStatusChange: !!taro.onNetworkStatusChange && !!taro.offNetworkStatusChange && !!taro.getNetworkType,
     getPermissionCapabilities: true, checkPermission: permissions.checkAvailable(), requestPermission: permissions.requestAvailable(),
     openAppSettings: !!taro.openAppAuthorizeSetting,
@@ -333,7 +334,15 @@ export function createTaroSystem(taro: TaroRuntime, getWindowInfo: (() => Window
     downloadFile: options => transfers.downloadFile(options),
     uploadFile: options => transfers.uploadFile(options),
     releaseFiles: options => run('releaseFiles', async () => { for (const id of options.ids) await unlink(id); await ownedFiles.retryCleanup(); }),
-    setClipboardData: options => run('setClipboardData', async () => { await taro.setClipboardData!(options); }),
+    setClipboardData: ({ data }) => run('setClipboardData', async () => {
+      const result = await taro.setClipboardData!({ data });
+      active();
+      if (isAlipayRuntime(taro)) return;
+      if (typeof result?.errMsg === 'string' && result.errMsg.startsWith('setClipboardData:fail')) failure(result, 'setClipboardData');
+      if (typeof result?.errMsg !== 'string' || !/^setClipboardData:ok(?:\s|$)/.test(result.errMsg)) {
+        throw new MizarError('SYSTEM_ERROR', 'Mini-program did not acknowledge the clipboard write', { operation: 'setClipboardData' });
+      }
+    }),
     getClipboardData: () => run('getClipboardData', async () => ({ data: (await taro.getClipboardData!({})).data })),
     getPermissionCapabilities: () => run('getPermissionCapabilities', () => permissions.getPermissionCapabilities()),
     checkPermission: options => run('checkPermission', () => permissions.checkPermission(options)),

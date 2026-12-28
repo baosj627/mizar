@@ -51,6 +51,8 @@ function validateResult(operation: SystemOperation, value: unknown, options?: un
     }
   } else if (operation === 'getNetworkType') {
     if (!result || !['wifi', 'cellular', 'ethernet', 'none', 'unknown'].includes(String(result.networkType)) || (result.isConnected !== null && typeof result.isConnected !== 'boolean')) bad();
+  } else if (operation === 'setClipboardData') {
+    if (value !== undefined && value !== null) bad();
   } else if (operation === 'getClipboardData') {
     if (!result || typeof result.data !== 'string') bad();
   } else if (operation === 'getPermissionCapabilities') {
@@ -115,10 +117,14 @@ export function createSystemAPI(adapter: MizarAdapter | undefined, run: SystemRu
     getKeyboardInfo: () => invoke('getKeyboardInfo'), hideKeyboard: () => invoke('hideKeyboard'),
     getDeviceInfo: () => invoke('getDeviceInfo'), getSystemInfo: () => invoke('getSystemInfo'), getNetworkType: () => invoke('getNetworkType'),
     getClipboardData: () => invoke('getClipboardData'), openAppSettings: () => invoke('openAppSettings'),
-    setClipboardData: options => run('setClipboardData', 'SYSTEM_ERROR', () => {
-      if (typeof options?.data !== 'string') invalid('Clipboard data must be a string');
-      return invoke('setClipboardData', [options], true);
-    }),
+    async setClipboardData(options) {
+      // Snapshot before interceptors yield: a reused options object may already refer to another row.
+      const data = options?.data;
+      return run('setClipboardData', 'SYSTEM_ERROR', () => {
+        if (typeof data !== 'string') invalid('Clipboard data must be a string');
+        return invoke('setClipboardData', [{ data }], true);
+      });
+    },
     checkPermission: options => permission('checkPermission', options), requestPermission: options => permission('requestPermission', options),
     previewImage: options => run('previewImage', 'MEDIA_ERROR', () => {
       if (!Array.isArray(options?.urls) || !options.urls.length || options.urls.some(url => typeof url !== 'string' || !url.trim())) invalid('Image urls must be non-empty strings');

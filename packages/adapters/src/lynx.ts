@@ -322,6 +322,10 @@ export function createLynxAdapter(options: LynxAdapterOptions = {}): MizarAdapte
         return { ...receipt, canRequest: receipt.canRequest === 1 };
       }
     }
+    // Native hosts explicitly acknowledge a successful write with null. The Web bridge resolves void.
+    if (operation === 'setClipboardData' && result !== null && !(options.requestMode === 'fetch' && result === undefined)) {
+      throw new MizarError('SYSTEM_ERROR', 'Clipboard write was not acknowledged', { operation });
+    }
     if (['selectionFeedback', 'notificationFeedback', 'vibrate'].includes(operation) && result !== null) {
       throw new MizarError('SYSTEM_ERROR', 'Native semantic feedback requires its explicit null acknowledgement', { operation });
     }

@@ -241,6 +241,37 @@ export function createWebSystemRuntime(browser, getWindowInfo, options = {}) {
     publishNetwork(entry, readNetwork());
     return () => { if (!networkListeners.delete(entry)) return; if (!networkListeners.size) stopNetwork(); };
   };
+  // 局域网 HTTP 或部分 WebView 没有异步剪贴板。仅在用户手势内通过同步
+  // copy 事件写纯文本，不创建输入框、不改变焦点和选区，也不回读剪贴板。
+  const supportsCopyCommand = () => {
+    if (typeof doc?.execCommand !== 'function' || typeof doc.addEventListener !== 'function'
+      || typeof doc.removeEventListener !== 'function') return false;
+    try { return doc.queryCommandSupported?.('copy') !== false; } catch { return false; }
+  };
+  const canCopyText = typeof nav?.clipboard?.writeText !== 'function' && supportsCopyCommand();
+  const setClipboardData = async ({ data }) => {
+    if (typeof data !== 'string') fail('INVALID_ARGUMENT', 'Clipboard data must be a string');
+    // 浏览器明确拒绝时不改用旧接口。
+    if (typeof nav?.clipboard?.writeText === 'function') {
+      await nav.clipboard.writeText(data);
+      return;
+    }
+    if (!canCopyText) fail('UNSUPPORTED', 'Clipboard write is unavailable');
+    if (nav?.userActivation?.isActive === false) fail('PERMISSION_DENIED', 'Copy requires a user gesture');
+    let written = false;
+    const copy = event => {
+      event.preventDefault();
+      if (!event.clipboardData) return;
+      event.clipboardData.setData('text/plain', data);
+      written = true;
+    };
+    doc.addEventListener('copy', copy, true);
+    try {
+      if (!doc.execCommand('copy') || !written) fail('PERMISSION_DENIED', 'Browser did not accept the copy command');
+    } finally {
+      doc.removeEventListener('copy', copy, true);
+    }
+  };
   const supported = {
     getWebCommerceCapabilities: true,
     webRequestPayment: true,
@@ -267,7 +298,7 @@ export function createWebSystemRuntime(browser, getWindowInfo, options = {}) {
     onNetworkStatusChange: !!nav && typeof nav.onLine === 'boolean' && !!browser?.addEventListener && !!browser?.removeEventListener,
     offNetworkStatusChange: true,
     getLocation: location.supported, watchLocation: location.supported,
-    setClipboardData: !!nav?.clipboard?.writeText, getClipboardData: !!nav?.clipboard?.readText,
+    setClipboardData: typeof nav?.clipboard?.writeText === 'function' || canCopyText, getClipboardData: !!nav?.clipboard?.readText,
     getPermissionCapabilities: true, checkPermission: true, requestPermission: browser?.isSecureContext !== false && (typeof nav?.mediaDevices?.getUserMedia === 'function' || typeof nav?.geolocation?.getCurrentPosition === 'function' || typeof browser?.Notification?.requestPermission === 'function'),
     openAppSettings: false, chooseMedia: !!doc && !!browser?.URL?.createObjectURL,
     scanCode: !!doc && browser?.isSecureContext !== false && !!nav?.mediaDevices?.getUserMedia && typeof browser?.BarcodeDetector === 'function' && typeof browser.BarcodeDetector.getSupportedFormats === 'function',
@@ -432,7 +463,7 @@ export function createWebSystemRuntime(browser, getWindowInfo, options = {}) {
       if (!networkSubscriptions.has(subscriptionId)) networkSubscriptions.set(subscriptionId, subscribeNetwork(info => options.onNetworkChange({ subscriptionId, ...info })));
     },
     offNetworkStatusChange: ({ subscriptionId }) => { networkSubscriptions.get(subscriptionId)?.(); networkSubscriptions.delete(subscriptionId); },
-    setClipboardData: async ({ data }) => { await nav.clipboard.writeText(data); },
+    setClipboardData,
     getClipboardData: async () => ({ data: await nav.clipboard.readText() }),
     getPermissionCapabilities, checkPermission,
     requestPermission: async payload => {
