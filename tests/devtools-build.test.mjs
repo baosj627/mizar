@@ -78,7 +78,7 @@ async function fixture(t) {
     input.command = command; input.args = args; input.options = options;
     const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill() {} });
     queueMicrotask(() => {
-      child.stderr.emit('data', 'secret-signing-material');
+      child.stderr.emit('data', input.stderr ?? 'secret-signing-material');
       child.stdout.emit('data', input.stdout || 'secret-log');
       child.emit('close', input.exit ?? 0);
     });
@@ -148,6 +148,79 @@ test('非交互、不回显签名或业务日志；无产物、失败退出均�
   input.exit = 1;
   await assert.rejects(runDevtoolsBuild(args, input), error => !error.message.includes('secret'));
   assert.doesNotMatch(JSON.stringify({ logs, result }), /secret/);
+});
+
+test('打包失败显示本次 SDK 兼容性错误，不把签名原文或热更新外层错误当成原因', async t => {
+  const { input, logs } = await fixture(t);
+  input.exit = 1;
+  input.stdout = '> hvigor ERROR: 00303313 Configuration Error\nError Message: compileSdkVersion is incompatible: API 24 vs 26';
+  await assert.rejects(runDevtoolsBuild(['release', '--platform', 'harmony'], input), /00303313.*compileSdkVersion.*24 vs 26/);
+  input.stdout = 'Error: Harmony local signing profile validity is missing, expired or not active: CN=private';
+  await assert.rejects(runDevtoolsBuild(['base', '--platform', 'harmony'], input), error => {
+    assert.match(error.message, /过期/);
+    assert.doesNotMatch(error.message, /secret|private/);
+    return true;
+  });
+  input.stderr = 'Error: Release build failed: android';
+  input.stdout = 'Error: Release manifest exceeds the native 256 KiB limit';
+  await assert.rejects(runDevtoolsBuild(['hot', '--platform', 'all'], input), /Release manifest exceeds/);
+  assert.doesNotMatch(logs.join('\n'), /private|secret/);
+});
+
+test('轻端仅展示具体编译错误和构建锁，不回显 Taro 源码、pnpm 子命令或本机路径', async t => {
+  const { input, logs } = await fixture(t);
+  input.exit = 1;
+  for (const [platform, stderr, expected] of [
+    ['mp-alipay', 'Error: 目标 mp-alipay 的构建输出已被 PID 456 占用（build）。锁：/Users/PRIVATE/cache', /目标 mp-alipay 的构建输出已被 PID 456 占用/],
+    ['mp-weixin', [
+      '✖ Errors:', 'ERROR in ./src/app.vue 5:3-10',
+      '> 5 | const msg: error: PRIVATE',
+      "Module not found: Error: Can't resolve './component'",
+    ].join('\n'), /Module not found: Error: Can't resolve/],
+    ['h5', [
+      '\u2009ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL\u2009 PRIVATE: build',
+      '/Users/PRIVATE/src/app.ts:5:3 - error TS2304: Cannot find name Widget',
+    ].join('\n'), /src\/app.ts:5:3 - error TS2304: Cannot find name Widget/],
+    ['h5', 'ERR_PNPM_OUTDATED_LOCKFILE Cannot install with frozen lockfile', /ERR_PNPM_OUTDATED_LOCKFILE/],
+  ]) {
+    input.stderr = '[Mizar] build ' + platform + '\n' + stderr;
+    await assert.rejects(runDevtoolsBuild(['release', '--platform', platform], input), error => {
+      assert.match(error.message, /前端编译.*退出码 1/);
+      assert.match(error.message, expected);
+      assert.doesNotMatch([error.message, ...logs].join('\n'), /PRIVATE|secret|\/Users\//);
+      return true;
+    });
+  }
+});
+
+test('控制台只提取脱敏后的错误，忽略命令、业务地址、签名字段和超长行', async t => {
+  const { input, logs } = await fixture(t);
+  input.exit = 2;
+  input.stderr = [
+    'Error: profile "O=PRIVATE,CN=PRIVATE"',
+    'Error: --store-pass=PRIVATE',
+    'Error: license: PRIVATE',
+    'Error: Authorization: Bearer PRIVATE',
+    'Error: PRIVATE'.repeat(600),
+    'e: file:///C:/PRIVATE/hosts/android/app/Foo.kt:12:8 Unresolved reference: Widget',
+    'Error: tail only',
+  ].join('\n');
+  await assert.rejects(runDevtoolsBuild(['base', '--platform', 'android'], input), error => {
+    assert.match(error.message, /退出码 2.*hosts\/android\/app\/Foo\.kt:12:8 Unresolved reference: Widget/);
+    assert.doesNotMatch([error.message, ...logs].join('\n'), /PRIVATE|secret|tail only/);
+    return true;
+  });
+  input.stderr = 'Error Message: key password incorrect: PRIVATE';
+  await assert.rejects(runDevtoolsBuild(['base', '--platform', 'harmony'], input), error =>
+    error.message.includes('密码') && !error.message.includes('PRIVATE'));
+  for (const path of ['/Users/PRIVATE', 'C:\\Users\\PRIVATE', '\\\\server\\PRIVATE']) {
+    input.stderr = 'Error: 文件错误：' + path + '/src/demo.ts:12:8';
+    await assert.rejects(runDevtoolsBuild(['release', '--platform', 'h5'], input), error => {
+      assert.match(error.message, /文件错误：src\/demo.ts:12:8/);
+      assert.doesNotMatch(error.message, /PRIVATE|Users|server|C:/);
+      return true;
+    });
+  }
 });
 
 test('APK 单选沿用双包回执，32 位单选也不能跳过 64 位检查和签名', async t => {

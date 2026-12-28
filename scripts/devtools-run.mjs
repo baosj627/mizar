@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { acquireBuildOutputLock } from './build-output-lock.mjs';
 import { listDevices } from './devtools-devices.mjs';
 import { bindIDEControl } from './devtools-control.mjs';
+import { createBuildDiagnostics } from './devtools-build-diagnostics.mjs';
 import { baseReceipts } from './devtools-base.mjs';
 import { installIOS, matchingIPA, openIOS, simulator } from './devtools-ios.mjs';
 import { createAndroidTarget } from './wireless-android-target.mjs';
@@ -110,10 +111,11 @@ export async function runDevtools(options, { signal = new AbortController().sign
       const builtAfter = Date.now();
       if (buildRequired) {
         log(type + '：正在构建 ' + profile + ' Debug 基座，供 ' + pending.length + ' 台设备使用。');
-        try { await build(platform, profile, pending[0].device, signal, { quiet: true }); }
-        catch {
+        const diagnostics = createBuildDiagnostics(selected.map(device => device.id));
+        try { await build(platform, profile, pending[0].device, signal, { quiet: true, ...diagnostics.streams }); }
+        catch (error) {
           signal.throwIfAborted();
-          throw new Error(type + ' 构建失败，未使用旧包。请检查本机 SDK、开发签名和原生构建日志。');
+          throw new Error(type + ' 构建失败，未使用旧包。' + diagnostics.describe(error));
         }
       }
       const stable = before && before === fingerprint(platform);

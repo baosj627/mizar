@@ -11,7 +11,7 @@ import { deployIOS } from './wireless-ios.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-export async function buildDebugBase(platform, profile, device, signal, { quiet = false } = {}) {
+export async function buildDebugBase(platform, profile, device, signal, { quiet = false, onStdout, onStderr } = {}) {
   const scope = createOwnedProcessScope();
   const args = [resolve(root, 'scripts/native.mjs'), 'build', platform, profile];
   const env = { ...process.env, MIZAR_ENVIRONMENT: 'development', MIZAR_APP_PLATFORM: platform };
@@ -26,7 +26,7 @@ export async function buildDebugBase(platform, profile, device, signal, { quiet 
     args.push(device.kind === 'emulator' ? '--harmony-emulator' : '--signed');
     env.MIZAR_HARMONY_DEBUG_SDK = 'local';
   }
-  try { await scope.run(process.execPath, args, { cwd: root, env, signal, stream: !quiet }); }
+  try { await scope.run(process.execPath, args, { cwd: root, env, signal, stream: !quiet, onStdout, onStderr }); }
   finally { await scope.stop(); }
 }
 

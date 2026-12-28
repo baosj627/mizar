@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { bindIDEControl } from './devtools-control.mjs';
+import { createBuildDiagnostics } from './devtools-build-diagnostics.mjs';
 import { lstat, readFile, realpath } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,16 +151,6 @@ async function buildResult(plan, cwd, stdout) {
   return { output, message: plan.platform + ' 已生成，未上传。' };
 }
 
-// 工具输出可能含签名材料、证书主体、设备标识、业务地址；只返回固定诊断。
-function buildFailure(error) {
-  const text = [error.stdout, error.stderr].join('\n');
-  if (/16\s*KiB|source rebuild|source-built|upstream|release gate/i.test(text)) return 'Android 原生依赖或 16 KiB 审计未通过，请检查上游重建与校验结果。';
-  if (/signing|signature|provisioning|codesign|certificate|签名|描述文件/i.test(text)) return '请检查该产品的本机签名配置、证书和描述文件。';
-  if (/already running|lock is held|正在.*构建|占用/i.test(text)) return '构建目录被占用，请先停止当前项目的其他构建或调试任务。';
-  if (/MODULE_NOT_FOUND|dependencies are missing/i.test(text)) return '缺少构建依赖，请先安装项目依赖。';
-  return '构建失败，请检查工具链和项目配置。';
-}
-
 export async function runDevtoolsBuild(args, { cwd = root, signal, spawnChild, log = console.log } = {}) {
   const ideSigning = args.at(-1) === '--ide-signing';
   const plan = devtoolsBuildPlan(ideSigning ? args.slice(0, -1) : args);
@@ -186,8 +177,12 @@ export async function runDevtoolsBuild(args, { cwd = root, signal, spawnChild, l
   try {
     signal?.throwIfAborted();
     log('[Mizar] ' + [plan.action, plan.platform, plan.profile, plan.environment, plan.arch].filter(Boolean).join(' / '));
-    const { stdout } = await scope.run(process.execPath, plan.args, { cwd, env, signal, stream: false })
-      .catch(error => { throw new BuildError(buildFailure(error)); });
+    const diagnostics = createBuildDiagnostics();
+    const { stdout } = await scope.run(process.execPath, plan.args, { cwd, env, signal, stream: false, ...diagnostics.streams })
+      .catch(error => {
+        signal?.throwIfAborted();
+        throw new BuildError('构建失败。' + diagnostics.describe(error));
+      });
     signal?.throwIfAborted();
     return await buildResult(plan, cwd, stdout).catch(error => {
       if (error instanceof BuildError) throw error;
