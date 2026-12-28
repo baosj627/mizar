@@ -6,7 +6,7 @@ interface NativeStartup {
   start(want: Want, launchParam: AbilityConstant.LaunchParam, justAccepted: boolean): void;
   foreground(): void; background(): void; configuration(configuration: Configuration): void;
   newWant(want: Want, launchParam: AbilityConstant.LaunchParam): void; memory(level: AbilityConstant.MemoryLevel): void;
-  mount(stage: window.WindowStage, current: () => boolean): Promise<void>; detachWindow(): void; destroy(): void;
+  mount(stage: window.WindowStage, current: () => boolean, replacePrivacy: boolean): Promise<void>; detachWindow(): void; destroy(): void;
 }
 interface PendingWant { want: Want; launchParam: AbilityConstant.LaunchParam }
 
@@ -24,6 +24,8 @@ export default class EntryAbility extends UIAbility {
   private justAccepted: boolean = false;
   private abilityGeneration: number = 0;
   private windowStageGeneration: number = 0;
+  private privacyWindowGeneration: number = -1;
+  private privacyReadyGeneration: number = -1;
   private mountedWindowGeneration: number = -1;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -44,7 +46,10 @@ export default class EntryAbility extends UIAbility {
   }
   onForeground(): void {
     this.foreground = true; this.privacy?.setForeground(true);
-    if (this.native) this.native.foreground();
+    if (this.native) {
+      this.native.foreground();
+      if (this.stage) this.mountNative(this.stage, this.windowStageGeneration);
+    }
     else if (this.privacy?.isApproved()) void this.startNative();
   }
   onBackground(): void { this.foreground = false; this.privacy?.setForeground(false); this.native?.background(); }
@@ -60,20 +65,48 @@ export default class EntryAbility extends UIAbility {
       if (!this.currentWindow(windowStage, generation)) return;
       if (this.native) this.mountNative(windowStage, generation);
       else if (this.privacy?.isApproved()) void this.startNative();
-      else this.showPrivacy(windowStage, generation);
+      else void this.showPrivacy(windowStage, generation);
     });
   }
   private currentWindow(stage: window.WindowStage, generation: number): boolean {
     return this.alive && this.stage === stage && this.windowStageGeneration === generation;
   }
-  private showPrivacy(stage: window.WindowStage, generation: number): void {
+  private async showPrivacy(stage: window.WindowStage, generation: number): Promise<void> {
     if (!this.currentWindow(stage, generation) || this.native) return;
-    stage.loadContent('pages/Privacy');
+    if (this.privacyWindowGeneration === generation || this.mountedWindowGeneration === generation) {
+      // 根页面已经发起装载，启动失败时不能再次销毁并重建 UIContent。
+      this.showStartupError(stage);
+      return;
+    }
+    this.privacyWindowGeneration = generation;
+    try {
+      await stage.loadContent('pages/Privacy');
+    } catch (_) {
+      if (this.currentWindow(stage, generation)) this.failStartup();
+      return;
+    }
+    if (!this.currentWindow(stage, generation)) return;
+    // 窗口重建时，旧页触发的同意记录可能先于新窗口的根路由就绪。
+    this.privacyReadyGeneration = generation;
+    if (this.native) this.mountNative(stage, generation);
+  }
+  private showStartupError(stage: window.WindowStage): void {
+    try { stage.getMainWindowSync().getUIContext().getPromptAction().showToast({ message: '应用启动失败，请退出后重试。' }); }
+    catch (_) { /* 窗口可能已经关闭。 */ }
+  }
+  private failStartup(): void {
+    this.native?.destroy(); this.native = undefined;
+    this.privacy?.block('应用启动失败，请退出后重试。');
+    if (this.stage) void this.showPrivacy(this.stage, this.windowStageGeneration);
   }
   private mountNative(stage: window.WindowStage, generation: number): void {
-    if (!this.privacy?.isApproved() || this.mountedWindowGeneration === generation) return;
+    if (!this.foreground || !this.privacy?.isApproved() || this.mountedWindowGeneration === generation) return;
+    if (this.privacyWindowGeneration === generation && this.privacyReadyGeneration !== generation) return;
     this.mountedWindowGeneration = generation;
-    void this.native?.mount(stage, (): boolean => this.currentWindow(stage, generation) && this.privacy?.isApproved() === true);
+    const current = (): boolean => this.currentWindow(stage, generation) && this.privacy?.isApproved() === true;
+    void this.native?.mount(stage, current, this.privacyWindowGeneration === generation).catch((): void => {
+      if (current()) this.failStartup();
+    });
   }
   private startNative(): Promise<void> {
     if (!this.alive || !this.foreground || !this.privacy?.isApproved() || !this.launch) return Promise.resolve();
@@ -91,9 +124,7 @@ export default class EntryAbility extends UIAbility {
       if (this.stage) this.mountNative(this.stage, this.windowStageGeneration);
     })().catch((): void => {
       if (!this.alive || generation !== this.abilityGeneration) return;
-      this.native?.destroy(); this.native = undefined;
-      this.privacy?.block('应用启动失败，请退出后重试。');
-      if (this.stage) this.showPrivacy(this.stage, this.windowStageGeneration);
+      this.failStartup();
     });
     return this.starting;
   }

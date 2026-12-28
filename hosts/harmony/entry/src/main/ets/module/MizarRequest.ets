@@ -2,9 +2,10 @@
 // Adapted from Mizar QuicRequestModule / QuicRequestPolicy (2026).
 // Modifications: framework-owned cancellation/deadlines, bounded responses,
 // sanitized errors and redirect-safe system transport; no business policy.
-import { util, url } from '@kit.ArkTS';
+import { buffer, util, url } from '@kit.ArkTS';
 import { BusinessError, systemDateTime } from '@kit.BasicServicesKit';
 import { rcp } from '@kit.RemoteCommunicationKit';
+import { MizarPolicy } from './MizarPolicy';
 
 interface RequestArgs {
   requestId: string; url: string; method: string; headers: Record<string, string>;
@@ -93,7 +94,7 @@ function adaptiveRead(args: RequestArgs): boolean {
 class RequestSession {
   args: RequestArgs; terminal: boolean = false; timer: number = -1; deadline: number;
   closing: boolean = false; adaptive: boolean; conservative: boolean;
-  attempt: number = 0; received: number = 0; chunks: ArrayBuffer[] = [];
+  attempt: number = 0; received: number = 0;
   currentUrl: string; originalOrigin: string; redirects: number = 0; fallbackUsed: boolean = false;
   rcpSession: rcp.Session | null = null; rcpRequest: rcp.Request | null = null;
   streamStatus: number = 0; streamHeaders: Record<string, string> | null = null; headerPublished: boolean = false; streamSequence: number = 0;
@@ -231,8 +232,14 @@ export class MizarRequest {
   private startRcp(session: RequestSession, timeout: number, preferHttp3: boolean): void {
     const attempt = session.attempt;
     // 仅限制首次 H3 偏好建连，避免黑洞耗尽整个请求期限；传输、重定向和回退共用原截止时间。
-    const probe = preferHttp3 && session.adaptive && session.deadline > 0 && timeout >= 2000;
-    const connectMs = probe ? Math.min(1500, Math.floor(timeout / 3)) : timeout;
+    // network::plan 高位只给出建连预算；不能授予重放权限或重置总期限。
+    const eligible = preferHttp3 && session.adaptive && session.deadline > 0;
+    const plan = eligible ? MizarPolicy.network(1, timeout) : -1;
+    const budget = plan >> 2;
+    const probeMs = plan >= 0 && budget <= 1500 && budget < timeout ? budget :
+      (eligible && timeout >= 2000 ? Math.min(1500, Math.floor(timeout / 3)) : 0);
+    const probe = probeMs > 0;
+    const connectMs = probe ? probeMs : timeout;
     let responseStarted = false;
     let connectTimedOut = false;
     try {
@@ -241,45 +248,70 @@ export class MizarRequest {
       const request = new rcp.Request(session.currentUrl, session.args.method, session.args.headers);
       session.rcpRequest = request;
       if (session.args.body !== null) request.content = session.args.binary ? new util.Base64Helper().decodeSync(session.args.body).buffer as ArrayBuffer : session.args.body;
+      // 普通响应由 RCP 一次性交付。不要为每个接口走原生分片回调：部分鸿蒙版本在
+      // ToCallbackResponseBodyRecorder 收尾时会在主线程崩溃。只有真正的流式接口逐块消费。
+      const limit = session.args.stream || session.args.binary ? session.args.maxBytes! : MizarRequest.maximumBytes;
+      let pendingError: MizarRequestError | null = null;
+      const abortAfterCallback = (code: string, message: string): void => {
+        if (pendingError !== null) return;
+        pendingError = new MizarRequestError(code, message);
+        // 避免在 RCP 自己的回调栈内销毁会话，也不能误关重定向或回退后的新连接。
+        Promise.resolve().then((): void => {
+          if (this.active(session) && session.attempt === attempt) this.fail(session, code, message);
+        });
+      };
+      const events: rcp.HttpEventsHandler = {
+        onTimeInfo: (info: rcp.TimeInfo): void => {
+          // RCP 建连和传输超时同为 1007900028。缺少阶段证据或已进入传输，不能按建连超时补发。
+          connectTimedOut = probe && info.totalTimeMs >= connectMs - 1 && info.tlsHandshakeTimeMs === 0 &&
+            info.preTransferTimeMs === 0 && info.startTransferTimeMs === 0;
+        },
+        onStatusCodeReceive: (status: number): void => {
+          if (status > 0) responseStarted = true;
+          if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamStatus = status; this.publishHeaders(session); }
+        },
+        onHeaderReceive: (input: rcp.ResponseHeaders): void => {
+          responseStarted = true;
+          if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamHeaders = this.headers(input, session.args.cookies === 'include'); this.publishHeaders(session); }
+        }
+      };
+      if (session.args.stream) {
+        events.onDataReceive = (chunk: ArrayBuffer): number => {
+          if (!this.active(session) || session.attempt !== attempt || pendingError !== null) return 0;
+          if (chunk.byteLength > limit - session.received) {
+            abortAfterCallback('RESOURCE_EXHAUSTED', 'Request response exceeds its byte quota.'); return 0;
+          }
+          if (!session.headerPublished) { abortAfterCallback('NETWORK_ERROR', 'Stream response metadata did not precede its bytes.'); return 0; }
+          for (let offset = 0; offset < chunk.byteLength; offset += 32768) {
+            const bytes = new Uint8Array(chunk.slice(offset, Math.min(chunk.byteLength, offset + 32768))); session.received += bytes.byteLength;
+            this.publish({ requestId: session.args.requestId, kind: 'chunk', sequence: ++session.streamSequence, receivedBytes: session.received, base64: new util.Base64Helper().encodeToStringSync(bytes) });
+            if (!this.active(session)) return 0;
+          }
+          return chunk.byteLength;
+        };
+      } else {
+        request.destination = 'array-buffer';
+        events.onDownloadProgress = (_total: number, received: number): void => {
+          if (!this.active(session) || session.attempt !== attempt) return;
+          if (received > 0) responseStarted = true;
+          if (received > limit) abortAfterCallback('RESOURCE_EXHAUSTED', 'Request response exceeds its byte quota.');
+        };
+      }
       request.configuration = {
         transfer: { autoRedirect: false, assumesHTTP3Capable: preferHttp3,
           timeout: { connectMs: connectMs, transferMs: timeout } },
         processing: { validateResponse: (_response: rcp.Response): boolean => true },
-        tracing: { collectTimeInfo: session.adaptive, httpEventsHandler: {
-          onTimeInfo: (info: rcp.TimeInfo): void => {
-            // RCP 建连和传输超时同为 1007900028。缺少阶段证据或已进入传输，不能按建连超时补发。
-            connectTimedOut = probe && info.totalTimeMs >= connectMs - 1 && info.tlsHandshakeTimeMs === 0 &&
-              info.preTransferTimeMs === 0 && info.startTransferTimeMs === 0;
-          },
-          onStatusCodeReceive: (status: number): void => {
-            if (status > 0) responseStarted = true;
-            if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamStatus = status; this.publishHeaders(session); }
-          },
-          onHeaderReceive: (input: rcp.ResponseHeaders): void => {
-            responseStarted = true;
-            if (this.active(session) && session.attempt === attempt && session.args.stream) { session.streamHeaders = this.headers(input, session.args.cookies === 'include'); this.publishHeaders(session); }
-          },
-          onDataReceive: (chunk: ArrayBuffer): number => {
-          if (!this.active(session) || session.attempt !== attempt) return 0;
-          if (chunk.byteLength > 0) responseStarted = true;
-          if (chunk.byteLength > (session.args.stream || session.args.binary ? session.args.maxBytes! : MizarRequest.maximumBytes) - session.received) {
-            this.fail(session, 'RESOURCE_EXHAUSTED', 'Request response exceeds 16 MiB.'); return 0;
-          }
-          if (!session.args.stream) { session.received += chunk.byteLength; session.chunks.push(chunk.slice(0)); }
-          else {
-            if (!session.headerPublished) { this.fail(session, 'NETWORK_ERROR', 'Stream response metadata did not precede its bytes.'); return 0; }
-            for (let offset = 0; offset < chunk.byteLength; offset += 32768) {
-              const bytes = new Uint8Array(chunk.slice(offset, Math.min(chunk.byteLength, offset + 32768))); session.received += bytes.byteLength;
-              this.publish({ requestId: session.args.requestId, kind: 'chunk', sequence: ++session.streamSequence, receivedBytes: session.received, base64: new util.Base64Helper().encodeToStringSync(bytes) });
-              if (!this.active(session)) return 0;
-            }
-          }
-          return chunk.byteLength;
-        } } }
+        tracing: { collectTimeInfo: session.adaptive, httpEventsHandler: events }
       };
       nativeSession.fetch(request).then((response: rcp.Response): void => {
         if (!this.active(session) || session.attempt !== attempt) { this.lateSettlement(session, attempt, nativeSession); return; }
         try {
+          if (pendingError !== null) { this.fail(session, pendingError.code, pendingError.message); return; }
+          if (!session.args.stream) {
+            // 下载进度可能合并、缺失或是压缩字节数，入 Cookie 和解码之前复核实际正文。
+            session.received = response.body?.byteLength ?? 0;
+            if (session.received > limit) { this.fail(session, 'RESOURCE_EXHAUSTED', 'Request response exceeds its byte quota.'); return; }
+          }
           if (session.args.cookies === 'include') this.cookies.accept(session.currentUrl, response.cookies ?? [], session.args.cookieGeneration ?? -1);
           if (session.args.stream) {
             if (!session.headerPublished) { session.streamStatus = response.statusCode; session.streamHeaders = this.headers(response.headers, session.args.cookies === 'include'); this.publishHeaders(session); }
@@ -287,10 +319,10 @@ export class MizarRequest {
             if (this.remove(session)) session.resolve(result); else session.reject(new MizarRequestError('NETWORK_ERROR', 'Stream transport resources could not be released.'));
             return;
           }
-          const bytes = new Uint8Array(session.received); let offset = 0;
-          for (const chunk of session.chunks) { bytes.set(new Uint8Array(chunk), offset); offset += chunk.byteLength; }
-          // When onDataReceive is installed, RCP hands body ownership to it.
-          const body = session.args.binary ? new util.Base64Helper().encodeToStringSync(bytes) : util.TextDecoder.create('utf-8').decodeToString(bytes);
+          const bytes = response.body ?? new ArrayBuffer(0);
+          // 避免每个响应都创建 ICU 解码器并在 N-API 终结回调中释放。每个正文独立解码。
+          const body = session.args.binary ? new util.Base64Helper().encodeToStringSync(new Uint8Array(bytes)) :
+            (bytes.byteLength === 0 ? '' : buffer.from(bytes).toString('utf8').replace(/^\uFEFF/, ''));
           const headers: Record<string, string> = {};
           for (const key of Object.keys(response.headers)) {
             if (session.args.cookies === 'include' && key.toLowerCase() === 'set-cookie') continue;
@@ -305,7 +337,10 @@ export class MizarRequest {
         }
       }, (error: Error): void => {
         if (this.active(session) && session.attempt === attempt) {
-          const code = (error as BusinessError).code === 1007900028 ? 'TIMEOUT' : 'NETWORK_ERROR';
+          if (pendingError !== null) { this.fail(session, pendingError.code, pendingError.message); return; }
+          const nativeCode = (error as BusinessError).code;
+          const code = nativeCode === 1007900028 ? 'TIMEOUT' :
+            [1007900063, 1007900027, 1007900100].includes(nativeCode) ? 'RESOURCE_EXHAUSTED' : 'NETWORK_ERROR';
           this.failedAttempt(session, preferHttp3, code, connectTimedOut && !responseStarted);
         } else this.lateSettlement(session, attempt, nativeSession);
       });
@@ -388,7 +423,7 @@ export class MizarRequest {
   private closeAttempt(session: RequestSession): boolean {
     if (session.closing) return false;
     const nativeSession = session.rcpSession; const rcpRequest = session.rcpRequest;
-    session.chunks = []; session.received = 0;
+    session.received = 0;
     if (nativeSession !== null) {
       session.closing = true;
       try {

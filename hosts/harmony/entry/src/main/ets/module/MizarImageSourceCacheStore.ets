@@ -92,6 +92,9 @@ export class MizarImageSourceCacheStore {
     let value: SourceManifest;
     try {
       const actual = fileIo.statSync(opened.fd); if (actual.ino !== expected.ino || actual.size !== expected.size) return this.fail('STORAGE_ERROR');
+      // 异常退出后可能留下零字节索引。按空池冷启动，由 prune 清理本池孤儿文件；
+      // 非空的未知版本、路径异常和读写错误仍按原规则拒绝，不能误删有效缓存。
+      if (actual.size === 0) return [];
       const bytes = new ArrayBuffer(expected.size); let offset = 0;
       while (offset < bytes.byteLength) { const part = new ArrayBuffer(Math.min(65536, bytes.byteLength - offset)), count = fileIo.readSync(opened.fd, part); if (count < 1 || count > part.byteLength) return this.fail('STORAGE_ERROR'); new Uint8Array(bytes).set(new Uint8Array(part, 0, count), offset); offset += count; }
       value = JSON.parse(util.TextDecoder.create('utf-8', { fatal: true }).decodeToString(new Uint8Array(bytes))) as SourceManifest;
@@ -107,6 +110,7 @@ export class MizarImageSourceCacheStore {
   }
   private writeAll(file: fileIo.File, bytes: ArrayBuffer): void {
     let offset = 0; while (offset < bytes.byteLength) { const part = offset === 0 ? bytes : bytes.slice(offset), count = fileIo.writeSync(file.fd, part); if (count < 1 || count > part.byteLength) this.fail('STORAGE_ERROR'); offset += count; }
+    if (!bytes.byteLength || fileIo.statSync(file.fd).size !== bytes.byteLength) this.fail('STORAGE_ERROR');
   }
   private commit(pool: string, records: SourceRecord[]): void {
     const stage = pool + '/.index-' + util.generateRandomUUID(false) + '.tmp', value: SourceManifest = { version: 1, entries: records };
@@ -260,40 +264,62 @@ export class MizarImageSourceCacheStore {
   }
   private async download(source: string, stage: string): Promise<number> {
     if (this.stat(stage)) return this.fail('STORAGE_ERROR');
-    const file = fileIo.openSync(stage, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.NOFOLLOW);
-    // RCP 创建、请求构造和配置都可能同步抛错。每层只负责自己已取得的资源。
+    let bytes: ArrayBuffer;
     try {
       const session = rcp.createSession();
-      try { return await this.streamImage(source, file, session); }
+      try { bytes = await this.fetchImage(source, session); }
       finally { try { session.close(); } catch (_) {} }
     } catch (error) {
       if (error instanceof MizarImageSourceCacheError) throw error;
+      const code = (error as BusinessError).code;
+      if (code === 1007900028) return this.fail('TIMEOUT');
+      if ([1007900063, 1007900027, 1007900100].includes(code)) return this.fail('RESOURCE_EXHAUSTED');
       return this.fail('NETWORK_ERROR');
-    } finally { fileIo.closeSync(file); }
+    }
+    try {
+      const file = fileIo.openSync(stage, fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.NOFOLLOW);
+      try { this.writeAll(file, bytes); fileIo.fsyncSync(file.fd); }
+      finally { fileIo.closeSync(file); }
+      return bytes.byteLength;
+    } catch (_) { return this.fail('STORAGE_ERROR'); }
   }
-  private async streamImage(source: string, file: fileIo.File, session: rcp.Session): Promise<number> {
+  private async fetchImage(source: string, session: rcp.Session): Promise<ArrayBuffer> {
     const request = new rcp.Request(source, 'GET', { 'Accept': 'image/*', 'Cache-Control': 'no-cache' });
-    let size = 0, failure = '', timedOut = false;
+    // 与普通请求一致，避免 RCP 在 ToCallbackResponseBodyRecorder 中逐块跨线程调用 JS。
+    request.destination = 'array-buffer';
+    let failure = '', settled = false;
+    const abort = (code: string): void => {
+      if (settled || failure) return;
+      failure = code;
+      // 不在原生进度回调栈内取消请求，也不操作已经关闭的会话。
+      Promise.resolve().then((): void => {
+        if (!settled) { try { session.cancel(request); } catch (_) {} }
+      });
+    };
     request.configuration = { transfer: { autoRedirect: false, timeout: { connectMs: 15000, transferMs: 15000 } }, processing: { validateResponse: (_response: rcp.Response): boolean => true }, tracing: { httpEventsHandler: {
-      onDataReceive: (chunk: ArrayBuffer): number => {
-        if (failure) return 0;
-        if (size + chunk.byteLength > MizarImageSourceCacheStore.limit) { failure = 'RESOURCE_EXHAUSTED'; try { session.cancel(request); } catch (_) {} return 0; }
-        try { this.writeAll(file, chunk); size += chunk.byteLength; return chunk.byteLength; }
-        catch (_) { failure = 'STORAGE_ERROR'; try { session.cancel(request); } catch (_) {} return 0; }
+      onDownloadProgress: (total: number, received: number): void => {
+        if (total > MizarImageSourceCacheStore.limit || received > MizarImageSourceCacheStore.limit) abort('RESOURCE_EXHAUSTED');
       }
     } } };
-    const timer = setTimeout((): void => { timedOut = true; try { session.cancel(request); } catch (_) {} }, 15000);
+    const timer = setTimeout((): void => abort('TIMEOUT'), 15000);
     try {
-      const response = await session.fetch(request); if (failure) return this.fail(failure); if (timedOut) return this.fail('TIMEOUT');
-      let contentType = '', declared = -1;
+      const response = await session.fetch(request);
+      if (failure) return this.fail(failure);
+      const bytes = response.body;
+      if (!bytes || bytes.byteLength === 0) return this.fail('NETWORK_ERROR');
+      if (bytes.byteLength > MizarImageSourceCacheStore.limit) return this.fail('RESOURCE_EXHAUSTED');
+      let contentType = '';
+      let declared: number | undefined = undefined;
       for (const key of Object.keys(response.headers)) {
         const value = response.headers[key], text = Array.isArray(value) ? value.join(', ') : value ?? '';
         if (key.toLowerCase() === 'content-type') contentType = text.toLowerCase();
         if (key.toLowerCase() === 'content-length') declared = Number(text);
       }
-      if (response.statusCode < 200 || response.statusCode >= 300 || !contentType.startsWith('image/') || size < 1 || declared >= 0 && declared !== size) return this.fail('NETWORK_ERROR');
-      fileIo.fsyncSync(file.fd); return size;
-    } catch (error) { if (failure) return this.fail(failure); if (timedOut) return this.fail('TIMEOUT'); if (error instanceof MizarImageSourceCacheError) throw error; return this.fail('NETWORK_ERROR'); }
-    finally { clearTimeout(timer); }
+      if (response.statusCode < 200 || response.statusCode >= 300 || !contentType.startsWith('image/') || declared !== undefined && declared !== bytes.byteLength) return this.fail('NETWORK_ERROR');
+      return bytes;
+    } catch (error) {
+      if (failure) return this.fail(failure);
+      throw error as Error;
+    } finally { settled = true; clearTimeout(timer); }
   }
 }

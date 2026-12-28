@@ -47,6 +47,7 @@ export class MizarNativeStartup {
   private context: common.UIAbilityContext;
   private imageServiceReady: Promise<void> = Promise.resolve();
   private wasBackground: boolean = false;
+  private resumeMount: (() => void) | undefined = undefined;
   private bundleWasReady: boolean = false;
   private entryBackground: boolean = false;
   private entryDelivered: boolean = false;
@@ -85,6 +86,7 @@ export class MizarNativeStartup {
     AppStorage.setOrCreate<boolean>('mizarLocationForeground', true);
     if (this.wasBackground) {
       this.wasBackground = false;
+      this.releaseMount();
       const updater = MizarBundleUpdater.shared();
       if (this.bundleWasReady) updater.resumePendingAfterBackground();
       // 撤窗回执可能晚于 Ability 退后台：只补首屏静默检查，不解除切包保护。
@@ -128,24 +130,43 @@ export class MizarNativeStartup {
       try { LynxEnv.trimMemory(pressure); } catch (_) { /* SDK 回调异常不能影响宿主生命周期。 */ }
     }
   }
-  async mount(windowStage: window.WindowStage, current: () => boolean): Promise<void> {
+  private releaseMount(): void {
+    const resume = this.resumeMount;
+    this.resumeMount = undefined;
+    if (resume) resume();
+  }
+  private waitForForeground(): Promise<void> {
+    return new Promise<void>((resolve: () => void): void => { this.resumeMount = resolve; });
+  }
+  async mount(windowStage: window.WindowStage, current: () => boolean, replacePrivacy: boolean): Promise<void> {
     if (this.disposed || !current()) return;
+    this.releaseMount(); // 新窗口接管，唤醒旧任务使其按窗口代次退出。
     // Lynx 自己观察此 SDK 键；同意之前不写入，也不加载任何业务页。
     AppStorage.setOrCreate<window.WindowStage>('lynxWindowStage', windowStage);
+    let mainWindow: window.Window | undefined = undefined;
     try {
-      const mainWindow = await windowStage.getMainWindow(); await this.imageServiceReady;
+      mainWindow = await windowStage.getMainWindow(); await this.imageServiceReady;
+      // 图片和窗口准备都可能跨过前后台切换；只在当前前台窗口提交布局与根页面。
+      while (this.wasBackground && !this.disposed && current()) await this.waitForForeground();
       if (this.disposed || !current()) return;
       MizarWindowControls.attach(this.context, mainWindow); await mainWindow.setWindowLayoutFullScreen(true);
       if (this.disposed || !current()) return;
-      AppStorage.setOrCreate<window.Window>('mizarMainWindow', mainWindow); windowStage.loadContent('pages/Index');
-    } catch (_) {
-      if (this.disposed || !current()) return;
-      // 保留原宿主的布局失败回退；此前已通过隐私门禁，不能从未同意路径进入这里。
-      windowStage.loadContent('pages/Index');
+      AppStorage.setOrCreate<window.Window>('mizarMainWindow', mainWindow);
+    } catch (_) { /* 全屏布局失败仍可进入首页。挂载失败则交给入口处理，不能重复加载。 */ }
+    while (this.wasBackground && !this.disposed && current()) await this.waitForForeground();
+    if (this.disposed || !current()) return;
+    if (replacePrivacy) {
+      // 同一个 WindowStage 二次 loadContent 会拆除正在绘制的 UIContent。只替换隐私页，
+      // 不把它留在返回栈；普通冷启动及重建的新窗口仍需首次装载根页面。
+      const host = mainWindow ?? windowStage.getMainWindowSync();
+      await host.getUIContext().getRouter().replaceUrl({ url: 'pages/Index' });
+    } else {
+      await windowStage.loadContent('pages/Index');
     }
   }
   detachWindow(): void {
     if (this.disposed) return;
+    this.releaseMount();
     MizarAppState.transition(this.context, 'unknown'); MizarAppControl.background(this.context);
     MizarWindowControls.background(this.context); MizarWindowControls.detach(this.context); MizarRuntime.downloadBackground(this.context);
     AppStorage.setOrCreate<boolean>('mizarLocationForeground', false); MizarRuntime.locationBackground();
@@ -153,6 +174,7 @@ export class MizarNativeStartup {
   }
   destroy(): void {
     if (this.disposed) return; this.disposed = true;
+    this.releaseMount();
     MizarMemoryWarning.retire(this.context); MizarAppState.retire(this.context); MizarAppEnter.retire(this.context);
     MizarAppControl.retire(this.context); MizarWindowControls.retire(this.context); MizarRuntime.downloadRetire(this.context);
   }

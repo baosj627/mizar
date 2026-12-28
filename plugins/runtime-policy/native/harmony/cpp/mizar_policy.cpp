@@ -34,21 +34,31 @@ napi_value Compare(napi_env env, napi_callback_info info) {
         napi_get_value_string_utf8(env,args[1],b,sizeof(b),&m) != napi_ok) return Number(env,-2);
     return Number(env,mizar_policy_compare(a,n,b,m));
 }
+// 仅接受本插件创建的整块视图。部分 Ark 运行时返回字节数，不能直接当作 Rust 切片的元素数。
+template<typename T>
 bool Array(napi_env env, napi_value v, napi_typedarray_type want, void **data, size_t *count) {
     napi_typedarray_type type;
-    return napi_get_typedarray_info(env,v,&type,count,data,nullptr,nullptr) == napi_ok && type == want && *data;
+    napi_value backing = nullptr;
+    size_t reported = 0, offset = 0, bytes = 0;
+    void *view = nullptr;
+    if (napi_get_typedarray_info(env,v,&type,&reported,&view,&backing,&offset) != napi_ok ||
+        type != want || !view || !backing || offset != 0 ||
+        napi_get_arraybuffer_info(env,backing,data,&bytes) != napi_ok || *data != view ||
+        !bytes || bytes % sizeof(T) != 0) return false;
+    *count = bytes / sizeof(T);
+    return reported == *count || reported == bytes;
 }
 napi_value Segments(napi_env env, napi_callback_info info) {
     napi_value args[2]; int32_t limit; void *data; size_t count;
     if (!Args(env,info,args) || napi_get_value_int32(env,args[1],&limit) != napi_ok ||
-        !Array(env,args[0],napi_int32_array,&data,&count)) return Number(env,-1);
+        !Array<int32_t>(env,args[0],napi_int32_array,&data,&count)) return Number(env,-1);
     return Number(env,mizar_policy_segments(static_cast<int32_t*>(data),count,limit));
 }
 napi_value Cache(napi_env env, napi_callback_info info) {
     napi_value args[4]; int32_t maximum; double ttl, skew; void *data; size_t count;
     if (!Args(env,info,args) || napi_get_value_double(env,args[1],&ttl) != napi_ok ||
         napi_get_value_double(env,args[2],&skew) != napi_ok || napi_get_value_int32(env,args[3],&maximum) != napi_ok ||
-        !Array(env,args[0],napi_float64_array,&data,&count)) return Number(env,-1);
+        !Array<double>(env,args[0],napi_float64_array,&data,&count)) return Number(env,-1);
     return Number(env,mizar_policy_cache(static_cast<double*>(data),count,ttl,skew,maximum));
 }
 napi_value Init(napi_env env, napi_value exports) {

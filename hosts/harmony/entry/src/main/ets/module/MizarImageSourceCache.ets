@@ -14,7 +14,7 @@ class ImageSourcePending {
 }
 
 /** One worker is shared by all Lynx runtimes. Filesystem/hash/manifest work and
- * streaming network writes execute there, not on the app's UI event loop. */
+ * validated image writes execute there, not on the app's UI event loop. */
 export class MizarImageSourceCache {
   static readonly operations: string[] = ['lookupImageSourceCache', 'resolveImageSourceCache', 'removeImageSourceCache'];
   private static port: worker.ThreadWorker | undefined;
