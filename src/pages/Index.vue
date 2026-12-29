@@ -10,6 +10,7 @@ import { componentExamples, resolveComponentExample } from '../component-catalog
 import { capabilityEntryURL } from '../experience-sections.ts';
 import type { MzCalendarValue } from '@mizar/ui';
 const page = usePageContext();
+const pageScope = usePageScope();
 const resumedTab = mz.getBundleResumeState('demo.tab');
 // MzTabHost synchronizes the configured initial selection after mounting.
 const activeTab = ref<string | undefined>(undefined);
@@ -60,11 +61,12 @@ function selectSection(value: string, section?: string) {
 async function openCapability(id: string) {
   if (capabilityOpening || componentOpening.value || !page.visible) return;
   capabilityOpening = true;
+  const current = pageScope.capture();
   try {
     await mz.navigateTo({ url: capabilityEntryURL(id), sourceKey: page.key });
     void recordRecent(id).catch(() => { notice.value = '本次浏览记录未保存，请检查当前平台存储能力。'; });
   }
-  catch (error) { await mz.showToast({ title: error instanceof Error ? error.message : '页面暂时无法打开' }); }
+  catch (error) { if (current()) await mz.showToast({ title: error instanceof Error ? error.message : '页面暂时无法打开' }); }
   finally { capabilityOpening = false; }
 }
 async function openComponents(category: string, example?: string) {

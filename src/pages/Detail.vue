@@ -86,6 +86,7 @@ const runStateLabel = computed(() => ({ ready: '待运行', running: '运行中'
 const favorite = ref(false);
 const favoriteBusy = ref(false);
 const page = usePageContext();
+const pageScope = usePageScope();
 const keyboard = useKeyboardInset();
 const selectedPermission = ref<PermissionName>('camera');
 const permissionItems: { name: PermissionName; label: string }[] = [{ name: 'camera', label: '相机' }, { name: 'microphone', label: '麦克风' }, { name: 'photos', label: '相册' }, { name: 'location', label: '位置' }, { name: 'notifications', label: '通知' }];
@@ -257,15 +258,19 @@ watch(mediaExperience, () => {
   copyRevision += 1; copyFeedback.value = null;
 });
 async function feedback(error: unknown) { await mz.showToast({ title: error instanceof Error ? error.message : '操作未完成' }); }
-async function back() { try { await mz.navigateBack({ delta: 1 }); } catch (error) { await feedback(error); } }
+async function back() {
+  const current = pageScope.capture();
+  try { await mz.navigateBack({ delta: 1 }); } catch (error) { if (current()) await feedback(error); }
+}
 async function openDirectory() {
   if (!page.visible || retired || busy.value) return;
+  const current = pageScope.capture();
   if (demoItems.value.length < 2) return back();
   try {
     const pages = mz.getCurrentPages(), previous = pages[pages.length - 2];
     if (previous?.path === '/pages/feature-list' && previous.query.id === example.value.id) await mz.navigateBack({ delta: 1 });
     else await mz.redirectTo({ url: '/pages/feature-list?id=' + encodeURIComponent(example.value.id), sourceKey: page.key });
-  } catch (error) { await feedback(error); }
+  } catch (error) { if (current()) await feedback(error); }
 }
 async function runExample() {
   if (ownActions.value) return openDirectory();
@@ -279,8 +284,9 @@ async function runExample() {
   if (example.value.id === 'keyboard') return runOperation(() => mz.getKeyboardInfo());
   return runOperation(async () => {
     if (example.value.id === 'request') {
+      const current = pageScope.capture();
       const response = await requests.request({ url: __MIZAR_DEMO_API__, timeout: 10000, effect: 'read', owner: page.key, cacheTtl: 10000, dedupe: true, retries: 1 });
-      if (!retired && page.visible) await showDemoModal({ title: '请求完成', content: `已收到示例响应，HTTP ${response.statusCode}。`, showCancel: false });
+      if (current()) await showDemoModal({ title: '请求完成', content: `已收到示例响应，HTTP ${response.statusCode}。`, showCancel: false });
       return response.data;
     }
     if (example.value.id === 'window') return mz.getWindowInfo();
@@ -292,14 +298,15 @@ async function runExample() {
 }
 async function toggleFavorite() {
   if (favoriteBusy.value) return;
+  const current = pageScope.capture();
   favoriteBusy.value = true;
   try {
     const values = await readDemoCollection(favoritesStorageKey);
     const next = values.includes(example.value.id) ? values.filter(value => value !== example.value.id) : [...values, example.value.id];
     await mz.setStorage(favoritesStorageKey, next);
     favorite.value = next.includes(example.value.id);
-    await mz.showToast({ title: favorite.value ? '已收藏' : '已取消收藏' });
-  } catch (error) { await feedback(error); }
+    if (current()) await mz.showToast({ title: favorite.value ? '已收藏' : '已取消收藏' });
+  } catch (error) { if (current()) await feedback(error); }
   finally { favoriteBusy.value = false; }
 }
 </script>
