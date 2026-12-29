@@ -45,7 +45,7 @@ export type TaroRuntime = Partial<Pick<typeof Taro,
   | 'getUpdateManager'
   | 'getWindowInfo' | 'getSystemInfoSync' | 'navigateTo' | 'navigateBack'
   | 'getDeviceInfo' | 'getAppBaseInfo' | 'getNetworkType' | 'getClipboardData' | 'setClipboardData'
-  | 'getSetting' | 'authorize' | 'getAppAuthorizeSetting' | 'openAppAuthorizeSetting'
+  | 'getSetting' | 'openSetting' | 'authorize' | 'getAppAuthorizeSetting' | 'openAppAuthorizeSetting'
   | 'chooseMedia' | 'chooseMessageFile' | 'openDocument' | 'scanCode' | 'saveImageToPhotosAlbum' | 'previewImage' | 'getFileSystemManager' | 'redirectTo' | 'reLaunch' | 'getCurrentPages'
   | 'hideKeyboard' | 'onKeyboardHeightChange' | 'offKeyboardHeightChange'
   | 'onNetworkStatusChange' | 'offNetworkStatusChange'

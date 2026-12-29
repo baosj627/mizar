@@ -113,6 +113,7 @@ export function createCapabilityQuery(source: CapabilityQuerySource, assertActiv
       if (query === 'getWindowInfo') return yes(caps, 'window');
       if (query === 'getAppBaseInfo') return yes(operations, 'getDeviceInfo');
       if (query === 'getAppAuthorizeSetting') return yes(operations, 'checkPermission');
+      if (query === 'guidePermissionDenied') return functionAt(source.overlay, 'showModal');
       if (query === 'getAppState') return yes(own(caps, 'appState'), 'read');
       if (query === 'onAppStateChange') return yes(own(caps, 'appState'), 'subscribe');
       if (query === 'getLaunchOptions') return yes(own(caps, 'appEnter'), 'launch');

@@ -1,4 +1,5 @@
 import { MizarError } from '../../core/src/errors.ts';
+import { authorizationError } from './taro-authorization-error.ts';
 import { imageOptions, imageResult, imageProducesFile } from '../../core/src/image-processing.ts';
 import type { ImageOperation, ImageOptions } from '../../core/src/image-processing.ts';
 import type { ImageInfoOptions, CompressImageOptions, CropImageOptions, ImageInfo, ManagedImage, ManagedFile, MizarErrorCode, ScanImageOptions, ScanCodeResult, SaveImageToPhotosAlbumOptions, SaveImageToPhotosAlbumResult } from '../../core/src/types.ts';
@@ -145,7 +146,15 @@ export function createTaroImages(taro: TaroRuntime, registry: Registry) {
   }, async value => { if (value?.id) await registry.release([value.id]); });
   async function run(operation: ImageOperation, input: ImageOptions) {
     try { const options = imageOptions(operation, input); return imageResult(operation, await task.run(operation, options), options); }
-    catch (error) { if (error instanceof MizarError) throw error; const value = error as { code?: MizarErrorCode; message?: string; errMsg?: string }; const message = value.message ?? value.errMsg ?? 'Image processing failed'; throw new MizarError(value.code ?? (/auth|deny|denied|permission/i.test(message) ? 'PERMISSION_DENIED' : /cancel/i.test(message) ? 'CANCELLED' : 'MEDIA_ERROR'), message, { operation, cause: error }); }
+    catch (error) {
+      if (error instanceof MizarError) throw error;
+      const value = error as { code?: MizarErrorCode; message?: string; errMsg?: string };
+      const message = value?.message ?? value?.errMsg ?? 'Image processing failed';
+      const code = authorizationError(message);
+      // A failed sandbox read before the save is not a write-album denial.
+      const inputError = operation === 'saveImageToPhotosAlbum' && /^(?:readFile|getFileInfo|stat):/i.test(message);
+      throw new MizarError(inputError ? 'MEDIA_ERROR' : value?.code ?? code ?? 'MEDIA_ERROR', message, { operation, cause: error });
+    }
   }
   return { supported, getImageCompositionCapabilities, composeImage: (options: ComposeImageOptions) => run('composeImage', options) as Promise<ManagedImage>, getImageInfo: (options: ImageInfoOptions) => run('getImageInfo', options) as Promise<ImageInfo>, scanImage: (options: ScanImageOptions) => run('scanImage', options) as Promise<ScanCodeResult>, saveImageToPhotosAlbum: (options: SaveImageToPhotosAlbumOptions) => run('saveImageToPhotosAlbum', options) as Promise<SaveImageToPhotosAlbumResult>, compressImage: (options: CompressImageOptions) => run('compressImage', options) as Promise<ManagedImage>, cropImage: (options: CropImageOptions) => run('cropImage', options) as Promise<ManagedImage>, dispose() { if (disposed) return; disposed = true; task.dispose(); } };
 }

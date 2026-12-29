@@ -84,7 +84,7 @@ final class MizarAlbumSave {
             if(disposed||!host.foreground())throw new Failure("CANCELLED");if(!SLOT.compareAndSet(false,true))throw new Failure("RESOURCE_EXHAUSTED");
             Lease lease;try{lease=host.acquire(sourceId);}catch(RuntimeException error){SLOT.set(false);throw error;}if(lease==null){SLOT.set(false);throw new Failure("INVALID_ARGUMENT");}
             Task task=new Task(this,request,lease,(long)number,maximum,reply);pending=task;task.expire=()->cancel(task,"TIMEOUT");main.later(task.expire,(long)number);
-            WORKER.execute(()->{Failure failure=null;Map<String,Object> result=null;try{result=saver.save(task);}catch(Failure error){failure=error;}catch(SecurityException error){failure=new Failure("PERMISSION_DENIED");}catch(Exception error){failure=new Failure("MEDIA_ERROR");}catch(OutOfMemoryError error){failure=new Failure("RESOURCE_EXHAUSTED");}
+            WORKER.execute(()->{Failure failure=null;Map<String,Object> result=null;try{result=saver.save(task);}catch(Failure error){failure=error;}catch(Exception error){failure=new Failure("MEDIA_ERROR");}catch(OutOfMemoryError error){failure=new Failure("RESOURCE_EXHAUSTED");}
                 finally{if(task.extractor!=null&&!task.extractorReleaseAttempted)try{releaseExtractor(task);}catch(Failure error){task.unknown=true;}if(task.extractor==null)closeSource(task);if(!task.unknown)try{if(!task.lease.release())task.unknown=true;}catch(RuntimeException error){task.unknown=true;}}
                 Failure failed=task.unknown?new Failure("MEDIA_ERROR"):failure;Map<String,Object> saved=result;if(!main.post(()->finish(task,saved,failed))){UNKNOWN=task;/* Main-owner acknowledgement missing: preserve physical slot. */}
             });

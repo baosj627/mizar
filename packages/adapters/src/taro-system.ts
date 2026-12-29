@@ -106,6 +106,18 @@ export function createTaroSystem(taro: TaroRuntime, getWindowInfo: (() => Window
       return stop;
     } catch (error) { stop(); return failure(error, 'onNetworkStatusChange'); }
   });
+  // Do not confuse a mini-program's own authorization panel with OS settings
+  // for its host. Taro may export placeholder methods that the client lacks.
+  const alipayHost = isAlipayRuntime(taro) ? (taro as TaroRuntime & { miniGlobal?: {
+    canIUse?(name: string): boolean;
+    openSetting?(options: { success(): void; fail(error: unknown): void }): void;
+  } }).miniGlobal : undefined;
+  const miniSettingsAvailable = () => {
+    try {
+      if (isAlipayRuntime(taro)) return typeof alipayHost?.openSetting === 'function' && alipayHost.canIUse?.('openSetting') !== false;
+      return typeof taro.openSetting === 'function' && taro.canIUse?.('openSetting') === true;
+    } catch { return false; }
+  };
   const supported: Partial<Record<SystemOperation, boolean>> = {
     getHostAppInfo: typeof taro.getAccountInfoSync === 'function',
     getHapticCapabilities: true,
@@ -124,7 +136,8 @@ export function createTaroSystem(taro: TaroRuntime, getWindowInfo: (() => Window
     setClipboardData: typeof taro.setClipboardData === 'function' && (isAlipayRuntime(taro) || taro.canIUse?.('setClipboardData') !== false),
     onNetworkStatusChange: !!taro.onNetworkStatusChange && !!taro.offNetworkStatusChange && !!taro.getNetworkType,
     getPermissionCapabilities: true, checkPermission: permissions.checkAvailable(), requestPermission: permissions.requestAvailable(),
-    openAppSettings: !!taro.openAppAuthorizeSetting,
+    openAppSettings: typeof taro.openAppAuthorizeSetting === 'function' && taro.canIUse?.('openAppAuthorizeSetting') === true,
+    openMiniProgramSettings: miniSettingsAvailable(),
     chooseMedia: !!taro.chooseMedia && ownedFiles.supported, scanCode: !!taro.scanCode, previewImage: !!taro.previewImage, releaseMedia: ownedFiles.supported,
     chooseFile: typeof taro.chooseMessageFile === 'function' && taro.canIUse?.('chooseMessageFile') === true && ownedFiles.supported,
     hideKeyboard: !!taro.hideKeyboard, getKeyboardInfo: keyboard.queryAvailable(),
@@ -348,6 +361,13 @@ export function createTaroSystem(taro: TaroRuntime, getWindowInfo: (() => Window
     checkPermission: options => run('checkPermission', () => permissions.checkPermission(options)),
     requestPermission: options => run('requestPermission', () => permissions.requestPermission(options)),
     openAppSettings: () => run('openAppSettings', async () => { await taro.openAppAuthorizeSetting!({}); }),
+    openMiniProgramSettings: () => run('openMiniProgramSettings', async () => {
+      if (alipayHost) {
+        await new Promise<void>((resolve, reject) => alipayHost.openSetting!({ success: () => resolve(), fail: reject }));
+      } else {
+        await taro.openSetting!({});
+      }
+    }),
     chooseMedia: options => run('chooseMedia', () => capture.chooseMedia(options)),
     chooseFile: options => run('chooseFile', () => filePicker.chooseFile(options)),
     scanCode: options => run('scanCode', () => capture.scanCode(options)),

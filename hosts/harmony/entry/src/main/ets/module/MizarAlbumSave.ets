@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, fileUri } from '@kit.CoreFileKit';
 import { media } from '@kit.MediaKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
@@ -78,7 +79,7 @@ export class MizarAlbumSave {
   }
   private async releaseExtractor(task:AlbumTask):Promise<void>{if(!task.extractor)return;try{await task.extractor.release();task.extractor=undefined;}catch(_){task.unknown=true;throw new MizarAlbumError('MEDIA_ERROR');}}
   private async run(task:AlbumTask):Promise<void>{
-    let failed:MizarAlbumError|undefined=undefined,saved=false;
+    let failed:MizarAlbumError|undefined=undefined,saved=false,albumAccess=false;
     try{
       task.check();const root=this.files.ownedMediaDirectory(),path=task.lease.path,parent=fileIo.lstatSync(root),before=fileIo.lstatSync(path);
       if(!path.startsWith('/')||path.substring(0,path.lastIndexOf('/'))!==root||!parent.isDirectory()||parent.isSymbolicLink()||!before.isFile()||before.isSymbolicLink()||!Number.isSafeInteger(before.size)||before.size<=0)throw new MizarAlbumError('MEDIA_ERROR');
@@ -93,16 +94,36 @@ export class MizarAlbumSave {
       await this.releaseExtractor(task);task.check();
       const current=fileIo.lstatSync(path),currentParent=fileIo.lstatSync(root),descriptor=fileIo.statSync(task.source.fd);
       if(!current.isFile()||current.isSymbolicLink()||current.ino!==before.ino||current.size!==before.size||descriptor.ino!==before.ino||descriptor.size!==before.size||currentParent.ino!==parent.ino||!currentParent.isDirectory()||currentParent.isSymbolicLink())throw new MizarAlbumError('MEDIA_ERROR');
+      const uri = fileUri.getUriFromPath(path);
+      albumAccess = true;
       task.helper=photoAccessHelper.getPhotoAccessHelper(this.context);const config:photoAccessHelper.PhotoCreationConfig={fileNameExtension:extension,photoType:photoAccessHelper.PhotoType.VIDEO};
-      const targets=await task.helper.showAssetsCreationDialog([fileUri.getUriFromPath(path)],[config]);task.check();
+      const targets=await task.helper.showAssetsCreationDialog([uri],[config]);task.check();
       if(targets.length===0)throw new MizarAlbumError('CANCELLED');if(targets.length!==1||typeof targets[0]!=='string'||!targets[0])throw new MizarAlbumError('MEDIA_ERROR');
       // Rebind source identity after user interaction, before opening any target.
+      albumAccess = false;
       const selected=fileIo.lstatSync(path),still=fileIo.statSync(task.source.fd);if(selected.ino!==before.ino||selected.size!==before.size||selected.isSymbolicLink()||!selected.isFile()||still.ino!==before.ino||still.size!==before.size)throw new MizarAlbumError('MEDIA_ERROR');
-      task.destination=fileIo.openSync(targets[0],fileIo.OpenMode.WRITE_ONLY);fileIo.lseek(task.source.fd,0,fileIo.WhenceType.SEEK_SET);let total=0;
-      while(total<bound.size){task.check();const buffer=new ArrayBuffer(Math.min(65536,bound.size-total)),count=await fileIo.read(task.source.fd,buffer);task.check();if(!Number.isSafeInteger(count)||count<=0||count>buffer.byteLength)throw new MizarAlbumError('MEDIA_ERROR');let written=0;while(written<count){task.check();const part=buffer.slice(written,count),amount=await fileIo.write(task.destination.fd,part);task.check();if(!Number.isSafeInteger(amount)||amount<=0||amount>part.byteLength)throw new MizarAlbumError('MEDIA_ERROR');written+=amount;}total+=count;}
+      fileIo.lseek(task.source.fd,0,fileIo.WhenceType.SEEK_SET);
+      albumAccess = true;
+      task.destination=fileIo.openSync(targets[0],fileIo.OpenMode.WRITE_ONLY);
+      let total=0;
+      while(total<bound.size){
+        albumAccess = false;
+        task.check();const buffer=new ArrayBuffer(Math.min(65536,bound.size-total)),count=await fileIo.read(task.source.fd,buffer);task.check();
+        if(!Number.isSafeInteger(count)||count<=0||count>buffer.byteLength)throw new MizarAlbumError('MEDIA_ERROR');
+        albumAccess = true;
+        let written=0;
+        while(written<count){task.check();const part=buffer.slice(written,count),amount=await fileIo.write(task.destination.fd,part);task.check();if(!Number.isSafeInteger(amount)||amount<=0||amount>part.byteLength)throw new MizarAlbumError('MEDIA_ERROR');written+=amount;}
+        total+=count;
+      }
+      albumAccess = false;
       if(await fileIo.read(task.source.fd,new ArrayBuffer(1))!==0||fileIo.statSync(task.source.fd).size!==bound.size)throw new MizarAlbumError('MEDIA_ERROR');
+      albumAccess = true;
       await fileIo.fsync(task.destination.fd);this.close(task,'destination');if(task.unknown)throw new MizarAlbumError('MEDIA_ERROR');task.check();saved=true;
-    }catch(error){failed=error instanceof MizarAlbumError?error:new MizarAlbumError('MEDIA_ERROR');}
+    }catch(error){
+      const code = (error as BusinessError)?.code;
+      const denied = albumAccess && (code === 201 || code === 13900012);
+      failed = error instanceof MizarAlbumError ? error : new MizarAlbumError(denied ? 'PERMISSION_DENIED' : 'MEDIA_ERROR');
+    }
     finally{
       if(task.extractor&&!task.unknown)try{await this.releaseExtractor(task);}catch(_){failed=new MizarAlbumError('MEDIA_ERROR');}
       // Unknown extractor release keeps its source descriptor alive; never read,

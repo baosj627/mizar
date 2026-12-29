@@ -45,7 +45,12 @@ export function createImagePreviewSaver(api: SavePort) {
             source = owned;
           }
           context.throwIfCancelled();
-          const result = await api.saveImageToPhotosAlbum({ fileId: source, signal: context.signal, timeout: 120000 });
+          const result = await api.saveImageToPhotosAlbum({ fileId: source, signal: context.signal, timeout: 120000 }).catch(error => {
+            if (error?.code === 'PERMISSION_DENIED') {
+              throw new MizarError('PERMISSION_DENIED', 'Album write denied', { operation: 'saveImageToPhotosAlbum', cause: error });
+            }
+            throw error;
+          });
           context.throwIfCancelled();
           if (result.saved !== true) throw new MizarError('MEDIA_ERROR', '未收到保存成功的结果');
         } finally {

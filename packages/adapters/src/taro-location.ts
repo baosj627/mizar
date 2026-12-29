@@ -2,6 +2,7 @@ import { MizarError, normalizeMizarError } from '../../core/src/index.ts';
 import { locationOptions, validateLocation } from '../../core/src/location.ts';
 import type { LocationInfo, LocationListener, LocationOptions, LocationUnsubscribe, LocationWatchOptions } from '../../core/src/index.ts';
 import type { TaroRuntime } from './taro.ts';
+import { authorizationError } from './taro-authorization-error.ts';
 
 type TaroPosition = { latitude: number; longitude: number; accuracy: number; altitude?: number; verticalAccuracy?: number; speed?: number };
 function normalize(value: TaroPosition): LocationInfo {
@@ -15,7 +16,7 @@ function normalize(value: TaroPosition): LocationInfo {
 function failure(cause: unknown): MizarError {
   if (cause instanceof MizarError) return cause;
   const value = cause as { errMsg?: string; message?: string; errCode?: number }; const message = value?.errMsg ?? value?.message ?? String(cause);
-  return new MizarError(/auth|deny|denied|permission/i.test(message) ? 'PERMISSION_DENIED' : /cancel/i.test(message) ? 'CANCELLED' : /timeout/i.test(message) ? 'TIMEOUT' : 'SYSTEM_ERROR', message, { cause });
+  return new MizarError(authorizationError(message) ?? (/timeout/i.test(message) ? 'TIMEOUT' : 'SYSTEM_ERROR'), message, { cause });
 }
 function safe(callback: () => void) { try { Promise.resolve(callback()).catch(() => {}); } catch { /* A consumer cannot interrupt other owners. */ } }
 interface WatchEntry { first?: LocationInfo; established: boolean; registrationResolved: boolean; stopped: boolean; emit(value: LocationInfo): void; fail(error: MizarError): void; establish(): void }

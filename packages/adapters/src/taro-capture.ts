@@ -3,6 +3,7 @@ import { chooseMediaOptions, chooseMediaResult, scanCodeOptions, scanCodeResult 
 import type { ChooseMediaOptions, ChooseMediaResult, ManagedMedia, ScanCodeOptions, ScanCodeResult } from '../../core/src/types.ts';
 import type { TaroRuntime } from './taro.ts';
 import { beginTaroPickerLifecycle } from './taro-picker-lifecycle.ts';
+import { authorizationError } from './taro-authorization-error.ts';
 import { isAlipayRuntime } from './taro-platform.ts';
 
 export const taroCaptureSessions = new WeakMap<object, object>();
@@ -13,7 +14,7 @@ export function createTaroCapture(taro: TaroRuntime, registry: { register(file: 
   const failure = (error: unknown) => {
     if (error instanceof MizarError) return error;
     const message = String((error as { errMsg?: string; errorMessage?: string })?.errMsg ?? (error as { errorMessage?: string })?.errorMessage ?? error);
-    return new MizarError(/cancel/i.test(message) ? 'CANCELLED' : /auth|deny|denied|permission/i.test(message) ? 'PERMISSION_DENIED' : /not support|not implemented/i.test(message) ? 'UNSUPPORTED' : 'MEDIA_ERROR', message);
+    return new MizarError(authorizationError(message) ?? (/not support|not implemented/i.test(message) ? 'UNSUPPORTED' : 'MEDIA_ERROR'), message);
   };
   async function run(input: ChooseMediaOptions | ScanCodeOptions | undefined, scan: boolean) {
     const options = scan ? scanCodeOptions(input as ScanCodeOptions) : chooseMediaOptions(input as ChooseMediaOptions);
@@ -72,13 +73,24 @@ export function createTaroCapture(taro: TaroRuntime, registry: { register(file: 
             if (cameraVideo && (owned.size <= 0 || owned.size > (media.maxVideoBytes ?? 50 * 1024 * 1024))) throw new MizarError('RESOURCE_EXHAUSTED', 'Owned camera video exceeds its byte budget');
           }
           return chooseMediaResult({ files }, options as ChooseMediaOptions);
-        } catch (error) { await registry.release(files.map(file => file.id)).catch(() => {}); await registry.discard(paths).catch(() => {}); throw error; }
+        } catch (error) {
+          await registry.release(files.map(file => file.id)).catch(() => {});
+          await registry.discard(paths).catch(() => {});
+          // The user already picked the file. A sandbox copy failure is not
+          // evidence of an album/camera authorization denial.
+          if (failure(error).code === 'PERMISSION_DENIED') throw new MizarError('MEDIA_ERROR', 'Could not import the selected media');
+          throw error;
+        }
       };
       Promise.resolve().then(work).then(value => {
         releaseSession();
         if (settled) { if (!scan && value) void registry.release((value as ChooseMediaResult).files.map(file => file.id)).catch(() => {}); return; }
         settled = true; cleanup(); resolve(value as ChooseMediaResult | ScanCodeResult);
-      }, error => { fail(error); releaseSession(); }).catch(error => { fail(normalizeMizarError(error, 'MEDIA_ERROR', scan ? 'scanCode' : 'chooseMedia')); releaseSession(); });
+      }, async error => {
+        const cause = failure(error);
+        if (!settled && cause.code === 'PERMISSION_DENIED') await lifecycle?.waitForReturn();
+        fail(cause); releaseSession();
+      }).catch(error => { fail(normalizeMizarError(error, 'MEDIA_ERROR', scan ? 'scanCode' : 'chooseMedia')); releaseSession(); });
     });
   }
   return {

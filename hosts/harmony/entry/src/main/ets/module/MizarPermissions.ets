@@ -120,21 +120,22 @@ export class MizarPermissions {
       }
       const token = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION).appInfo.accessTokenId;
       const manager = abilityAccessCtrl.createAtManager();
-      const granted = tokenPermissions(name).map((permission: Permissions): boolean => manager.checkAccessTokenSync(token, permission) === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED);
+      const required = tokenPermissions(name);
+      const granted = required.map((permission: Permissions): boolean => manager.checkAccessTokenSync(token, permission) === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED);
       this.active();
       if (granted.every((value: boolean): boolean => value)) return this.info(name, 'granted');
-      if (name === 'location' || name === 'location-when-in-use') {
-        if (granted[0]) return this.info(name, 'limited');
-        // The access token alone reports the same value for a fresh install and a fixed denial.
-        // Approximate permission is sufficient for a foreground fix; never require precise location to use it.
-        if (typeof manager.getSelfPermissionStatus === 'function') {
-          const prompt = manager.getSelfPermissionStatus('ohos.permission.APPROXIMATELY_LOCATION');
-          if (prompt === abilityAccessCtrl.PermissionStatus.GRANTED) return this.info(name, 'limited');
-          if (prompt === abilityAccessCtrl.PermissionStatus.NOT_DETERMINED) return { name, status: 'prompt', scope: 'system', canRequest: true };
-          if (prompt === abilityAccessCtrl.PermissionStatus.DENIED) return { name, status: 'denied', scope: 'system', canRequest: false };
-          if (prompt === abilityAccessCtrl.PermissionStatus.RESTRICTED) return { name, status: 'restricted', scope: 'system', canRequest: false };
-          if (prompt === abilityAccessCtrl.PermissionStatus.INVALID) return this.info(name, 'unsupported');
-        }
+      const location = name === 'location' || name === 'location-when-in-use';
+      if (location && granted[0]) return this.info(name, 'limited');
+      // A missing token alone cannot distinguish a fresh prompt from a refusal or a policy restriction.
+      // Only coarse access is required for a foreground location.
+      if (typeof manager.getSelfPermissionStatus === 'function') {
+        const missing = location ? [required[0]] : required.filter((_: Permissions, i: number): boolean => !granted[i]);
+        const states = missing.map((permission: Permissions): abilityAccessCtrl.PermissionStatus => manager.getSelfPermissionStatus(permission));
+        if (states.includes(abilityAccessCtrl.PermissionStatus.INVALID)) return this.info(name, 'unsupported');
+        if (states.includes(abilityAccessCtrl.PermissionStatus.RESTRICTED)) return { name, status: 'restricted', scope: 'system', canRequest: false };
+        if (states.includes(abilityAccessCtrl.PermissionStatus.DENIED)) return { name, status: 'denied', scope: 'system', canRequest: false };
+        if (states.includes(abilityAccessCtrl.PermissionStatus.NOT_DETERMINED)) return { name, status: 'prompt', scope: 'system', canRequest: true };
+        if (location && states[0] === abilityAccessCtrl.PermissionStatus.GRANTED) return this.info(name, 'limited');
       }
       return this.info(name, 'denied');
     } catch (error) { this.raise(error); }

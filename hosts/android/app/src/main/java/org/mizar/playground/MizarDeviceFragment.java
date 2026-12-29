@@ -145,7 +145,12 @@ public final class MizarDeviceFragment extends Fragment {
     void requestImageSavePermission(ImageSavePermission reply, java.util.function.BooleanSupplier ownerActive) {
         Activity activity = getActivity();
         if (disposed || activity == null || activity.isFinishing() || !ownerActive.getAsBoolean()) { reply.complete("CANCELLED"); return; }
-        if (activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) { reply.complete(null); return; }
+        String write = Manifest.permission.WRITE_EXTERNAL_STORAGE;
+        if (activity.checkSelfPermission(write) == PackageManager.PERMISSION_GRANTED) { reply.complete(null); return; }
+        boolean unavailable;
+        try { unavailable = !declaredPermissions().contains(write) || revokedByPolicy(activity, write); }
+        catch (RuntimeException error) { reply.complete("SYSTEM_ERROR"); return; }
+        if (unavailable) { reply.complete("UNSUPPORTED"); return; }
         if (pending != null || imagePermissionRequest != null || permissionRequest != null) { reply.complete("RESOURCE_EXHAUSTED"); return; }
         CapturePermissionLease.Request request = new CapturePermissionLease.Request(new BridgeResult.Once(result -> {
             Object failure = result.get("error"); reply.complete(failure instanceof Map ? String.valueOf(((Map<?, ?>)failure).get("code")) : null);
@@ -153,7 +158,7 @@ public final class MizarDeviceFragment extends Fragment {
         if (!request.claimOs()) { request.nativeResult(BridgeResult.failure("RESOURCE_EXHAUSTED", "Another OS permission request is active.")); return; }
         imageSavePermission = reply; imagePermissionRequest = request;
         try {
-            String[] permissions = new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE};
+            String[] permissions = new String[]{write};
             imagePermissionEvent = PermissionRequestEvents.HUB.begin(permissions, mayConfirm(activity, permissions));
             PermissionRequestEvents.Request event = imagePermissionEvent;
             imagePermissionPurpose = new MizarPermissionPurposeRequest(
@@ -418,16 +423,25 @@ public final class MizarDeviceFragment extends Fragment {
         for (String name : PermissionPolicy.NAMES) values.put(name, map("check", permissions(name) != null, "request", PermissionPolicy.requestSupported(name, Build.VERSION.SDK_INT, getActivity().getApplicationInfo().targetSdkVersion, declared)));
         return map("permissions", values);
     }
+    private boolean revokedByPolicy(Activity activity, String permission) {
+        return activity.getPackageManager().isPermissionRevokedByPolicy(permission, activity.getPackageName());
+    }
     private Map<String, Object> permission(String name) {
         Activity a = getActivity(); String[] list = permissions(name);
         if (list == null) return map("name", name, "status", "unsupported", "scope", "system");
-        boolean all = true;
+        boolean all = true, restricted = false;
         for (String p : list) {
             if (p.equals(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)) continue;
-            all &= a.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+            if (a.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) continue;
+            all = false;
+            // Approximate location is enough. A policy blocking only precise access must not mask it.
+            if (!PermissionPolicy.isLocation(name) || p.equals(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+                restricted |= revokedByPolicy(a, p);
+            }
         }
         String status = all ? "granted" : a.getPreferences(0).getBoolean("permission:" + name, false) ? "denied" : "prompt";
         if (!all && ("photos".equals(name) || "videos".equals(name)) && Build.VERSION.SDK_INT >= 34 && a.checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED) status = "limited";
+        if (restricted && !"limited".equals(status)) return map("name", name, "status", "restricted", "scope", "system", "canRequest", false);
         if (PermissionPolicy.isLocation(name)) {
             boolean coarse = a.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
             android.content.SharedPreferences history = a.getPreferences(0);
@@ -490,7 +504,7 @@ public final class MizarDeviceFragment extends Fragment {
                 () -> {
                     requestPermissions(list, 711);
                     event.dispatched(); main.post(event::confirm);
-                    try { activity.getPreferences(0).edit().putBoolean("permission:" + name, true).apply(); rememberRequested(activity, list); }
+                    try { rememberRequested(activity, list); }
                     catch (RuntimeException ignored) { /* Metadata failure cannot end an already-dispatched OS lease. */ }
                 }, error -> permissionDispatchFailed(711, request, error));
             permissionPurpose.start();
@@ -509,7 +523,7 @@ public final class MizarDeviceFragment extends Fragment {
             if (pending == request.logical) pending = null;
             if (permissionRequest == request) { permissionRequest = null; permissionName = null; }
         }
-        String failure = error instanceof MizarPermissionPurposeRequest.Cancelled ? "CANCELLED" : error instanceof SecurityException ? "PERMISSION_DENIED" : "SYSTEM_ERROR";
+        String failure = error instanceof MizarPermissionPurposeRequest.Cancelled ? "CANCELLED" : "SYSTEM_ERROR";
         try { request.nativeResult(BridgeResult.failure(failure, "Permission request could not start.")); }
         finally { removeDisposedWhenIdle(); }
     }
@@ -524,18 +538,29 @@ public final class MizarDeviceFragment extends Fragment {
             getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss();
     }
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        Activity owner = getActivity();
+        boolean cancelled = disposed || owner == null || grants.length == 0 || permissions.length != grants.length;
         if (code == 713) {
             if (imagePermissionPurpose != null) imagePermissionPurpose.complete(); imagePermissionPurpose = null;
             if (imagePermissionEvent != null) imagePermissionEvent.complete(); imagePermissionEvent = null;
             CapturePermissionLease.Request request = imagePermissionRequest; imagePermissionRequest = null; imageSavePermission = null;
             try {
-                if (request != null) request.nativeResult(!disposed && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
-                        ? BridgeResult.success(null) : BridgeResult.failure(disposed ? "CANCELLED" : "PERMISSION_DENIED", "Album permission did not complete."));
+                if (request == null) return;
+                if (cancelled || grants.length != 1 || !Manifest.permission.WRITE_EXTERNAL_STORAGE.equals(permissions[0])) {
+                    request.nativeResult(BridgeResult.failure("CANCELLED", "Album permission did not complete."));
+                } else if (grants[0] == PackageManager.PERMISSION_GRANTED) {
+                    request.nativeResult(BridgeResult.success(null));
+                } else if (grants[0] == PackageManager.PERMISSION_DENIED) {
+                    String failure;
+                    try { failure = revokedByPolicy(owner, permissions[0]) ? "UNSUPPORTED" : "PERMISSION_DENIED"; }
+                    catch (RuntimeException unavailable) { failure = "SYSTEM_ERROR"; }
+                    request.nativeResult(BridgeResult.failure(failure, "Album write was not authorized."));
+                } else request.nativeResult(BridgeResult.failure("SYSTEM_ERROR", "Album permission result is invalid."));
             } finally { removeDisposedWhenIdle(); }
             return;
         }
         if (code != 711 || permissionRequest == null) return;
-        if (PermissionPolicy.isLocation(permissionName) && getActivity() != null) {
+        if (!cancelled && PermissionPolicy.isLocation(permissionName)) {
             for (int i = 0; i < permissions.length && i < grants.length; i++) {
                 if (Manifest.permission.ACCESS_COARSE_LOCATION.equals(permissions[i])) {
                     getActivity().getPreferences(0).edit().putBoolean("location-coarse-was-denied",
@@ -550,7 +575,14 @@ public final class MizarDeviceFragment extends Fragment {
         if (pending == request.logical) pending = null;
         permissionRequest = null; permissionName = null;
         Map<String, Object> result;
-        try { result = disposed ? BridgeResult.failure("CANCELLED", "Permission owner was disposed.") : BridgeResult.success(permission(name)); }
+        try {
+            if (cancelled) result = BridgeResult.failure("CANCELLED", "Permission request did not complete.");
+            else {
+                // An interrupted OS sheet returns empty arrays. Only a completed request can establish denial.
+                owner.getPreferences(0).edit().putBoolean("permission:" + name, true).apply();
+                result = BridgeResult.success(permission(name));
+            }
+        }
         catch (RuntimeException error) { result = BridgeResult.failure("SYSTEM_ERROR", "Permission result is unavailable."); }
         try { request.nativeResult(result); } finally { removeDisposedWhenIdle(); }
     }

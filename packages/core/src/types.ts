@@ -575,6 +575,8 @@ export interface SystemAPI extends SandboxAPI, NativeTaskAPI, StorageInspectionA
   getPermissionCapabilities(): Promise<PermissionCapabilities>;
   requestPermission(options: PermissionOptions): Promise<PermissionResult>;
   openAppSettings(): Promise<void>;
+  /** Mini-program scope settings, distinct from the host application's OS permissions. */
+  openMiniProgramSettings(): Promise<void>;
   chooseMedia(options?: ChooseMediaOptions): Promise<ChooseMediaResult>;
   chooseFile(options?: ChooseFileOptions): Promise<ChooseFileResult>;
   scanCode(options?: ScanCodeOptions): Promise<ScanCodeResult>;
@@ -1034,6 +1036,8 @@ export interface Mizar extends SystemAPI, AppLinkAPI, PhysicalSensorAPI, ScreenP
   hideLoading(lease?: LoadingLeaseInput): Promise<void>;
   /** Managed back dismissal rejects with CANCELLED; explicit button actions resolve a ModalResult. */
   showModal(options: ModalOptions): Promise<ModalResult>;
+  /** Explain a confirmed permission refusal. No action retry or automatic settings jump. */
+  guidePermissionDenied(options: import('./permission-guide.ts').GuideOptions): Promise<void>;
   /** Resolves the visible showModal call with { confirm: false, cancel: true }; does not clear queued interactions. */
   hideModal(): Promise<void>;
   showActionSheet(options: ActionSheetOptions): Promise<ActionSheetResult>;

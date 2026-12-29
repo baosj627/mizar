@@ -1,4 +1,5 @@
 import { MizarError } from '../../core/src/errors.ts';
+import { authorizationError } from './taro-authorization-error.ts';
 import type { AudioPort, ManagedAudio } from '../../core/src/audio.ts';
 import type { ManagedFile } from '../../core/src/types.ts';
 
@@ -61,7 +62,11 @@ export function createTaroAudioPort(taro: TaroAudioRuntime, files: TaroAudioFile
     return new Promise((resolve, reject) => {
       const target = object as unknown as Record<string, (listener: Listener) => void>; if (typeof target[on] !== 'function' || typeof target[off] !== 'function') { reject(error('UNSUPPORTED')); return; }
       let settled = false; const finish = (failure?: unknown) => { if (settled) return; settled = true; clearTimeout(timer); target[off](ready); object.offError(broken); failure ? reject(failure) : resolve(); };
-      const ready = () => finish(), broken = (value?: unknown) => finish(error(/auth|deny|permission/i.test(String((value as { errMsg?: string })?.errMsg)) ? 'PERMISSION_DENIED' : 'MEDIA_ERROR')), timer = setTimeout(() => finish(error('TIMEOUT')), 30000);
+      const ready = () => finish(), timer = setTimeout(() => finish(error('TIMEOUT')), 30000);
+      const broken = (value?: unknown) => {
+        const reason = on === 'onStart' ? authorizationError(String((value as { errMsg?: string })?.errMsg)) : undefined;
+        finish(error(reason ?? 'MEDIA_ERROR'));
+      };
       target[on](ready); object.onError(broken); try { work(); } catch (failure) { finish(failure); }
     });
   }
@@ -105,7 +110,21 @@ export function createTaroAudioPort(taro: TaroAudioRuntime, files: TaroAudioFile
           manager.offStop(stopped); manager.offError(broken); if (manager.offInterruptionBegin) manager.offInterruptionBegin(interruption); if (recorderOwners.get(manager) === s) recorderOwners.delete(manager); s.recorder = undefined;
         });
       };
-      const broken = (value?: unknown) => { s.keep = false; const deniedBeforeStart = s.permissionPending && /auth|deny|denied|permission/i.test(String((value as { errMsg?: string })?.errMsg)); s.permissionPending = false; emit(s, 'error', deniedBeforeStart ? 'PERMISSION_DENIED' : 'MEDIA_ERROR'); if (deniedBeforeStart) { manager.offStop(stopped); manager.offError(broken); if (manager.offInterruptionBegin) manager.offInterruptionBegin(interruption); if (recorderOwners.get(manager) === s) recorderOwners.delete(manager); s.recorder = undefined; s.finishReject?.(error('PERMISSION_DENIED')); return; } try { manager.stop(); } catch { /* Keep actual singleton owner until a stop receipt. */ } };
+      const broken = (value?: unknown) => {
+        s.keep = false;
+        const message = String((value as { errMsg?: string })?.errMsg);
+        const beforeStart = s.permissionPending && authorizationError(message);
+        const code = beforeStart || 'MEDIA_ERROR';
+        const noRecording = s.permissionPending && (beforeStart || /auth|privacy|permission/i.test(message));
+        s.permissionPending = false;
+        emit(s, 'error', code);
+        if (noRecording) {
+          manager.offStop(stopped); manager.offError(broken); manager.offInterruptionBegin?.(interruption);
+          if (recorderOwners.get(manager) === s) recorderOwners.delete(manager);
+          s.recorder = undefined; s.finishReject?.(error(code)); return;
+        }
+        try { manager.stop(); } catch { /* Keep actual singleton owner until a stop receipt. */ }
+      };
       const interruption = () => { s.keep = false; emit(s, 'interruption'); try { manager.stop(); } catch {} };
       manager.onStop(stopped); manager.onError(broken); if (manager.onInterruptionBegin && manager.offInterruptionBegin) manager.onInterruptionBegin(interruption);
       try { await wait(s, manager, 'onStart', 'offStart', () => manager.start({ duration: Number(input.maxDuration) * 1000, sampleRate: 44100, numberOfChannels: 1, encodeBitRate: 64000, format: 'mp3' })); s.permissionPending = false; check(s); s.state = 'recording'; }

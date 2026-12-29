@@ -16,6 +16,7 @@ const permissions = permissionNames;
 systemOperations.push('getPermissionCapabilities');
 export const explicitSystemOperations: SystemOperation[] = ['openURL', 'makePhoneCall', 'composeEmail', 'openSystemSettings', 'getBatteryInfo', 'setKeepScreenOn', 'chooseFile', 'scanImage', 'saveImageToPhotosAlbum', 'composeImage', 'renderSignature', 'writeFile', 'appendFile', 'readFile', 'getFileInfo', 'listFiles', 'removeFile', 'executeDatabase', 'runNativeTask', 'getNativeTaskStats'];
 systemOperations.push(...explicitSystemOperations);
+explicitSystemOperations.push('openMiniProgramSettings'); systemOperations.push('openMiniProgramSettings');
 explicitSystemOperations.push('getStorageKeys', 'getStorageInfo', 'flushStorage');
 systemOperations.push('getStorageKeys', 'getStorageInfo', 'flushStorage');
 explicitSystemOperations.push('getHostAppInfo'); systemOperations.push('getHostAppInfo');
@@ -71,7 +72,7 @@ function validateResult(operation: SystemOperation, value: unknown, options?: un
   } else if (operation === 'getKeyboardInfo') {
     if (!result || typeof result.height !== 'number' || !Number.isFinite(result.height) || result.height < 0 || typeof result.duration !== 'number' || !Number.isFinite(result.duration) || result.duration < 0 || typeof result.viewportResized !== 'boolean') bad();
   }
-  return ['setClipboardData', 'openAppSettings', 'previewImage', 'releaseMedia', 'hideKeyboard', 'setKeepScreenOn'].includes(operation) ? undefined : value;
+  return ['setClipboardData', 'openAppSettings', 'openMiniProgramSettings', 'previewImage', 'releaseMedia', 'hideKeyboard', 'setKeepScreenOn'].includes(operation) ? undefined : value;
 }
 type SystemRunner = <T>(operation: string, code: MizarErrorCode, work: () => T | Promise<T>) => Promise<T>;
 export function createSystemAPI(adapter: MizarAdapter | undefined, run: SystemRunner, privateRun: SystemRunner = run, onHapticCapabilities?: (value: HapticCapabilities) => void): Omit<SystemAPI, SandboxOperation | keyof NativeTaskAPI | keyof StorageInspectionAPI | keyof SecureStorageAPI | 'detectFaces' | 'onNetworkStatusChange' | 'getLocation' | 'watchLocation' | 'downloadFile' | 'uploadFile' | 'releaseFiles' | 'chooseMedia' | 'chooseFile' | 'scanCode' | 'getImageInfo' | 'compressImage' | 'cropImage' | 'scanImage' | 'saveImageToPhotosAlbum' | 'composeImage' | 'renderSignature'> {
@@ -117,6 +118,7 @@ export function createSystemAPI(adapter: MizarAdapter | undefined, run: SystemRu
     getKeyboardInfo: () => invoke('getKeyboardInfo'), hideKeyboard: () => invoke('hideKeyboard'),
     getDeviceInfo: () => invoke('getDeviceInfo'), getSystemInfo: () => invoke('getSystemInfo'), getNetworkType: () => invoke('getNetworkType'),
     getClipboardData: () => invoke('getClipboardData'), openAppSettings: () => invoke('openAppSettings'),
+    openMiniProgramSettings: () => invoke('openMiniProgramSettings'),
     async setClipboardData(options) {
       // Snapshot before interceptors yield: a reused options object may already refer to another row.
       const data = options?.data;

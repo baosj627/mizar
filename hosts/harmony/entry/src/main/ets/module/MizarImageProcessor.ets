@@ -45,6 +45,7 @@ class ImageTask {
   unknownAlbums: photoAccessHelper.PhotoAccessHelper[] = [];
   resourceId: string = util.generateRandomUUID(false); output: string = ''; reserved: boolean = false;
   stage: string = '准备图片';
+  albumAccess: boolean = false;
   terminal: boolean = false; timer: number = -1;
   cancelCode: string | undefined = undefined;
   capturePhysicalReceipt: boolean = false;
@@ -536,7 +537,9 @@ export class MizarImageProcessor {
     } catch (error) {
       const code = (error as BusinessError)?.code;
       const nativeCode = typeof code === 'number' && Number.isFinite(code) ? `（原生错误码 ${code}）` : '';
-      failed = error instanceof MizarImageError ? error : new MizarImageError(code === 201 || code === 13900012 ? 'PERMISSION_DENIED' : code === 801 ? 'UNSUPPORTED' : code === 62980106 || code === 7600301 ? 'RESOURCE_EXHAUSTED' : 'MEDIA_ERROR', `${task.stage}失败${nativeCode}`);
+      // 仅授权面板和相册目标写入的拒绝可引导设置，源文件错误不代表相册权限。
+      const denied = (code === 201 || code === 13900012) && (task.action !== 'saveImageToPhotosAlbum' || task.albumAccess);
+      failed = error instanceof MizarImageError ? error : new MizarImageError(denied ? 'PERMISSION_DENIED' : code === 801 ? 'UNSUPPORTED' : code === 62980106 || code === 7600301 ? 'RESOURCE_EXHAUSTED' : 'MEDIA_ERROR', `${task.stage}失败${nativeCode}`);
     } finally {
       // All native awaits have settled before releasing any object, file or lease.
       if (packer) { const owned = packer; packer = undefined; await this.releasePacker(task, owned); }
@@ -699,21 +702,28 @@ export class MizarImageProcessor {
     }
   }
   private async save(task: ImageTask, source: number, size: number, mime: string): Promise<ImageSaveResult> {
-    task.check(); const helper = photoAccessHelper.getPhotoAccessHelper(this.context!);
+    task.check();
+    const uri = fileUri.getUriFromPath(task.source);
+    task.albumAccess = true;
+    const helper = photoAccessHelper.getPhotoAccessHelper(this.context!);
     let destination: fileIo.File | undefined = undefined;
     try {
       const config: photoAccessHelper.PhotoCreationConfig = { fileNameExtension: mime === 'image/png' ? 'png' : 'jpg', photoType: photoAccessHelper.PhotoType.IMAGE };
-      const targets = await helper.showAssetsCreationDialog([fileUri.getUriFromPath(task.source)], [config]); task.check();
+      const targets = await helper.showAssetsCreationDialog([uri], [config]); task.check();
       if (targets.length === 0) throw new MizarImageError('CANCELLED', 'Photo-library save was cancelled.');
       if (targets.length !== 1 || !targets[0]) throw new MizarImageError('MEDIA_ERROR', 'Photo-library target is invalid.');
       destination = fileIo.openSync(targets[0], fileIo.OpenMode.WRITE_ONLY);
+      task.albumAccess = false;
       fileIo.lseek(source, 0, fileIo.WhenceType.SEEK_SET); const buffer = new ArrayBuffer(65536); let total = 0;
       while (true) {
-        task.check(); const count = await fileIo.read(source, buffer); task.check(); if (count === 0) break;
+        task.check(); const count = await fileIo.read(source, buffer); task.check();
+        task.albumAccess = true;
+        if (count === 0) break;
         if (count > size - total) throw new MizarImageError('MEDIA_ERROR', 'Source image changed while saving.');
         let offset = 0;
         while (offset < count) { task.check(); const written = await fileIo.write(destination.fd, buffer.slice(offset, count)); task.check(); if (written <= 0 || written > count - offset) throw new MizarImageError('MEDIA_ERROR', 'Photo-library write failed.'); offset += written; }
         total += count;
+        task.albumAccess = false;
       }
       if (total !== size) throw new MizarImageError('MEDIA_ERROR', 'Source image changed while saving.');
       await fileIo.fsync(destination.fd); const completedFile = destination; destination = undefined;

@@ -1,4 +1,5 @@
 import { MizarError, normalizeMizarError } from './errors.ts';
+import { guidePermissionDenied } from './permission-guide.ts';
 import { createDecimal } from './decimal.ts';
 import { createGeo } from './geo.ts';
 export type { CalculationOptions } from './calculation-result.ts';
@@ -1210,6 +1211,7 @@ export function createMizar(options: MizarOptions): Mizar {
     async showDailyLaunchScreen(launchOptions) { return run('showDailyLaunchScreen', 'SYSTEM_ERROR', () => dailyLaunch.showDaily(launchOptions)); },
     async hasShownLaunchScreenToday() { return run('hasShownLaunchScreenToday', 'STORAGE_ERROR', () => dailyLaunch.hasShownToday()); },
     async resetLaunchScreenShownToday() { return run('resetLaunchScreenShownToday', 'STORAGE_ERROR', () => dailyLaunch.resetShownToday()); },
+    guidePermissionDenied(options) { return guidePermissionDenied(api, options); },
     async showModal(modalOptions) {
       return run('showModal', 'UNSUPPORTED', async () => {
         if (typeof modalOptions?.title !== 'string' || typeof modalOptions?.content !== 'string') {
@@ -1786,6 +1788,7 @@ export const mz: Mizar = {
   async getPermissionCapabilities() { return current().getPermissionCapabilities(); },
   async requestPermission(options) { return current().requestPermission(options); },
   async openAppSettings() { return current().openAppSettings(); },
+  async openMiniProgramSettings() { return current().openMiniProgramSettings(); },
   getCaptureCapabilities() { return current().getCaptureCapabilities(); },
   createCameraContext(input) { return current().createCameraContext(input); },
   async chooseMedia(options) { return current().chooseMedia(options); },
@@ -1856,6 +1859,7 @@ export const mz: Mizar = {
   async showLoading(options) { return current().showLoading(options); },
   async hideLoading(lease) { return current().hideLoading(lease); },
   async showModal(options) { return current().showModal(options); },
+  async guidePermissionDenied(options) { return current().guidePermissionDenied(options); },
   async hideModal() { return current().hideModal(); },
   async showLaunchScreen(options) { return current().showLaunchScreen(options); },
   async updateLaunchScreen(options) { return current().updateLaunchScreen(options); },

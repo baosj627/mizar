@@ -677,7 +677,7 @@ final class MizarImageProcessor {
                 task.awaitCallback(scanned); if (!saved[0]) throw new Failure("MEDIA_ERROR", "Photo publication was not confirmed.");
             }
             task.check(); return MizarDeviceFragment.map("saved", true);
-        } catch (SecurityException error) { throw new Failure("PERMISSION_DENIED", "Photo-library access was denied."); }
+        } catch (SecurityException error) { throw new Failure("MEDIA_ERROR", "Photo-library write failed."); }
         finally {
             if (!submitted) { if (target != null) { try { context.getContentResolver().delete(target, null, null); } catch (RuntimeException ignored) {} } else if (legacy != null) legacy.delete(); }
         }

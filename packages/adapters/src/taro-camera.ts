@@ -1,6 +1,7 @@
 import type Taro from '@tarojs/taro';
 import { MizarError, normalizeMizarError } from '../../core/src/errors.ts';
 import { getTaroCameraSurface } from './taro-camera-binding.ts';
+import { authorizationError } from './taro-authorization-error.ts';
 import { taroCaptureSessions } from './taro-capture.ts';
 import type { CameraViewPort, ManagedMedia } from '../../core/src/types.ts';
 import type { TaroRuntime } from './taro.ts';
@@ -12,7 +13,14 @@ export interface TaroCameraFiles {
   resize(fileId: string, options: { maxWidth: number; maxHeight: number; quality: number; timeout: number }): Promise<unknown>;
 }
 const token = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_.:-]{1,160}$/.test(value);
-const failure = (value: unknown) => { if (value instanceof MizarError) return value; const text = String((value as { errMsg?: string })?.errMsg ?? (value as Error)?.message ?? 'Mini-program camera failed'); return /auth|deny|denied|permission/i.test(text) ? new MizarError('PERMISSION_DENIED', 'Camera permission was denied') : /cancel|abort/i.test(text) ? new MizarError('CANCELLED', 'Camera operation was cancelled') : normalizeMizarError(value, 'MEDIA_ERROR', 'camera'); };
+const failure = (value: unknown) => {
+  if (value instanceof MizarError) return value;
+  const reason = value as { errMsg?: string; message?: string; code?: string };
+  const code = authorizationError(reason?.errMsg ?? reason?.message ?? '');
+  if (code === 'CANCELLED' || reason?.code === 'CANCELLED') return new MizarError('CANCELLED', 'Camera operation was cancelled');
+  if (code === 'PERMISSION_DENIED' || reason?.code === 'PERMISSION_DENIED') return new MizarError('PERMISSION_DENIED', 'Camera permission was denied');
+  return normalizeMizarError(value, 'MEDIA_ERROR', 'camera');
+};
 function callback<T>(work: (success: (value: T) => void, fail: (value: unknown) => void) => void): Promise<T> { return new Promise((resolve, reject) => { let done = false; const yes = (value: T) => { if (!done) { done = true; resolve(value); } }; const no = (value: unknown) => { if (!done) { done = true; reject(failure(value)); } }; try { work(yes, no); } catch (error) { no(error); } }); }
 function validate(action: string, payload: Record<string, unknown>, viewId: string) {
   const extra: Record<string, string[]> = { switchCameraPreview: ['devicePosition'], setCameraZoom: ['zoom'], setCameraFlash: ['mode'], focusCamera: ['x', 'y'], startCameraRecording: ['maxDuration'], sampleCameraFrame: ['maxWidth', 'maxHeight', 'quality'] };

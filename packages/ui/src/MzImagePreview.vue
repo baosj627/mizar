@@ -36,7 +36,21 @@ async function saveImage() {
   } catch (error) {
     if (version !== saveVersion || !props.modelValue || (error as { code?: string })?.code === 'CANCELLED') return;
     const code = (error as { code?: string })?.code;
-    saveMessage.value = code === 'PERMISSION_DENIED' ? '未获得相册权限，请在系统设置中允许' : code === 'UNSUPPORTED' ? '当前图片或环境暂不支持保存' : '保存失败，请重试';
+    if (code === 'PERMISSION_DENIED' && (error as { operation?: string }).operation === 'saveImageToPhotosAlbum') {
+      const active = () => version === saveVersion && props.modelValue;
+      const target = mz.getCapabilities().target;
+      const permission = await mz.checkPermission({ name: 'photos-add-only' }).catch(() => undefined);
+      if (!active()) return;
+      if (permission?.status === 'restricted') {
+        saveMessage.value = '系统限制了保存到相册';
+        return;
+      }
+      const scope = permission?.status === 'denied' ? permission.scope
+        : target === 'web' ? 'browser' : target === 'taro' && permission?.status !== 'granted' ? 'mini-program' : 'system';
+      await mz.guidePermissionDenied({ scope, purpose: '需要相册写入权限才能保存图片。', active });
+      return;
+    }
+    saveMessage.value = code === 'UNSUPPORTED' ? '当前图片或环境暂不支持保存' : '保存失败，请重试';
     emit('unavailable', error);
   } finally { if (version === saveVersion) saving.value = false; }
 }
