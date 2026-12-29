@@ -57,8 +57,7 @@ import MzCompatText from '../../../primitives/MzCompatText.vue';
  *   (Lynx 内联 border 简写解析不稳定);border-color 为空或 'none' 时不画边框;
  * - action-style 作用在右侧控件容器上,Lynx 的 <text> 不继承父级文字样式,
  *   故额外把其中的 color / font-size / font-weight 透传到内部 <text>;
- * - 右侧按钮展开动画沿用源码的 width 过渡(transition 写在 scoped 类里,
- *   非根节点,无需把 keyframes 上移到 theme.css);若端上不支持 width 过渡
+ * - 右侧按钮展开动画沿用源码的 width 过渡;若端上不支持 width 过渡
  *   则退化为瞬时显隐,不影响功能;
  * - 源码 @tap.stop.prevent 的 .prevent 去掉(Lynx 事件无 preventDefault);
  * - uni.hideKeyboard()、#ifdef 条件编译、i18n(useLocale)均已去除,
@@ -123,12 +122,12 @@ const getPlaceholder = computed(() => props.placeholder || '请输入关键字')
 /** 右侧控件文字兜底 */
 const getActionText = computed(() => props.actionText || '搜索')
 
-/** 是否常驻显示右侧 action 按钮(未开动画时只看 showAction) */
-const showActionBtn = computed(() => !props.animation && props.showAction)
+/** 关闭右侧按钮时不留占位，开启动画时仅在聚焦后展开。 */
+const showActionBtn = computed(() => props.showAction && (!props.animation || show.value))
 
 /**
  * margin 归一化:prop 为 "30rpx"、"30rpx 20rpx" 这类带单位字符串,
- * 其中 rpx 段与纯数值段统一经 $u.addUnit 转成 vw(JS 侧不能留 rpx)。
+ * 其中 rpx 段与纯数值段统一经 $u.addUnit 归一化，交给当前分栏的渲染器换算。
  */
 const normalizedMargin = computed(() => {
     const raw = String(props.margin || '').trim()
@@ -145,8 +144,7 @@ const normalizedMargin = computed(() => {
 })
 
 /**
- * 根节点样式:Lynx 中组件根元素属于父级 CSS 作用域,自身 scoped 的
- * .u-search 匹配不到根节点,布局与外边距必须内联在这里。
+ * 根节点继续内联布局与外边距，保留对外公开的 .u-search 类名。
  * customStyle 放最后,允许使用方覆盖。
  */
 const rootStyle = computed(() =>
@@ -159,6 +157,8 @@ const rootStyle = computed(() =>
             flexGrow: 1,
             flexShrink: 1,
             flexBasis: 'auto',
+            minWidth: '0px',
+            boxSizing: 'border-box',
             margin: normalizedMargin.value,
         },
         props.customStyle,
@@ -185,10 +185,17 @@ const contentStyle = computed(() => {
 /** 左侧搜索图标颜色,未单独配置时同输入框字体颜色 */
 const searchIconColorValue = computed(() => props.searchIconColor || props.color)
 
+// 原生颜色属性不解析 CSS 变量。兼容层的默认色与 theme.css 保持一致。
+const nativePlaceholderColor = computed(() => props.placeholderColor === 'var(--u-tips-color)' ? '#909399' : props.placeholderColor)
+
 /** input 自身样式(Lynx 的输入元素不继承父级文字样式,对齐/颜色直接写在 input 上) */
 const inputInnerStyle = computed(() =>
     $u.toStyle([
         {
+            // 显式指定实际输入节点尺寸，避免鸿蒙只靠多层 stretch 量出零高。
+            width: '100%',
+            height: contentStyle.value.height,
+            lineHeight: contentStyle.value.height,
             textAlign: props.inputAlign,
             color: props.color,
             backgroundColor: props.bgColor,
@@ -210,7 +217,7 @@ const inputMaxlength = computed(() => {
 })
 
 /** 右侧控件容器样式(用户传入的 actionStyle) */
-const actionWrapStyle = computed(() => $u.toStyle(props.actionStyle))
+const actionWrapStyle = computed(() => showActionBtn.value ? $u.toStyle(props.actionStyle) : {})
 
 /**
  * 右侧控件文字样式:Lynx 的 <text> 不继承父 view 的 color/font-size,
@@ -360,21 +367,21 @@ defineExpose({ clear })
 
 <template>
     <MzCompatView class="u-search" :class="customClass" :style="rootStyle" @tap="clickHandler">
-        <MzCompatView class="u-content" :style="contentStyle">
-            <MzCompatView class="u-icon-wrap">
-                <UIcon class="u-clear-icon" :size="30" :name="searchIcon" :color="searchIconColorValue" />
+        <MzCompatView class="u-search__content" :style="contentStyle">
+            <MzCompatView class="u-search__icon">
+                <UIcon :size="30" :name="searchIcon" :color="searchIconColorValue" />
             </MzCompatView>
-            <MzCompatView class="u-input-wrap">
+            <MzCompatView class="u-search__field">
                 <MzCompatInput
-                    
                     ref="nativeInput"
-                    class="u-input"
+                    class="u-search__input"
                     :style="inputInnerStyle"
                     type="text"
                     confirm-type="search"
                     :value="keyword"
                     :placeholder="getPlaceholder"
-                    :placeholder-color="placeholderColor"
+                    :placeholder-color="nativePlaceholderColor"
+                    :placeholder-style="'color:' + nativePlaceholderColor"
                     :maxlength="inputMaxlength"
                     :disabled="inputDisabled"
                     :readonly="inputDisabled"
@@ -386,27 +393,26 @@ defineExpose({ clear })
                     @compositionend="finishWebComposition"
                  />
             </MzCompatView>
-            <MzCompatView v-if="keyword && clearabled && focused && !disabled" class="u-close-wrap" @tap="clear">
-                <UIcon class="u-clear-icon" name="close-circle-fill" :size="34" color="var(--u-light-color)" />
+            <MzCompatView v-if="keyword && clearabled && focused && !disabled" class="u-search__clear" @tap="clear">
+                <UIcon name="close-circle-fill" :size="34" color="var(--u-light-color)" />
             </MzCompatView>
         </MzCompatView>
         <MzCompatView
-            class="u-action"
-            :class="[showActionBtn || show ? 'u-action-active' : '']"
+            v-if="showAction"
+            class="u-search__action"
+            :class="{ 'u-search__action--visible': showActionBtn }"
             :style="actionWrapStyle"
             @tap.stop="custom"
         >
-            <MzCompatText class="u-action-text" :style="actionTextStyle">{{ getActionText }}</MzCompatText>
+            <MzCompatText class="u-search__action-text" :style="actionTextStyle">{{ getActionText }}</MzCompatText>
         </MzCompatView>
     </MzCompatView>
 </template>
 
-<style lang="scss" scoped>
-/* .u-search 根节点的布局与 margin 写在 rootStyle 内联样式里:
-   Lynx 组件根元素属于父级 CSS 作用域,本组件 scoped 类样式对根节点不生效。
-   保留 u-search 类名,便于使用方在父作用域中覆盖样式。 */
+<style lang="scss">
+/* 微信端兼容组件透传 class，不能依赖 scoped 属性穿过组件边界。 */
 
-.u-content {
+.u-search__content {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -414,45 +420,37 @@ defineExpose({ clear })
     padding-left: 18rpx;
     padding-right: 18rpx;
     flex: 1;
+    min-width: 0;
     overflow: hidden;
 }
 
-.u-icon-wrap {
+.u-search__icon {
     display: flex;
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
 }
 
-/* 该类挂在 UIcon 组件标签上:子组件根元素属于本组件(父级)作用域,故此处可命中 */
-.u-clear-icon {
+.u-search__field {
     display: flex;
     flex-direction: row;
     align-items: center;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    margin-left: 10rpx;
+    margin-right: 10rpx;
 }
 
-/* 高度靠 .u-input-wrap 的 align-items: stretch 撑满,不用 height: 100%
-   (百分比高度需要父级有确定高度,端上解析失败会塌成 0) */
-.u-input {
-    flex: 1;
+.u-search__input {
+    min-width: 0;
+    box-sizing: border-box;
     font-size: 28rpx;
     padding: 0;
     border-width: 0;
-
-    /* margin 在外层包裹,原生占位文字与输入文字共用实际输入区域。 */
-    &-wrap {
-        display: flex;
-        flex-direction: row;
-        align-items: stretch;
-        align-self: stretch;
-        flex: 1;
-        overflow: hidden;
-        margin-left: 10rpx;
-        margin-right: 10rpx;
-    }
 }
 
-.u-close-wrap {
+.u-search__clear {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -463,7 +461,7 @@ defineExpose({ clear })
     border-radius: 50%;
 }
 
-.u-action {
+.u-search__action {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -474,7 +472,7 @@ defineExpose({ clear })
     overflow: hidden;
     transition: all 0.3s;
 
-    &-active {
+    &--visible {
         width: 100rpx;
         margin-left: 10rpx;
     }

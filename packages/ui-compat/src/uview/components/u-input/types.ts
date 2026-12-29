@@ -113,6 +113,8 @@ export const InputProps = {
     type: String,
     default: 'color: var(--u-light-color);',
   },
+  /** 原生输入框占位色；指定后同步到小程序的 placeholder-style。 */
+  placeholderColor: String,
   /** 设置键盘右下角按钮的文字,仅在type为text时生效(默认done) */
   confirmType: {
     type: String as PropType<InputConfirmType>,

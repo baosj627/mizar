@@ -21,6 +21,7 @@ import MzCompatText from '../../../primitives/MzCompatText.vue';
  * @property {String | Number} maxlength 输入框的最大可输入长度(默认140)
  * @property {Boolean} count 是否显示统计字数,仅textarea有效(默认false)
  * @property {String} placeholder-style placeholder的样式,字符串形式
+ * @property {String} placeholder-color 跨端占位色，优先于 placeholder-style 中的颜色
  * @property {String} confirm-type 设置键盘右下角按钮的文字(默认done)
  * @property {Boolean} focus 是否自动获得焦点(默认false)
  * @property {Boolean} password-icon 密码类型时,是否显示右侧的密码图标(默认true)
@@ -78,7 +79,7 @@ import MzCompatText from '../../../primitives/MzCompatText.vue';
  * - fixed / auto-height / cursor-spacing / selection-start / selection-end /
  *   show-confirmbar / adjust-position / confirm-hold 在 Lynx 下无对应实现,
  *   微信支持 adjust-position 和 textarea 的 show-confirmbar;placeholder-style 照常透传,
- *   Lynx 原生 input 未开放 placeholder 样式定制,可能不生效;
+ *   跨端指定占位色请使用 placeholder-color;
  * - blur 后延时 100ms 收起清除图标的 setTimeout 在 onUnmounted 中清理;
  * - #ifdef 条件编译(头条小程序 lastValue 兼容)、uni.xxx API 全部去除。
  */
@@ -274,8 +275,11 @@ const getStyle = computed(() =>
     ]),
 )
 
-/** placeholder 内联样式字符串:先给字号,再拼用户传入的 placeholderStyle(用户优先) */
-const getPlaceholderStyle = computed(() => `font-size:${actualFontSize.value};${props.placeholderStyle || ''}`)
+const getPlaceholderStyle = computed(() => {
+    const style = `font-size:${actualFontSize.value};${props.placeholderStyle || ''}`
+    if (!props.placeholderColor) return style
+    return `${style.replace(/;?\s*$/, ';')}color:${props.placeholderColor};`
+})
 
 /** 右侧图标的左外边距 */
 const iconWrapStyle = computed(() => ({ marginLeft: $u.addUnit(iconSpacing.value) }))
@@ -611,6 +615,7 @@ defineExpose({ onFormItemError, focus: focusInput, blur: blurInput })
             :value="inputValue"
             :placeholder="getPlaceholder"
             :placeholder-style="getPlaceholderStyle"
+            :placeholder-color="placeholderColor"
             :maxlength="inputMaxlength"
             :readonly="inputReadonlyAttribute"
             :disabled="inputDisabledAttribute"
@@ -633,6 +638,7 @@ defineExpose({ onFormItemError, focus: focusInput, blur: blurInput })
             :value="inputValue"
             :placeholder="getPlaceholder"
             :placeholder-style="getPlaceholderStyle"
+            :placeholder-color="placeholderColor"
             :maxlength="inputMaxlength"
             :readonly="inputReadonlyAttribute"
             :disabled="inputDisabledAttribute"
