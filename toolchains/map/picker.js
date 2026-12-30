@@ -92,13 +92,13 @@
   function selectionEqual(a, b) { return a && b && a.latitude === b.latitude && a.longitude === b.longitude && a.source === b.source && a.name === b.name; }
   function coordinateText(value) { return value.latitude.toFixed(6) + ', ' + value.longitude.toFixed(6); }
   function updateCoordinate() {
-    $('coordChip').textContent = selected ? coordinateText(selected) : '';
+    $('coordChip').textContent = selected ? coordinateText(selected) : '请手动选点';
     $('confirmBtn').disabled = !selected || !tilesAvailable || completed;
   }
   function baseItems() {
     // Recentring makes these the same choice; keep one row and its resolved address.
     if (currentPosition && selectionEqual(currentPosition, center)) return [center];
-    return (currentPosition ? [currentPosition] : []).concat(center ? [center] : []);
+    return (currentPosition ? [currentPosition] : []).concat(selected && center ? [center] : []);
   }
   function render() {
     updateCoordinate();
@@ -165,7 +165,7 @@
         map.setView([selected.latitude, selected.longitude], map.getZoom(), { animate: false });
       }
       // Debounced suggestions never silently replace a user's selected coordinate.
-      if (!word && !items.some(function (item) { return selectionEqual(item, selected); })) selected = center;
+      if (!word && selected && !items.some(function (item) { return selectionEqual(item, selected); })) selected = center;
       render();
     } catch (error) {
       if (!isCurrent(ticket)) return;
@@ -207,7 +207,10 @@
     updateCurrentPosition(point);
     if (locationMove && locationTicket === epoch && config.mode === 'choose') {
       clearSearch(); map.setView([point.latitude, point.longitude], map.getZoom(), { animate: false });
-      var next = invalidate(); center = C.selection(point, { name: '我的当前位置', source: 'current-location' }); selected = currentPosition; items = baseItems(); render(); reverseSelection(center, next); searchAround(false, next);
+      var next = invalidate();
+      // 回显和确认共用同一个选点，避免反查地址只更新了地图列表。
+      center = currentPosition; selected = center; items = baseItems(); render();
+      reverseSelection(center, next); searchAround(false, next);
     }
   };
   function locate(move) {
@@ -267,7 +270,9 @@
     var initial = C.point(value);
     try {
       var vector = C.tileUrl(value.vectorTileUrl, value.key, 'vec'), labels = C.tileUrl(value.labelTileUrl, value.key, 'cva');
-      center = C.selection(initial || { longitude: 116.397428, latitude: 39.90923 }, { name: String(value.name || '地图中心位置'), address: String(value.address || '') }); selected = center;
+      // 默认视口仅用于绘图，不能作为用户的位置或可提交的选点。
+      center = C.selection(initial || { longitude: 116.397428, latitude: 39.90923 }, { name: String(value.name || '地图中心位置'), address: String(value.address || '') });
+      selected = initial ? center : null;
       if (value.sdkUrl) {
         map = window.MizarTianditu.create('map', center, value.mode === 'context' ? value.zoom : value.mode === 'open' ? openZoom : 16);
         map.on('tileschange', refreshVisibleTile);
@@ -319,8 +324,9 @@
       map.on('click', function (event) {
         if (dragging) return; userMoved = true; clearSearch(); map.setView(event.latlng, map.getZoom(), { animate: false }); selectPoint(event.latlng, 'map-click');
       });
-      var ticket = epoch; reverseSelection(center, ticket); searchAround(false, ticket);
-      locate(!initial && !userMoved);
+      if (initial) { reverseSelection(center, epoch); searchAround(false, epoch); }
+      // 原生宿主只在已有定位权限时自动定位；用户仍可主动点击“回到当前位置”。
+      if (value.locateOnOpen !== false) locate(!initial && !userMoved);
     } catch (_) { status('地图初始化失败', '本地地图资源或服务配置不可用，请返回重试', false); }
   }
   function finish(type) {
@@ -359,7 +365,7 @@
   });
   $('locateBtn').addEventListener('click', function () { locate(true); });
   $('retryBtn').addEventListener('click', retryTiles);
-  $('clearSearch').addEventListener('click', function () { if (!ready) return; clearSearch(); var ticket = invalidate(); selected = center; items = baseItems(); render(); searchAround(false, ticket); });
+  $('clearSearch').addEventListener('click', function () { if (!ready) return; clearSearch(); var ticket = invalidate(); if (selected) selected = center; items = baseItems(); render(); searchAround(false, ticket); });
   $('searchForm').addEventListener('submit', function (event) { event.preventDefault(); if (!ready) return; keyword = $('keywordInput').value.trim(); setCategory(''); var ticket = invalidate(); $('keywordInput').blur(); searchAround(true, ticket); });
   function inputChanged() {
     if (!ready) return;

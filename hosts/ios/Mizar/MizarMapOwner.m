@@ -1,5 +1,6 @@
 #import "MizarMapOwner.h"
 #import "MizarSceneLifecycle.h"
+#import <CoreLocation/CoreLocation.h>
 #import <WebKit/WebKit.h>
 #include <math.h>
 // Sealed-resource and document/request checks adapted from MizarLocalMapPolicy
@@ -11,6 +12,47 @@ static BOOL MapID(id value,NSUInteger max){return [value isKindOfClass:NSString.
 static BOOL MapNumber(id value,double max){return [value isKindOfClass:NSNumber.class]&&CFGetTypeID((__bridge CFTypeRef)value)!=CFBooleanGetTypeID()&&isfinite([value doubleValue])&&fabs([value doubleValue])<=max;}
 static BOOL MapFields(NSDictionary *value,NSArray *allowed){if(![value isKindOfClass:NSDictionary.class])return NO;for(id key in value)if(![allowed containsObject:key])return NO;return YES;}
 static NSString *MapResource(NSURL *URL){NSURLComponents *parts=[NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];if(![parts.scheme isEqual:@"mizar-map"]||![parts.host isEqual:@"picker"]||parts.user||parts.password||parts.port||parts.query||parts.fragment)return nil;NSDictionary *files=@{@"/index.html":@"index.html",@"/picker.js":@"picker.js",@"/picker.css":@"picker.css",@"/core.js":@"core.js",@"/tianditu.js":@"tianditu.js",@"/context.js":@"context.js",@"/leaflet/leaflet.js":@"leaflet/leaflet.js",@"/leaflet/leaflet.css":@"leaflet/leaflet.css",@"/leaflet/LICENSE.txt":@"leaflet/LICENSE.txt"};return files[parts.percentEncodedPath];}
+// WKContentRuleList 不支持正则分支（|）；一条无效规则会导致整个地图窗口在加载前退出。
+// 路径末尾分别匹配完整 URL 和查询串，不能用前缀匹配放宽天地图的资源边界。
+static NSArray<NSDictionary *> *MapContentRules(void) {
+  NSMutableArray<NSDictionary *> *rules = [NSMutableArray arrayWithObject:
+    @{@"trigger": @{@"url-filter": @".*"}, @"action": @{@"type": @"block"}}];
+  void (^allow)(NSString *) = ^(NSString *filter) {
+    [rules addObject:@{@"trigger": @{@"url-filter": filter}, @"action": @{@"type": @"ignore-previous-rules"}}];
+  };
+  allow(@"^mizar-map://picker/");
+  allow(@"^data:image/");
+  for (NSString *layer in @[@"vec", @"cva"]) {
+    allow([NSString stringWithFormat:@"^https://t[0-7]\\.tianditu\\.gov\\.cn/%@_c/wmts\\?", layer]);
+  }
+  void (^allowAPI)(NSString *) = ^(NSString *path) {
+    NSString *filter = [@"^https://api\\.tianditu\\.gov\\.cn/" stringByAppendingString:path];
+    allow([filter stringByAppendingString:@"$"]);
+    allow([filter stringByAppendingString:@"\\?"]);
+  };
+  for (NSString *path in @[@"api", @"qv", @"apiserver/ajaxproxy", @"v4\\.0/components\\.js",
+                           @"v4\\.0/service\\.js", @"v4\\.0/military\\.js"]) {
+    allowAPI(path);
+  }
+  for (NSString *directory in @[@"css", @"image"]) {
+    for (NSString *extension in @[@"css", @"png", @"jpg", @"gif", @"svg"]) {
+      allowAPI([NSString stringWithFormat:@"v4\\.0/%@/[A-Za-z0-9_./-]+\\.%@", directory, extension]);
+    }
+  }
+  return rules;
+}
+static NSDictionary *MapDocumentConfig(NSDictionary *config) {
+  NSMutableDictionary *init = [config mutableCopy];
+  init[@"navigationSupported"] = @NO;
+  if ([config[@"mode"] isEqual:@"choose"]) {
+    // 打开地图只读授权状态，未授权时仍可手动选点，不再次触发系统授权。
+    CLAuthorizationStatus status = [CLLocationManager new].authorizationStatus;
+    BOOL authorized = status == kCLAuthorizationStatusAuthorizedWhenInUse ||
+                      status == kCLAuthorizationStatusAuthorizedAlways;
+    init[@"locateOnOpen"] = authorized ? @YES : @NO;
+  }
+  return init;
+}
 @class MizarMapController;
 static __weak MizarMapController *MapPhysicalOwner;
 @interface MizarMapController:UIViewController<WKScriptMessageHandler,WKURLSchemeHandler,WKNavigationDelegate>
@@ -51,7 +93,7 @@ static __weak MizarMapController *MapPhysicalOwner;
   [super viewDidLoad];self.view.backgroundColor=UIColor.whiteColor;self.document=@"";self.locationID=@"";if(!self.closeReplies)self.closeReplies=[NSMutableArray new];
   WKWebViewConfiguration *config=[WKWebViewConfiguration new];config.websiteDataStore=WKWebsiteDataStore.nonPersistentDataStore;config.preferences.javaScriptCanOpenWindowsAutomatically=NO;[config setURLSchemeHandler:self forURLScheme:@"mizar-map"];[config.userContentController addScriptMessageHandler:self name:@"MizarLocationPicker"];
   self.web=[[WKWebView alloc]initWithFrame:CGRectZero configuration:config];self.web.translatesAutoresizingMaskIntoConstraints=NO;self.web.navigationDelegate=self;[self.view addSubview:self.web];UILayoutGuide *safe=self.view.safeAreaLayoutGuide;[NSLayoutConstraint activateConstraints:@[[self.web.topAnchor constraintEqualToAnchor:safe.topAnchor],[self.web.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],[self.web.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],[self.web.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor]]];
-  NSArray *rules=@[@{@"trigger":@{@"url-filter":@".*"},@"action":@{@"type":@"block"}},@{@"trigger":@{@"url-filter":@"^mizar-map://picker/"},@"action":@{@"type":@"ignore-previous-rules"}},@{@"trigger":@{@"url-filter":@"^https://api\\.tianditu\\.gov\\.cn/(api|qv|apiserver/ajaxproxy|v4\\.0/(components|service|military)\\.js|v4\\.0/(css|image)/[A-Za-z0-9_./-]+\\.(css|png|jpg|gif|svg))(\\?|$)"},@"action":@{@"type":@"ignore-previous-rules"}},@{@"trigger":@{@"url-filter":@"^https://t[0-7]\\.tianditu\\.gov\\.cn/(vec|cva)_c/wmts\\?"},@"action":@{@"type":@"ignore-previous-rules"}},@{@"trigger":@{@"url-filter":@"^data:image/"},@"action":@{@"type":@"ignore-previous-rules"}}];
+  NSArray *rules = MapContentRules();
   NSData *JSON=[NSJSONSerialization dataWithJSONObject:rules options:0 error:NULL];__weak typeof(self) weak=self;
   [WKContentRuleListStore.defaultStore compileContentRuleListForIdentifier:@"mizar-sealed-map-v1" encodedContentRuleList:[[NSString alloc]initWithData:JSON encoding:NSUTF8StringEncoding] completionHandler:^(WKContentRuleList *list,NSError *error){dispatch_async(dispatch_get_main_queue(),^{MizarMapController *owner=weak;if(!owner||owner.retired)return;if(!list||error){[owner finish:MapFailure(@"UNSUPPORTED")];return;}[owner.web.configuration.userContentController addContentRuleList:list];[owner.web loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:MapEntry]]];});}];
   [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(background:) name:UISceneDidEnterBackgroundNotification object:nil];
@@ -61,10 +103,23 @@ static __weak MizarMapController *MapPhysicalOwner;
 - (void)webView:(WKWebView *)web stopURLSchemeTask:(id<WKURLSchemeTask>)task{(void)web;(void)task;}
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decision{(void)web;BOOL entry=[action.request.URL.absoluteString isEqual:MapEntry]&&action.targetFrame.isMainFrame&&!self.started;decision(entry?WKNavigationActionPolicyAllow:WKNavigationActionPolicyCancel);if(!entry&&action.targetFrame.isMainFrame)[self finish:MapFailure(@"CANCELLED")];}
 - (void)webView:(WKWebView *)web didStartProvisionalNavigation:(WKNavigation *)navigation{(void)web;(void)navigation;if(self.started){[self finish:MapFailure(@"CANCELLED")];return;}self.started=YES;}
+- (void)webView:(WKWebView *)web didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+  [self webView:web didFailNavigation:navigation withError:error];
+}
+- (void)webView:(WKWebView *)web didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+  if (web != self.web) return;
+  BOOL cancelled = [error.domain isEqual:NSURLErrorDomain] && error.code == NSURLErrorCancelled;
+  [self finish:MapFailure(cancelled ? @"CANCELLED" : @"SYSTEM_ERROR")];
+}
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)web{(void)web;[self finish:MapFailure(@"SYSTEM_ERROR")];}
 - (void)send:(NSString *)name value:(NSDictionary *)value{if(self.retired||![self.web.URL.absoluteString isEqual:MapEntry])return;NSData *json=[NSJSONSerialization dataWithJSONObject:value options:NSJSONWritingWithoutEscapingSlashes error:NULL];if(!json)return;NSString *script=[NSString stringWithFormat:@"window.%@&&window.%@(%@)",name,name,[[NSString alloc]initWithData:json encoding:NSUTF8StringEncoding]];[self.web evaluateJavaScript:script completionHandler:nil];}
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)script{(void)controller;if(self.retired||self.pendingResult||!script.frameInfo.isMainFrame||![script.frameInfo.request.URL.absoluteString isEqual:MapEntry]||![self.web.URL.absoluteString isEqual:MapEntry]||![script.body isKindOfClass:NSString.class]||[script.body length]>([self.config[@"mode"]isEqual:@"context"]?65536:16384))return;NSData *bytes=[script.body dataUsingEncoding:NSUTF8StringEncoding];NSDictionary *message=[NSJSONSerialization JSONObjectWithData:bytes options:0 error:NULL];if(![message isKindOfClass:NSDictionary.class]||!MapID(message[@"documentId"],160))return;NSString *doc=message[@"documentId"],*type=message[@"type"],*request=self.config[@"requestId"];
-  if([type isEqual:@"map-ready"]){if(self.document.length)return;self.document=doc;NSMutableDictionary *init=[self.config mutableCopy];init[@"navigationSupported"]=@NO;[self send:@"__mizarLocalMapInit" value:init];return;}
+  if ([type isEqual:@"map-ready"]) {
+    if (self.document.length) return;
+    self.document = doc;
+    [self send:@"__mizarLocalMapInit" value:MapDocumentConfig(self.config)];
+    return;
+  }
   if(![self.document isEqual:doc]||![message[@"requestId"]isEqual:request])return;
   if([self.config[@"mode"]isEqual:@"context"]&&[self contextMessage:message])return;
   if([type isEqual:@"cancel"]){[self finish:[self.config[@"mode"]isEqual:@"open"]?@{@"data":@{@"opened":@YES}}:MapFailure(@"CANCELLED")];return;}
@@ -105,7 +160,10 @@ static __weak MizarMapController *MapPhysicalOwner;
   if([mode isEqual:@"context"]){if(!MapNumber(args[@"zoom"],17)||[args[@"zoom"]doubleValue]<0)valid=NO;if(!self.mapEmit){reply(MapFailure(@"UNSUPPORTED"));return;}}else if(args[@"zoom"])valid=NO;
   if(!valid){reply(MapFailure(@"INVALID_ARGUMENT"));return;}if(MapPhysicalOwner){reply(MapFailure(@"RESOURCE_EXHAUSTED"));return;}
   UIResponder *responder=self.viewport;while(responder&&![responder isKindOfClass:UIViewController.class])responder=responder.nextResponder;UIViewController *presenter=(UIViewController *)responder;if(!presenter||presenter.presentedViewController||!MizarSceneIsForeground(self.viewport)){reply(MapFailure(@"RESOURCE_EXHAUSTED"));return;}
-  MizarMapController *map=[MizarMapController new];map.config=[args copy];map.location=self.location;if([mode isEqual:@"context"])map.mapEmit=self.mapEmit;map.modalPresentationStyle=UIModalPresentationFullScreen;self.current=map;MapPhysicalOwner=map;__weak typeof(self) weak=self;map.completion=^(NSDictionary *result){MizarMapOwner *owner=weak;if(map.retired&&owner.current==map)owner.current=nil;reply(result);};map.timer=[NSTimer scheduledTimerWithTimeInterval:[args[@"timeout"]doubleValue]/1000 repeats:NO block:^(__unused NSTimer *timer){[map finish:MapFailure(@"TIMEOUT")];}];map.presenting=YES;[presenter presentViewController:map animated:NO completion:^{map.presenting=NO;NSDictionary *pending=map.pendingResult;map.pendingResult=nil;if(pending)[map finish:pending];else if(map.pendingContextReady){NSDictionary *ready=map.pendingContextReady;map.pendingContextReady=nil;[map contextMessage:ready];}}];
+  MizarMapController *map=[MizarMapController new];map.config=[args copy];map.location=self.location;if([mode isEqual:@"context"])map.mapEmit=self.mapEmit;
+  // 选点的「回到当前位置」通过原 Lynx 窗口检查前台归属；覆盖显示，不能移除来源视图。
+  map.modalPresentationStyle = [mode isEqual:@"choose"] ? UIModalPresentationOverFullScreen : UIModalPresentationFullScreen;
+  self.current=map;MapPhysicalOwner=map;__weak typeof(self) weak=self;map.completion=^(NSDictionary *result){MizarMapOwner *owner=weak;if(map.retired&&owner.current==map)owner.current=nil;reply(result);};map.timer=[NSTimer scheduledTimerWithTimeInterval:[args[@"timeout"]doubleValue]/1000 repeats:NO block:^(__unused NSTimer *timer){[map finish:MapFailure(@"TIMEOUT")];}];map.presenting=YES;[presenter presentViewController:map animated:NO completion:^{map.presenting=NO;NSDictionary *pending=map.pendingResult;map.pendingResult=nil;if(pending)[map finish:pending];else if(map.pendingContextReady){NSDictionary *ready=map.pendingContextReady;map.pendingContextReady=nil;[map contextMessage:ready];}}];
 }
 - (void)dispose{if(self.disposed)return;self.disposed=YES;[self.current finish:MapFailure(@"CANCELLED")];self.location=nil;}
 @end

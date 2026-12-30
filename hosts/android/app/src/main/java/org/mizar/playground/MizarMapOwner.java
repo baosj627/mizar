@@ -78,7 +78,19 @@ final class MizarMapOwner {
     private static WebResourceResponse denied(){return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(new byte[0]));}
     private void script(String name,JSONObject value){if(web!=null&&!terminal&&MizarMapPolicy.ENTRY.equals(web.getUrl()))web.evaluateJavascript("window."+name+"&&window."+name+"("+value+")",null);}
     private void receive(String raw){if(raw==null||raw.length()>(context==null?16384:65536)||terminal)return;try{JSONObject message=new JSONObject(raw);String doc=message.optString("documentId"),type=message.optString("type");if(!MizarMapPolicy.id(doc,160))return;
-      if("map-ready".equals(type)){if(!document.isEmpty())return;document=doc;JSONObject init=new JSONObject(config.toString());init.put("navigationSupported",false);script("__mizarLocalMapInit",init);return;}
+      if ("map-ready".equals(type)) {
+        if (!document.isEmpty()) return;
+        document = doc;
+        JSONObject init = new JSONObject(config.toString());
+        init.put("navigationSupported", false);
+        if ("choose".equals(config.optString("mode"))) {
+          // 手动选点不应再次触发授权；粗略位置也可用于初始定位。
+          init.put("locateOnOpen", activity.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+              || activity.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        }
+        script("__mizarLocalMapInit", init);
+        return;
+      }
       if(!doc.equals(document)||!request.equals(message.opt("requestId")))return;
       if(context!=null&&context.receive(message,document)){if("map-context-ready".equals(type))main.removeCallbacks(timer);return;}
       if("cancel".equals(type)){finish("open".equals(config.optString("mode"))?BridgeResult.success(Collections.singletonMap("opened",true)):BridgeResult.failure("CANCELLED","Map selection cancelled."));return;}
