@@ -232,6 +232,10 @@ const rootStyle = computed(() =>
             flexGrow: '1',
             flexShrink: '1',
             flexBasis: 'auto',
+            // #ifdef MP-WEIXIN
+            // 单行表单与标签、按钮并排时，允许根节点小于原生输入框的固有宽度。
+            ...(props.type === 'textarea' ? {} : { minWidth: '0px' }),
+            // #endif
             minHeight: fieldMinHeight.value,
         },
         paddingStyle.value,
@@ -255,8 +259,9 @@ const rootStyle = computed(() =>
  */
 const getStyle = computed(() =>
     $u.toStyle([
-        // #ifdef APP
-        // iOS 原生 input 对 auto 宽度按占位文字测量；占满根的内容区，有尾部图标时可收缩。
+        // #ifdef APP || MP-WEIXIN
+        // 微信原生 input 不带 Vue scoped 属性，iOS 的 auto 宽度按占位文字测量。
+        // 直接在单行输入节点上填满内容区，出现清除等尾部图标时可收缩。
         props.type === 'textarea' ? {} : { width: '100%', minWidth: '0px', flexShrink: 1 },
         // #endif
         {

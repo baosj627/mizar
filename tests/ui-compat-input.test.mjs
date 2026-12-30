@@ -101,6 +101,24 @@ test('微信 UInput：表单默认自动上推，聊天可关闭上推和完成�
   assert.equal(single.input.props['show-confirm-bar'], undefined);
 });
 
+test('微信 UInput：长文本使用整行，聚焦出现清除按钮后仍能收缩且不截断值', async t => {
+  const h = harness('mp-weixin', 'UInput', { modelValue: '', type: 'text', height: 88, size: 30, maxlength: -1, trim: false });
+  t.after(h.stop);
+  const field = h.input;
+  const number = 'AB' + '0123456789'.repeat(3);
+  assert.equal(field.parent.props.style.minWidth, '0px');
+  assert.equal(field.props.style.width, '100%');
+  field.props.onFocus();
+  field.props.onInput({ detail: { value: number } });
+  await tick();
+  assert.equal(h.props.modelValue, number);
+  assert.equal(field.props.value, number);
+  assert.ok(field.parent.children.some(n => n.props.class === 'u-input__right-icon' && n.children.some(child => child.tag === 'view')));
+  assert.equal(field.props.style.width, '100%');
+  assert.equal(field.props.style.minWidth, '0px');
+  assert.equal(field.props.style.flexShrink, 1);
+});
+
 for (const target of ['app', 'h5', 'mp-weixin', 'mp-alipay']) {
   targetTest(target, target + ' USearch: native placeholder, usable field and independent trailing controls', async () => {
     const submitted = [];
@@ -159,5 +177,28 @@ for (const target of ['app', 'h5', 'mp-weixin', 'mp-alipay']) {
       assert.match(h.input.props['placeholder-style'], /color:#9a9ea9;$/);
       assert.equal(h.input.props['confirm-type'], 'search');
     } finally { h.stop(); }
+  });
+
+  targetTest(target, target + ' UInput: single-line field fits its row without sizing textarea or overriding inputStyle', async () => {
+    const form = harness(target, 'UInput', { type: 'text' });
+    try {
+      const field = form.input;
+      assert.equal(field.tag, target === 'h5' ? 'x-input' : 'input');
+      const layout = () => [field.props.style.width, field.props.style.minWidth, field.props.style.flexShrink];
+      const fillsRow = target === 'app' || target === 'mp-weixin';
+      assert.deepEqual(layout(), fillsRow ? ['100%', '0px', 1] : [undefined, undefined, undefined]);
+      form.props.type = 'password'; await tick();
+      assert.ok(field.parent.children.some(n => n.props.class === 'u-input__right-icon' && n.children.some(child => child.tag === 'view')));
+      if (fillsRow) assert.equal(field.props.style.flexShrink, 1, 'field can yield room for the trailing eye button');
+      form.props.inputStyle = { width: '82px', minWidth: '12px', flexShrink: 0 };
+      await tick();
+      assert.deepEqual(layout(), ['82px', '12px', 0]);
+    } finally { form.stop(); }
+    const area = harness(target, 'UInput', { type: 'textarea' });
+    try {
+      assert.equal(area.input.tag, target === 'h5' ? 'x-textarea' : 'textarea');
+      const { width, minWidth, flexShrink } = area.input.props.style;
+      assert.deepEqual([width, minWidth, flexShrink], [undefined, undefined, undefined]);
+    } finally { area.stop(); }
   });
 }
