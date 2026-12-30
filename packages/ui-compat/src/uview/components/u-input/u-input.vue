@@ -233,8 +233,8 @@ const rootStyle = computed(() =>
             flexShrink: '1',
             flexBasis: 'auto',
             // #ifdef MP-WEIXIN
-            // 单行表单与标签、按钮并排时，允许根节点小于原生输入框的固有宽度。
-            ...(props.type === 'textarea' ? {} : { minWidth: '0px' }),
+            // 与标签、按钮并排时，允许根节点小于原生输入控件的固有宽度。
+            minWidth: '0px',
             // #endif
             minHeight: fieldMinHeight.value,
         },
@@ -253,16 +253,23 @@ const rootStyle = computed(() =>
     ]),
 )
 
+// #ifdef APP || MP-WEIXIN
+const fillField = { width: '100%', minWidth: '0px', flexShrink: 1 }
+// #endif
+
 /**
  * input / textarea 自身样式:
  * Lynx 的输入元素不继承父级文字样式,字号、颜色、对齐都必须直接写在元素上。
  */
 const getStyle = computed(() =>
     $u.toStyle([
-        // #ifdef APP || MP-WEIXIN
-        // 微信原生 input 不带 Vue scoped 属性，iOS 的 auto 宽度按占位文字测量。
-        // 直接在单行输入节点上填满内容区，出现清除等尾部图标时可收缩。
-        props.type === 'textarea' ? {} : { width: '100%', minWidth: '0px', flexShrink: 1 },
+        // #ifdef MP-WEIXIN
+        // 微信原生 input 和 textarea 都不带 Vue scoped 属性，直接约束实际文字区。
+        fillField,
+        // #endif
+        // #ifdef APP
+        // iOS 单行 auto 宽度按占位文字测量；保留原生多行的布局策略。
+        props.type === 'textarea' ? {} : fillField,
         // #endif
         {
             minHeight: fieldMinHeight.value,

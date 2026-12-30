@@ -179,7 +179,7 @@ for (const target of ['app', 'h5', 'mp-weixin', 'mp-alipay']) {
     } finally { h.stop(); }
   });
 
-  targetTest(target, target + ' UInput: single-line field fits its row without sizing textarea or overriding inputStyle', async () => {
+  targetTest(target, target + ' UInput: single-line field fits its row without overriding inputStyle', async () => {
     const form = harness(target, 'UInput', { type: 'text' });
     try {
       const field = form.input;
@@ -194,11 +194,36 @@ for (const target of ['app', 'h5', 'mp-weixin', 'mp-alipay']) {
       await tick();
       assert.deepEqual(layout(), ['82px', '12px', 0]);
     } finally { form.stop(); }
-    const area = harness(target, 'UInput', { type: 'textarea' });
+  });
+
+  targetTest(target, target + ' UInput: textarea fills the WeChat row and respects custom sizing', async () => {
+    const area = harness(target, 'UInput', {
+      type: 'textarea', height: 216, maxlength: 500, trim: false, clearable: false,
+      customStyle: { width: '100%', flexShrink: 0 }, inputStyle: { lineHeight: '40rpx' },
+    });
     try {
       assert.equal(area.input.tag, target === 'h5' ? 'x-textarea' : 'textarea');
-      const { width, minWidth, flexShrink } = area.input.props.style;
-      assert.deepEqual([width, minWidth, flexShrink], [undefined, undefined, undefined]);
+      const layout = () => {
+        const { width, minWidth, flexShrink } = area.input.props.style;
+        return [width, minWidth, flexShrink];
+      };
+      const wechat = target === 'mp-weixin';
+      assert.deepEqual(layout(), wechat ? ['100%', '0px', 1] : [undefined, undefined, undefined]);
+      assert.equal(area.input.parent.props.style.minWidth, wechat ? '0px' : undefined);
+      assert.equal(area.input.parent.props.style.flexShrink, 0);
+      assert.equal(area.input.props.style.lineHeight, '40rpx');
+      if (wechat) {
+        const value = '多行文本' + 'abcdefghij'.repeat(40) + '\n第二行';
+        area.input.props.onInput({ detail: { value } });
+        await tick();
+        assert.equal(area.props.modelValue, value);
+        assert.equal(area.input.props.value, value);
+      }
+      area.props.customStyle = { minWidth: '40px' };
+      area.props.inputStyle = { width: '80%', minWidth: '24px', flexShrink: 0 };
+      await tick();
+      assert.equal(area.input.parent.props.style.minWidth, '40px');
+      assert.deepEqual(layout(), ['80%', '24px', 0]);
     } finally { area.stop(); }
   });
 }
