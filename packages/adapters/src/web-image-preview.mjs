@@ -7,7 +7,8 @@ export function openWebImagePreview(browser, { urls, current = 0, resolveFile, o
   const previousFocus = doc.activeElement;
   const previousOverflow = doc.body.style.overflow;
   const node = (tag, css) => { const value = doc.createElement(tag); value.style.cssText = css; return value; };
-  const root = node('div', 'position:fixed;inset:0;z-index:2147483000;background:#08090b;color:#fff;font:14px/1.5 system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain;touch-action:none');
+  // Appended last on body so even a maximum-z-index host dialog stays underneath.
+  const root = node('div', 'position:fixed;inset:0;z-index:2147483647;background:#08090b;color:#fff;font:14px/1.5 system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain;touch-action:none');
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '图片预览');
   // 预览层是 document 中的 DOM，不在 Lynx 的 shadow 样式作用域内。
   const materialStyle = doc.createElement('style');
@@ -82,6 +83,7 @@ export function openWebImagePreview(browser, { urls, current = 0, resolveFile, o
     saveController?.abort(); pointers.clear(); image.onload = image.onerror = null;
     image.src = ''; root.remove(); doc.body.style.overflow = previousOverflow;
     browser.removeEventListener('keydown', key); browser.removeEventListener('resize', resize); browser.removeEventListener('blur', clearHold);
+    for (const event of ['pagehide', 'popstate', 'hashchange']) browser.removeEventListener(event, close);
     doc.removeEventListener?.('visibilitychange', clearHold);
     previousFocus?.focus?.(); onClose?.();
   };
@@ -209,6 +211,7 @@ export function openWebImagePreview(browser, { urls, current = 0, resolveFile, o
   header.append(closeButton, counter, saveButton); root.append(stage, header, previous, next, retry, status, original, saveMenu);
   doc.body.style.overflow = 'hidden'; doc.body.append(root);
   browser.addEventListener('keydown', key); browser.addEventListener('resize', resize); browser.addEventListener('blur', clearHold);
+  for (const event of ['pagehide', 'popstate', 'hashchange']) browser.addEventListener(event, close);
   doc.addEventListener?.('visibilitychange', clearHold);
   render(); closeButton.focus();
   return close;

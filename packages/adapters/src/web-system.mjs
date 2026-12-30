@@ -314,7 +314,13 @@ export function createWebSystemRuntime(browser, getWindowInfo, options = {}) {
     const heading = doc.createElement('strong'); heading.textContent = title; heading.style.fontSize = '20px'; card.append(heading); layer.append(card); doc.body.append(layer);
     return { layer, card, heading };
   };
-  const button = (label, callback) => { const node = doc.createElement('button'); node.type = 'button'; node.textContent = label; node.style.cssText = 'min-height:44px;border:0;border-radius:12px;padding:10px 16px;background:#D83A48;color:white;font:inherit;cursor:pointer'; node.onclick = callback; return node; };
+  const button = (label, callback, variant = 'primary') => {
+    const node = doc.createElement('button'); node.type = 'button'; node.textContent = label;
+    node.style.cssText = 'min-height:44px;border:0;border-radius:12px;padding:10px 16px;color:white;font:inherit;cursor:pointer';
+    node.style.background = variant === 'secondary' ? '#676D78' : '#D83A48';
+    node.onclick = callback;
+    return node;
+  };
   const capture = createWebCaptureRuntime(browser, { register, reserve: resources.reserve, unreserve: resources.unreserve, panel, button, busy: () => pickerActive, setBusy: value => { pickerActive = value; },
     async scanAlbum(file, options) {
       // Reuse the owned image decoder, including header/pixel bounds, format
@@ -531,11 +537,28 @@ export function createWebSystemRuntime(browser, getWindowInfo, options = {}) {
       // BG-thread messages do not carry transient user activation. A host-owned
       // explicit button gives the real picker a valid browser user gesture.
       return new Promise((resolve, reject) => {
-        const { layer, card } = panel('选择图片或视频');
+        const imagesOnly = mediaType.length === 1 && mediaType[0] === 'image';
+        const { layer, card } = panel(imagesOnly ? '选择图片' : '选择图片或视频');
+        if (imagesOnly && !capture.cameraSupported) {
+          const hint = doc.createElement('div');
+          hint.style.cssText = 'font-size:14px;line-height:1.5;color:#676D78';
+          hint.textContent = '可在系统选择器中拍照或从相册选择，具体选项以设备为准。';
+          card.append(hint);
+        }
         const previousFocus = doc.activeElement;
         const input = doc.createElement('input'); input.type = 'file'; input.multiple = count > 1; input.accept = mediaType.map(type => `${type}/*`).join(','); input.style.display = 'none';
         let settled = false, stopMetadata;
-        const finish = (files, error) => { if (settled) return; settled = true; stopMetadata?.(); clearTimeout(timer); if (requestId) pickerCancels.delete(requestId); signal?.removeEventListener('abort', cancel); pickerActive = false; if (webCaptureSessions.get(browser) === pickerToken) webCaptureSessions.delete(browser); layer.remove(); cleanups.delete(cancel); browser.removeEventListener('keydown', escape); previousFocus?.focus?.(); if (error) reject(error); else resolve({ files }); };
+        const finish = (files, error) => {
+          if (settled) return;
+          settled = true; stopMetadata?.(); clearTimeout(timer);
+          if (requestId) pickerCancels.delete(requestId);
+          signal?.removeEventListener('abort', cancel); pickerActive = false;
+          if (webCaptureSessions.get(browser) === pickerToken) webCaptureSessions.delete(browser);
+          layer.remove(); cleanups.delete(cancel); browser.removeEventListener('keydown', escape);
+          for (const event of ['pagehide', 'popstate', 'hashchange']) browser.removeEventListener(event, cancel);
+          previousFocus?.focus?.();
+          if (error) reject(error); else resolve({ files });
+        };
         const cancel = () => { const error = new Error('Media selection cancelled'); error.code = 'CANCELLED'; finish(undefined, error); };
         const escape = event => { if (event.key === 'Escape') cancel(); };
         const timer = setTimeout(() => { const error = new Error('Media selection timed out'); error.code = 'TIMEOUT'; finish(undefined, error); }, timeout);
@@ -568,8 +591,11 @@ export function createWebSystemRuntime(browser, getWindowInfo, options = {}) {
           catch (error) { for (const file of files) release(file.id); finish(undefined, error); }
         };
         input.oncancel = cancel;
-        const choose = button('打开系统选择器', () => input.click()); const cancelButton = button('取消', cancel); cancelButton.style.background = '#676D78';
-        card.append(input, choose, cancelButton); cleanups.add(cancel); browser.addEventListener('keydown', escape); choose.focus();
+        const choose = button('打开系统选择器', () => input.click());
+        card.append(input, choose, button('取消', cancel, 'secondary'));
+        cleanups.add(cancel); browser.addEventListener('keydown', escape);
+        for (const event of ['pagehide', 'popstate', 'hashchange']) browser.addEventListener(event, cancel);
+        choose.focus();
       });
     },
     previewImage: ({ urls, current = 0 }) => {

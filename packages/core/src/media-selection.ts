@@ -40,12 +40,18 @@ export function createMediaSelectionAPI(options: {
       throw new MizarError('UNSUPPORTED', 'This runtime cannot complete image selection with the requested processing');
     }
   }
-  function chooseMedia(input?: ChooseMediaOptions): Promise<ChooseMediaResult> {
+  function chooseMedia(input?: ChooseMediaOptions, owner = options.owner?.()): Promise<ChooseMediaResult> {
     const normalized = chooseMediaOptions(input);
     if (disposed) return Promise.reject(cancelled());
     if (busy) return Promise.reject(new MizarError('RESOURCE_EXHAUSTED', '已有媒体选择流程正在进行'));
     const { crop, width, requireMetadata, ...picker } = normalized;
     const processing = !!crop || width !== undefined;
+    // 非安全 H5 等环境不能直拍。只有调用方也允许相册时，才改走系统选图。
+    if (adapter?.target === 'web' && picker.sourceType.length > 1
+      && picker.mediaType.length === 1 && picker.mediaType[0] === 'image') {
+      const caps = adapter.getCapabilities?.();
+      if (caps?.operations?.chooseMedia && caps.capture?.photo === false) picker.sourceType = ['album'];
+    }
     const selectSource = picker.sourceType.length > 1;
     const selectCameraMedia = picker.sourceType.includes('camera') && picker.mediaType.length > 1;
     const { maxDuration, ...basePicker } = picker;
@@ -54,14 +60,15 @@ export function createMediaSelectionAPI(options: {
       ...basePicker, count: source === 'camera' ? 1 : picker.count, sourceType: [source], mediaType,
       ...(source === 'camera' && mediaType.length === 1 && mediaType[0] === 'video' ? { maxDuration } : {}),
     });
-    if (!requireMetadata && !processing && !selectSource && !selectCameraMedia) return capture.chooseMedia(captureOptions(picker.sourceType[0]));
+    const direct = !requireMetadata && !processing && !selectSource && !selectCameraMedia;
+    if (direct && !owner) return capture.chooseMedia(captureOptions(picker.sourceType[0]));
     if (processing) capabilities(!!crop);
     if (requireMetadata && (!adapter?.releaseFiles && !adapter?.releaseMedia || picker.mediaType[0] === 'image' && !adapter?.getImageInfo)) {
       throw new MizarError('UNSUPPORTED', '当前环境无法读取并回收所选媒体');
     }
     if ((selectSource || selectCameraMedia) && !overlay?.showActionSheet) throw new MizarError('UNSUPPORTED', '当前环境不支持媒体来源选择');
     if (normalized.signal?.aborted) return Promise.reject(cancelled());
-    const owner = options.owner?.(), controller = createCancellationController(), owned = new Set<string>();
+    const controller = createCancellationController(), owned = new Set<string>();
     const deadline = Date.now() + normalized.timeout;
     let rejectWaiting!: (error: MizarError) => void, reason: MizarError | undefined, finished = false;
     let stopOwner: (() => void) | undefined;
@@ -94,14 +101,19 @@ export function createMediaSelectionAPI(options: {
         }, error => { controller.signal.removeEventListener('abort', onAbort); if (!settled) { settled = true; reject(error); } });
       });
     }
-    busy = true; stops.add(aborted);
+    // 单来源选择也随页面取消，但并发仍由选择器本身管理，不占用裁剪/来源菜单锁。
+    if (!direct) busy = true;
+    stops.add(aborted);
     normalized.signal?.addEventListener('abort', aborted, { once: true });
     const timer = setTimeout(() => cancel(new MizarError('TIMEOUT', '媒体选择超时')), normalized.timeout);
-    try { stopOwner = owner?.onRetire(aborted); } catch (error) { cancel(new MizarError('CANCELLED', '媒体选择所属页面已不可用')); }
-    if (normalized.signal?.aborted || owner && !owner.active()) cancel();
+    try {
+      stopOwner = owner?.onRetire(aborted);
+      if (normalized.signal?.aborted || owner && !owner.active()) cancel();
+    } catch { cancel(new MizarError('CANCELLED', '媒体选择所属页面已不可用')); }
     const actual = Promise.resolve().then(async () => {
       try {
-        guard(); await release([...orphaned]); guard();
+        guard();
+        if (!direct) { await release([...orphaned]); guard(); }
         async function chooseAction(title: string, itemList: string[]) {
           const response = await Promise.race([
             Promise.resolve().then(() => { guard(); return overlay!.showActionSheet!({ title, itemList, cancelText: '取消' }, controller.signal); }),
@@ -155,7 +167,8 @@ export function createMediaSelectionAPI(options: {
         return { files: [{ ...image }] };
       } finally {
         await release(owned).catch(() => {});
-        busy = false; finished = true; stops.delete(aborted); clearTimeout(timer);
+        if (!direct) busy = false;
+        finished = true; stops.delete(aborted); clearTimeout(timer);
         normalized.signal?.removeEventListener('abort', aborted);
         try { stopOwner?.(); } catch { /* Observer cleanup cannot change a resource receipt. */ }
       }

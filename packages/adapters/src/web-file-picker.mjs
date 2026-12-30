@@ -33,7 +33,8 @@ export function createWebFilePicker(browser, hooks) {
         const finish = (value, failure) => {
           if (settled) return; settled = true; clearTimeout(timer); pending.delete(requestId);
           safe(() => options.signal?.removeEventListener('abort', cancel));
-          safe(() => browser.removeEventListener?.('keydown', key)); safe(() => browser.removeEventListener?.('pagehide', cancel));
+          safe(() => browser.removeEventListener?.('keydown', key));
+          for (const event of ['pagehide', 'popstate', 'hashchange']) safe(() => browser.removeEventListener?.(event, cancel));
           // File dialogs are not abortable. Preserve this hidden event target
           // and the shared lease until the real change/cancel event, even when
           // timeout/dispose has already rejected the business Promise.
@@ -75,8 +76,10 @@ export function createWebFilePicker(browser, hooks) {
             try { if (typeof field.showPicker === 'function') field.showPicker(); else field.click(); }
             catch (failure) { opened = false; finish(undefined, normalize(failure)); }
           });
-          view.card.append(field, choose, hooks.button('取消', cancel));
-          browser.addEventListener?.('keydown', key); browser.addEventListener?.('pagehide', cancel); choose.focus();
+          view.card.append(field, choose, hooks.button('取消', cancel, 'secondary'));
+          browser.addEventListener?.('keydown', key);
+          for (const event of ['pagehide', 'popstate', 'hashchange']) browser.addEventListener?.(event, cancel);
+          choose.focus();
         } catch (failure) { finish(undefined, normalize(failure)); }
       });
     },

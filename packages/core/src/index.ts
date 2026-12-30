@@ -526,7 +526,7 @@ export function createMizar(options: MizarOptions): Mizar {
   const encryptedMaintenance = createEncryptedStorageMaintenanceAPI(adapter?.encryptedStorageMaintenance, prefix, run, assertActive);
   const filePicker = createFilePickerAPI(adapter);
   const images = createImageProcessingAPI(adapter);
-  const mediaSelection = createMediaSelectionAPI({ adapter, capture, images, overlay, owner: captureMapOwner });
+  const mediaSelection = createMediaSelectionAPI({ adapter, capture, images, overlay });
   function composeOwned(operation:'composeImage'|'renderSignature',snapshot:ReturnType<typeof compositionOptions>) {
     return createOwnedContext(operation,snapshot,undefined,async(deadline,signal)=>{
       const result=await images.composeImage({...snapshot,timeout:Math.max(1,deadline-Date.now()),signal});
@@ -975,7 +975,7 @@ export function createMizar(options: MizarOptions): Mizar {
     createCameraContext(input) { assertActive(); return cameras.createContext(input); },
     async chooseMedia(options) {
       assertActive();
-      const snapshot = chooseMediaOptions(options);
+      const snapshot = chooseMediaOptions(options), owner = captureMapOwner();
       let selected: ChooseMediaResult | undefined, abandoned = false, released = false;
       const releaseUndelivered = () => {
         if (!selected || released) return;
@@ -987,13 +987,17 @@ export function createMizar(options: MizarOptions): Mizar {
       };
       try {
         return await run('chooseMedia', 'MEDIA_ERROR', async () => {
-          selected = await mediaSelection.chooseMedia(snapshot);
+          selected = await mediaSelection.chooseMedia(snapshot, owner);
           if (abandoned) releaseUndelivered();
           return selected;
         });
       } catch (error) { abandoned = true; releaseUndelivered(); throw error; }
     },
-    chooseFile: options => run('chooseFile', 'MEDIA_ERROR', () => filePicker.chooseFile(options)),
+    async chooseFile(options) {
+      assertActive();
+      const owner = captureMapOwner();
+      return run('chooseFile', 'MEDIA_ERROR', () => filePicker.chooseFile(options, owner));
+    },
     scanCode: options => run('scanCode', 'MEDIA_ERROR', () => capture.scanCode(options)),
     getImageInfo: options => run('getImageInfo', 'MEDIA_ERROR', () => images.getImageInfo(options)),
     scanImage: options => run('scanImage', 'MEDIA_ERROR', () => images.scanImage(options)),
